@@ -4,7 +4,6 @@ package registry
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -143,21 +142,6 @@ func flatten(reg *client.Registry, m *resourceModel) {
 	m.CreatedAt = types.StringValue(reg.CreatedAt)
 }
 
-// storedPassword reads the password through registry.all, the one read path
-// that returns it.
-func (r *registryResource) storedPassword(ctx context.Context, id string) (string, error) {
-	all, err := r.client.ListRegistries(ctx)
-	if err != nil {
-		return "", err
-	}
-	for _, reg := range all {
-		if reg.RegistryID == id {
-			return reg.Password, nil
-		}
-	}
-	return "", fmt.Errorf("registry %s is not in registry.all", id)
-}
-
 func (r *registryResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan, cfg resourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -222,29 +206,23 @@ func (r *registryResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	inUse := map[string]bool{"password": !cfg.PasswordWo.IsNull()}
 	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
-	password, send := tfutil.SecretToUpdate(plan.Password, cfg.PasswordWo, state.Password, plan.PasswordWoVersion, state.PasswordWoVersion)
-	if !send {
-		// registry.update carries the full body (client/registry.go), so a
-		// write-only password with nothing new to send resends the stored
-		// one, which only registry.all returns.
-		current, err := r.storedPassword(ctx, plan.ID.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddError("Reading registry password before update", err.Error())
-			return
-		}
-		password = current
-	}
 	body := client.UpdateRegistryRequest{
 		RegistryID:   plan.ID.ValueString(),
 		RegistryName: plan.Name.ValueString(),
 		Username:     plan.Username.ValueString(),
-		Password:     password,
 		RegistryURL:  plan.URL.ValueString(),
 		RegistryType: plan.RegistryType.ValueString(),
 		ImagePrefix:  plan.ImagePrefix.ValueString(),
 	}
-	if !tfutil.VerifyConnection(ctx, &resp.Diagnostics, r.client, plan.VerifyConnection, "registry.testRegistry", "registry", body, password) {
-		return
+	// A write-only password with nothing new to send stays off the body, and
+	// the server keeps the stored one. registry.testRegistry needs the
+	// password, so the early check runs only when the body carries it; the
+	// docker login of registry.update still checks the stored one.
+	if password, send := tfutil.SecretToUpdate(plan.Password, cfg.PasswordWo, state.Password, plan.PasswordWoVersion, state.PasswordWoVersion); send {
+		body.Password = &password
+		if !tfutil.VerifyConnection(ctx, &resp.Diagnostics, r.client, plan.VerifyConnection, "registry.testRegistry", "registry", body, password) {
+			return
+		}
 	}
 	if err := r.client.UpdateRegistry(ctx, body); err != nil {
 		resp.Diagnostics.AddError("Updating registry", err.Error())

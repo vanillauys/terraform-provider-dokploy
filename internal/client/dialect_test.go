@@ -66,7 +66,9 @@ var mustAlwaysSend = []struct {
 	{CreateCertificateRequest{}, []string{"serverId", "autoRenew"}},
 	{UpdateCertificateRequest{}, []string{"name", "certificateData", "privateKey"}},
 	{UpdateAIRequest{}, []string{"name", "apiUrl", "apiKey", "model", "isEnabled"}},
-	{UpdateRegistryRequest{}, []string{"registryName", "username", "password", "registryUrl", "registryType", "imagePrefix"}},
+	// registry.update: a nil password stays off the body so the server keeps
+	// the stored one, because no read path returns it since v0.31.6.
+	{UpdateRegistryRequest{}, []string{"registryName", "username", "registryUrl", "registryType", "imagePrefix"}},
 	{UpdateGitlabRequest{}, []string{"name", "gitlabUrl", "applicationId", "secret", "groupName", "redirectUri", "gitlabInternalUrl"}},
 	{UpdateBitbucketRequest{}, []string{"name", "bitbucketUsername", "appPassword", "apiToken", "bitbucketWorkspaceName"}},
 	{UpdateGiteaRequest{}, []string{"name", "giteaUrl", "clientId", "clientSecret", "redirectUri", "scopes", "giteaInternalUrl"}},
