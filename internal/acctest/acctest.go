@@ -165,6 +165,27 @@ func ServiceMode(appName string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// StoredRegistryPassword reads the password of a registry from the Dokploy
+// database of the rig. Since v0.31.6 no API read path returns it.
+func StoredRegistryPassword(registryID string) (string, error) {
+	rig := rigContainer()
+	inRig := rigExists(rig)
+	ps, err := rigDocker(rig, inRig, "ps", "-q", "-f", "name=dokploy-postgres").Output()
+	if err != nil {
+		return "", fmt.Errorf("finding the dokploy-postgres container: %w", err)
+	}
+	ids := strings.Fields(string(ps))
+	if len(ids) == 0 {
+		return "", fmt.Errorf("no dokploy-postgres container is running")
+	}
+	query := fmt.Sprintf(`SELECT password FROM registry WHERE "registryId" = '%s'`, strings.ReplaceAll(registryID, "'", "''"))
+	out, err := rigDocker(rig, inRig, "exec", ids[0], "psql", "-U", "dokploy", "-d", "dokploy", "-tAc", query).Output()
+	if err != nil {
+		return "", fmt.Errorf("querying the registry password: %w", err)
+	}
+	return strings.TrimSuffix(string(out), "\n"), nil
+}
+
 // StartRigVault starts a disposable OpenBao dev-mode container as a sibling
 // of the acceptance rig, joined to dokploy-network, and returns the address
 // vaultProvider.testConnection can reach it at plus its root token. It

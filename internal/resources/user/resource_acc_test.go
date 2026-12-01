@@ -62,7 +62,7 @@ resource "dokploy_user" "test" {
 
 func TestAccUser_lifecycle(t *testing.T) {
 	email := acctest.RandomName("user") + "@example.com"
-	plain := "  password = \"acceptance-only-pass\""
+	plain := "  password = \"Acceptance-0nly-pass\""
 	resource.Test(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -94,7 +94,7 @@ func TestAccUser_lifecycle(t *testing.T) {
 			{
 				// A new password replaces the account: Dokploy has no reset
 				// path for another user.
-				Config: config(email, "admin", "  password_wo         = \"acceptance-only-pass-2\"\n  password_wo_version = 2"),
+				Config: config(email, "admin", "  password_wo         = \"Acceptance-0nly-pass-2\"\n  password_wo_version = 2"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_user.test", plancheck.ResourceActionReplace)},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},

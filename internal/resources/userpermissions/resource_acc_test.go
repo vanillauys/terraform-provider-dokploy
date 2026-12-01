@@ -38,7 +38,7 @@ resource "dokploy_project" "fixture" {
 
 resource "dokploy_user" "fixture" {
   email    = "%[1]s@example.com"
-  password = "acceptance-only-pass"
+  password = "Acceptance-0nly-pass"
   role     = "member"
 }
 

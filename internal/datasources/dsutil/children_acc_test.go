@@ -90,7 +90,7 @@ resource "dokploy_redirect" "second" {
 resource "dokploy_security" "solo" {
   application_id = dokploy_application.test.id
   username       = "solo-user"
-  password       = "acceptance-only-password"
+  password       = "Acceptance-0nly-password"
 }
 
 resource "dokploy_mount" "solo" {

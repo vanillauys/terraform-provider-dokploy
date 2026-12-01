@@ -63,7 +63,8 @@ func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 		},
 		"password": schema.StringAttribute{
 			Optional: true, Sensitive: true,
-			Description: "Initial password, 8 characters or more. Set this attribute or `password_wo`. Dokploy has no " +
+			Description: "Initial password: 8 characters or more, with an uppercase letter, a lowercase letter, a digit, and a " +
+				"special character (Dokploy v0.31.5 and later reject a weaker password). Set this attribute or `password_wo`. Dokploy has no " +
 				"endpoint that resets another user's password, so a change replaces the resource.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 		},

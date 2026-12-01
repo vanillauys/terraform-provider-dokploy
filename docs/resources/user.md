@@ -58,7 +58,7 @@ resource "dokploy_user_permissions" "dev" {
 
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
-- `password` (String, Sensitive) Initial password, 8 characters or more. Set this attribute or `password_wo`. Dokploy has no endpoint that resets another user's password, so a change replaces the resource.
+- `password` (String, Sensitive) Initial password: 8 characters or more, with an uppercase letter, a lowercase letter, a digit, and a special character (Dokploy v0.31.5 and later reject a weaker password). Set this attribute or `password_wo`. Dokploy has no endpoint that resets another user's password, so a change replaces the resource.
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `password`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `password` and `password_wo`. A new value reaches the server only when `password_wo_version` changes.
 - `password_wo_version` (Number) Version of `password_wo`. Change it to send the current `password_wo` value to the server. A version change replaces the resource, because Dokploy cannot reset another user's password. It needs `password_wo`.
 
