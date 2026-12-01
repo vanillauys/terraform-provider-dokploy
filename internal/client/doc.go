@@ -1711,6 +1711,43 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.31.6 census (probed 2026-12-01)
+//
+// The pin moved from v0.31.4 to v0.31.6 against a fresh v0.31.6 rig. The
+// census agrees with the upstream v0.31.4...v0.31.6 compare of the db schema
+// and the routers. v0.31.6 is a fix release on top of v0.31.5.
+//
+// Changes that broke the v1.12.0 acceptance suite, fixed in this release:
+//
+//   - Since v0.31.5, user.createUserWithCredentials and the better-auth
+//     password endpoints reject a password without an uppercase letter, a
+//     lowercase letter, a digit, and a special character (HTTP 400, "Input
+//     validation failed"). The provider passes the password through; only
+//     the test passwords and the dokploy_user description change.
+//   - Since v0.31.6, registry.all no longer returns the password, so no read
+//     path does. dokploy_registry with password_wo resent the password that
+//     registry.all returned when the version did not change, and so stored
+//     "". The update now leaves the password key out, and registry.update
+//     (a partial update) keeps the stored one.
+//
+// Other changes, checked:
+//
+//   - application.update and the five engine .update endpoints accept a new
+//     shmSize column (the size of /dev/shm). They are dialect B, so the
+//     provider keeps the stored value. It is in censusExempt, not modeled.
+//   - sshKey privateKey is encrypted at rest. The API reads and writes the
+//     plain key, so the dokploy_ssh_key round trip does not change.
+//
+// Not modeled:
+//
+//   - forwardAuth.setAllowlist and the ssoAllowed* application columns: an
+//     enterprise (proprietary) SSO feature.
+//   - allowedDomains and requireHttps on the custom role endpoints, which
+//     the provider does not manage.
+//   - ownershipTransfer.*, organization.updateSensitiveActionVerification and
+//     sensitiveAction.verifyPassword: account and session security, not
+//     stored service configuration.
+//
 // # v0.31.4 census (probed 2026-11-17)
 //
 // The pin moved from v0.31.2 to v0.31.4 against a fresh v0.31.4 rig. The

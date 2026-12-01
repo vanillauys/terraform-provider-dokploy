@@ -13,6 +13,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The stated compatibility pin moves from Dokploy v0.31.4 to v0.31.6. The
+  endpoint census of a fresh v0.31.6 install (2026-12-01) agrees with the
+  upstream v0.31.4...v0.31.6 diff. The new `shmSize` column on applications
+  and databases stays unmodeled; the update endpoints keep its stored value.
+  See `internal/client/doc.go`, "v0.31.6 census".
+- `dokploy_user`: since Dokploy v0.31.5, `password` must have an uppercase
+  letter, a lowercase letter, a digit, and a special character. The
+  attribute description now says so.
+- The README and the guides use the `~> 1.12` constraint, and the upgrade
+  guide has a v1.12 section.
+
+### Fixed
+
+- `dokploy_registry` with `password_wo`: on Dokploy v0.31.6, an update with
+  no new password version stored an empty password, because `registry.all`
+  no longer returns the password. The update now leaves the password out,
+  and Dokploy keeps the stored one. `verify_connection` checks only an
+  update that sends a password; the `docker login` of the update still
+  checks the stored one.
+
 ## [1.12.0] - 2026-11-23
 
 ### Added

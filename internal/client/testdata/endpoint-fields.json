@@ -505,6 +505,7 @@
    "rollbackActive",
    "rollbackConfigSwarm",
    "rollbackRegistryId",
+   "shmSize",
    "sourceType",
    "stopGracePeriodSwarm",
    "subtitle",
@@ -1011,7 +1012,9 @@
  },
  "customRole.create": {
   "fields": [
+   "allowedDomains",
    "permissions",
+   "requireHttps",
    "roleName"
   ],
   "required": [
@@ -1029,8 +1032,10 @@
  },
  "customRole.update": {
   "fields": [
+   "allowedDomains",
    "newRoleName",
    "permissions",
+   "requireHttps",
    "roleName"
   ],
   "required": [
@@ -1503,6 +1508,20 @@
   ],
   "required": [
    "serverId"
+  ]
+ },
+ "forwardAuth.setAllowlist": {
+  "fields": [
+   "applicationId",
+   "emailDomains",
+   "emails",
+   "groups"
+  ],
+  "required": [
+   "applicationId",
+   "emailDomains",
+   "emails",
+   "groups"
   ]
  },
  "forwardAuth.setAuthDomain": {
@@ -1997,6 +2016,7 @@
    "replicas",
    "restartPolicySwarm",
    "rollbackConfigSwarm",
+   "shmSize",
    "stopGracePeriodSwarm",
    "ulimitsSwarm",
    "updateConfigSwarm"
@@ -2155,6 +2175,7 @@
    "replicas",
    "restartPolicySwarm",
    "rollbackConfigSwarm",
+   "shmSize",
    "stopGracePeriodSwarm",
    "ulimitsSwarm",
    "updateConfigSwarm"
@@ -2357,6 +2378,7 @@
    "replicas",
    "restartPolicySwarm",
    "rollbackConfigSwarm",
+   "shmSize",
    "stopGracePeriodSwarm",
    "ulimitsSwarm",
    "updateConfigSwarm"
@@ -3257,6 +3279,24 @@
    "role"
   ]
  },
+ "organization.updateSensitiveActionVerification": {
+  "fields": [
+   "enabled"
+  ],
+  "required": [
+   "enabled"
+  ]
+ },
+ "ownershipTransfer.create": {
+  "fields": [
+   "email",
+   "password"
+  ],
+  "required": [
+   "email",
+   "password"
+  ]
+ },
  "patch.cleanPatchRepos": {
   "fields": [
    "serverId"
@@ -3537,6 +3577,7 @@
    "replicas",
    "restartPolicySwarm",
    "rollbackConfigSwarm",
+   "shmSize",
    "stopGracePeriodSwarm",
    "ulimitsSwarm",
    "updateConfigSwarm"
@@ -3827,6 +3868,7 @@
    "replicas",
    "restartPolicySwarm",
    "rollbackConfigSwarm",
+   "shmSize",
    "stopGracePeriodSwarm",
    "ulimitsSwarm",
    "updateConfigSwarm"
@@ -4099,6 +4141,15 @@
    "password",
    "securityId",
    "username"
+  ]
+ },
+ "sensitiveAction.verifyPassword": {
+  "fields": [
+   "password",
+   "totpCode"
+  ],
+  "required": [
+   "password"
   ]
  },
  "server.create": {

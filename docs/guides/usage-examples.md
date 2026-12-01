@@ -316,7 +316,7 @@ terraform {
   required_providers {
     dokploy = {
       source  = "vanillauys/dokploy"
-      version = "~> 1.11"
+      version = "~> 1.12"
     }
     random = {
       source  = "hashicorp/random"
