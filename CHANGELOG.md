@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-01
+
 ### Changed
 
 - The stated compatibility pin moves from Dokploy v0.31.4 to v0.31.6. The
