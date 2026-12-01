@@ -32,31 +32,22 @@ func checkRegistryDestroy(s *terraform.State) error {
 	return nil
 }
 
-// checkStoredPassword reads the password through registry.all, the one read
-// path that returns it.
+// checkStoredPassword reads the password from the Dokploy database of the
+// rig, because no API read path returns it since v0.31.6.
 func checkStoredPassword(password string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources["dokploy_registry.test"]
 		if !ok {
 			return fmt.Errorf("dokploy_registry.test not found in state")
 		}
-		c, err := acctest.ClientFromEnv()
+		got, err := acctest.StoredRegistryPassword(rs.Primary.ID)
 		if err != nil {
 			return err
 		}
-		all, err := c.ListRegistries(context.Background())
-		if err != nil {
-			return err
+		if got != password {
+			return fmt.Errorf("stored password = %q, want %q", got, password)
 		}
-		for _, r := range all {
-			if r.RegistryID == rs.Primary.ID {
-				if r.Password != password {
-					return fmt.Errorf("stored password = %q, want %q", r.Password, password)
-				}
-				return nil
-			}
-		}
-		return fmt.Errorf("registry %s is not in registry.all", rs.Primary.ID)
+		return nil
 	}
 }
 
@@ -122,7 +113,7 @@ func TestAccRegistry_lifecycle(t *testing.T) {
 }
 
 // TestAccRegistry_writeOnlyPassword pins the companion: the state never
-// holds the password, a rename resends the stored one through registry.all,
+// holds the password, a rename leaves the stored one in place,
 // and a new version sends the new one.
 func TestAccRegistry_writeOnlyPassword(t *testing.T) {
 	url := acctest.StartRigRegistry(t)

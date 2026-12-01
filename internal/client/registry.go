@@ -9,8 +9,9 @@ import (
 // > Registry). Dokploy uses it to pull private images and to push the
 // images it builds when an application sets registryId.
 //
-// Shape captured live (v0.30.5, 2026-09-05). registry.create and
-// registry.all return password in cleartext; registry.one omits it. No read
+// Shape captured live (v0.30.5, 2026-09-05). registry.create returns
+// password in cleartext; registry.one omits it, and since v0.31.6 so does
+// registry.all. No read
 // path returns serverId, so the field is not modelled (see censusExempt).
 type Registry struct {
 	RegistryID     string `json:"registryId"`
@@ -44,12 +45,14 @@ type CreateRegistryRequest struct {
 }
 
 // UpdateRegistryRequest is dialect B (an absent key keeps the stored value;
-// imagePrefix null stores null). The resource always sends the full body.
+// imagePrefix null stores null). The resource sends the full body, except a
+// nil Password: since v0.31.6 no read path returns the password, so the
+// resource leaves the key out and the server keeps the stored one.
 type UpdateRegistryRequest struct {
-	RegistryID   string `json:"registryId"`
-	RegistryName string `json:"registryName"`
-	Username     string `json:"username"`
-	Password     string `json:"password"`
+	RegistryID   string  `json:"registryId"`
+	RegistryName string  `json:"registryName"`
+	Username     string  `json:"username"`
+	Password     *string `json:"password,omitempty"`
 	RegistryURL  string `json:"registryUrl"`
 	RegistryType string `json:"registryType"`
 	ImagePrefix  string `json:"imagePrefix"`
@@ -63,8 +66,7 @@ func (c *Client) CreateRegistry(ctx context.Context, req CreateRegistryRequest) 
 	return &r, nil
 }
 
-// GetRegistry reads one registry. The response omits password; use
-// ListRegistries when the stored password is needed.
+// GetRegistry reads one registry. The response omits password.
 func (c *Client) GetRegistry(ctx context.Context, id string) (*Registry, error) {
 	var r Registry
 	if err := c.Get(ctx, "/registry.one", url.Values{"registryId": {id}}, &r); err != nil {

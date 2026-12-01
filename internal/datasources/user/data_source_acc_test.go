@@ -17,7 +17,7 @@ func TestAccUserDataSource_byEmailAndByID(t *testing.T) {
 	fixture := fmt.Sprintf(`
 resource "dokploy_user" "fixture" {
   email    = "%s@example.com"
-  password = "acceptance-only-pass"
+  password = "Acceptance-0nly-pass"
   role     = "member"
 }
 `, name)

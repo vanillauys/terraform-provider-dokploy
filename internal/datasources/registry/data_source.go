@@ -24,9 +24,8 @@ type registryDataSource struct{ client *client.Client }
 
 func NewDataSource() datasource.DataSource { return &registryDataSource{} }
 
-// password is deliberately NOT modelled. registry.all returns it in
-// cleartext (client.Registry), so nothing on the wire keeps it out; the
-// data source does, because a consumer needs only the id.
+// password is deliberately NOT modelled: a consumer needs only the id.
+// Before v0.31.6, registry.all returned it in cleartext.
 type model struct {
 	ID             types.String `tfsdk:"id"`
 	Name           types.String `tfsdk:"name"`

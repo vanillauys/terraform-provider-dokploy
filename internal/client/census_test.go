@@ -42,7 +42,14 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.4 on 2026-11-17. Against the v0.31.2
+// Snapshot taken against Dokploy v0.31.6 on 2026-12-01. Against the v0.31.4
+// snapshot it adds forwardAuth.setAllowlist,
+// organization.updateSensitiveActionVerification, ownershipTransfer.create
+// and sensitiveAction.verifyPassword. application.update and the five
+// engine .update endpoints gain shmSize, and the custom role endpoints gain
+// allowedDomains and requireHttps. See doc.go "# v0.31.6 census".
+//
+// The v0.31.4 snapshot of 2026-11-17: against the v0.31.2
 // snapshot it adds the sandbox endpoints, forwardAuth.setPreviewEnabled and
 // project.saveOnboardingStep. server.generateConnectCommand gains onboarding
 // and stripe.createCheckoutSession gains fromOnboarding. registry.update
@@ -426,6 +433,7 @@ var censusExempt = map[string]map[string]string{
 			"createdAt":         "server-generated; not user configuration",
 			"refreshToken":      "server-generated webhook token; rotating it is an imperative operation",
 			"enabled":           "start/stop state; a desired_state attribute needs its own design (gap plan D1)",
+			"shmSize":           shmSizeReason,
 		},
 		sameReason("set through the application.save*Provider endpoints (dialect A), which the Dokploy UI uses",
 			"sourceType", "triggerType", "watchPaths", "enableSubmodules",
@@ -453,6 +461,11 @@ var censusExempt = map[string]map[string]string{
 	},
 }
 
+// shmSizeReason covers the v0.31.5 shmSize column on application.update and
+// the five engine .update endpoints. They are dialect B, so an absent key
+// keeps the stored value.
+const shmSizeReason = "v0.31.5 /dev/shm size; not modelled yet, and dialect B keeps the stored value when the key is absent"
+
 // databaseUpdateExemptions is the shared list for the five engine .update
 // endpoints (#51): the server-managed columns, the RequiresReplace
 // credentials named per engine, the two columns the resource writes through
@@ -464,6 +477,7 @@ func databaseUpdateExemptions(engine string, replaceCredentials ...string) map[s
 		"createdAt":         "server-generated; not user configuration",
 		"env":               "set through " + engine + ".saveEnvironment, which is the endpoint the Dokploy UI uses",
 		"externalPort":      "set through " + engine + ".saveExternalPort, which is the endpoint the Dokploy UI uses",
+		"shmSize":           shmSizeReason,
 	}
 	for _, c := range replaceCredentials {
 		out[c] = "RequiresReplace on the resource: an in-place change would not migrate the running database"
