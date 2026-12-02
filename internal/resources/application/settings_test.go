@@ -200,7 +200,7 @@ func TestFlattenRollbackFollowsPriorShape(t *testing.T) {
 	}
 }
 
-// fullSwarm flattens a record that holds all eleven swarm columns.
+// fullSwarm flattens a record that holds all twelve swarm columns.
 func fullSwarm(t *testing.T) types.Object {
 	t.Helper()
 	obj, d := swarm.Flatten(context.Background(), client.Swarm{
@@ -215,6 +215,7 @@ func fullSwarm(t *testing.T) types.Object {
 		EndpointSpec:    json.RawMessage(`{"Mode":"vip"}`),
 		Ulimits:         json.RawMessage(`[{"Name":"nofile","Soft":1,"Hard":2}]`),
 		StopGracePeriod: json.RawMessage(`5`),
+		LogDriver:       json.RawMessage(`{"Name":"local"}`),
 	}, types.ObjectNull(nil))
 	if d.HasError() {
 		t.Fatal(d)

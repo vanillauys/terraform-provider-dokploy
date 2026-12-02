@@ -473,6 +473,7 @@
    "isPreviewDeploymentsActive",
    "isStaticSpa",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -744,6 +745,73 @@
   ],
   "required": [
    "certificateId"
+  ]
+ },
+ "cloudServer.delete": {
+  "fields": [
+   "cloudServerId"
+  ],
+  "required": [
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.disableFirewall": {
+  "fields": [
+   "cloudServerId"
+  ],
+  "required": [
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.powerAction": {
+  "fields": [
+   "action",
+   "cloudServerId"
+  ],
+  "required": [
+   "action",
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.purchase": {
+  "fields": [
+   "fromOnboarding",
+   "plan",
+   "zone"
+  ],
+  "required": [
+   "plan",
+   "zone"
+  ]
+ },
+ "cloudServer.reconnect": {
+  "fields": [
+   "cloudServerId"
+  ],
+  "required": [
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.updateFirewall": {
+  "fields": [
+   "cloudServerId",
+   "rules"
+  ],
+  "required": [
+   "cloudServerId",
+   "rules"
+  ]
+ },
+ "cloudServer.upgrade": {
+  "fields": [
+   "cloudServerId",
+   "plan",
+   "prorationDate"
+  ],
+  "required": [
+   "cloudServerId",
+   "plan",
+   "prorationDate"
   ]
  },
  "cluster.removeWorker": {
@@ -1829,6 +1897,7 @@
    "healthCheckSwarm",
    "labelsSwarm",
    "libsqlId",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -2005,6 +2074,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "mariadbId",
    "memoryLimit",
    "memoryReservation",
@@ -2163,6 +2233,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -2367,6 +2438,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -3566,6 +3638,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -3857,6 +3930,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -4645,14 +4719,6 @@
    "isAnnual",
    "productId",
    "serverQuantity",
-   "tier"
-  ]
- },
- "stripe.startFreeTrial": {
-  "fields": [
-   "tier"
-  ],
-  "required": [
    "tier"
   ]
  },

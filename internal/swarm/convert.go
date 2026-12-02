@@ -53,6 +53,7 @@ func columns(s *client.Swarm) map[string]*json.RawMessage {
 		"endpoint_spec":     &s.EndpointSpec,
 		"ulimits":           &s.Ulimits,
 		"stop_grace_period": &s.StopGracePeriod,
+		"log_driver":        &s.LogDriver,
 	}
 }
 
@@ -92,7 +93,7 @@ func toWire(v attr.Value) any {
 	return nil
 }
 
-// Expand converts the planned swarm block to the eleven client columns. A
+// Expand converts the planned swarm block to the twelve client columns. A
 // null block, and a null attribute of the block, gives a nil column, which
 // marshals to the explicit null that clears the stored value.
 func Expand(obj types.Object) (client.Swarm, diag.Diagnostics) {
@@ -213,7 +214,7 @@ func isNull(raw json.RawMessage) bool {
 	return len(raw) == 0 || bytes.Equal(raw, []byte("null"))
 }
 
-// Flatten converts the eleven client columns to the swarm block. prior is the
+// Flatten converts the twelve client columns to the swarm block. prior is the
 // block of the state before the read: a null prior block stays null while
 // every column is null, and a block that the configuration wrote as `{}`
 // stays a block. A record that holds values outside Terraform always reads

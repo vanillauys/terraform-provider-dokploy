@@ -13,6 +13,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-02
+
+### Added
+
+- `swarm.log_driver` on `dokploy_application` and the six database
+  resources: the log driver of the swarm service (`name`, and an optional
+  `options` map). It needs Dokploy v0.31.7 or later. A v1.12 state plans no
+  change.
+
+### Changed
+
+- The stated compatibility pin moves from Dokploy v0.31.6 to v0.31.7. The
+  endpoint census of a fresh v0.31.7 install (2026-12-02) agrees with the
+  upstream v0.31.6...v0.31.7 diff. The new cloud server endpoints are for
+  Dokploy Cloud only and stay unmodeled. See `internal/client/doc.go`,
+  "v0.31.7 census".
+
 ## [1.12.1] - 2026-12-01
 
 ### Changed

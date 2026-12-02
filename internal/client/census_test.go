@@ -42,7 +42,13 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.6 on 2026-12-01. Against the v0.31.4
+// Snapshot taken against Dokploy v0.31.7 on 2026-12-02. Against the v0.31.6
+// snapshot it adds the cloudServer endpoints (Dokploy Cloud only) and drops
+// stripe.startFreeTrial. application.update and the six engine .update
+// endpoints gain logDriverSwarm, which the Swarm struct models. See doc.go
+// "# v0.31.7 census".
+//
+// The v0.31.6 snapshot of 2026-12-01: against the v0.31.4
 // snapshot it adds forwardAuth.setAllowlist,
 // organization.updateSensitiveActionVerification, ownershipTransfer.create
 // and sensitiveAction.verifyPassword. application.update and the five

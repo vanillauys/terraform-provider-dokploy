@@ -106,6 +106,7 @@ Optional:
 - `endpoint_spec` (Attributes) The endpoint of the service. (see [below for nested schema](#nestedatt--swarm--endpoint_spec))
 - `health_check` (Attributes) The container health check. (see [below for nested schema](#nestedatt--swarm--health_check))
 - `labels` (Map of String) Docker labels of the service containers.
+- `log_driver` (Attributes) The log driver of the service containers. Needs Dokploy v0.31.7 or later. (see [below for nested schema](#nestedatt--swarm--log_driver))
 - `mode` (Attributes) The service mode. If this attribute is set, Dokploy uses it and ignores the top-level `replicas` attribute. Set `swarm.mode` or `replicas`, not both: the provider rejects the pair at plan time. Swarm cannot change the mode of a service that exists. (see [below for nested schema](#nestedatt--swarm--mode))
 - `network` (Attributes List) Swarm networks that the service joins. (see [below for nested schema](#nestedatt--swarm--network))
 - `placement` (Attributes) Where Swarm can place the tasks. (see [below for nested schema](#nestedatt--swarm--placement))
@@ -145,6 +146,18 @@ Optional:
 - `start_period` (Number) Time after the start in which a failed check does not count, in nanoseconds.
 - `test` (List of String) The check command, for example `["CMD", "curl", "-f", "http://localhost"]`.
 - `timeout` (Number) Time after which a check fails, in nanoseconds.
+
+
+<a id="nestedatt--swarm--log_driver"></a>
+### Nested Schema for `swarm.log_driver`
+
+Required:
+
+- `name` (String) Name of the log driver, for example `json-file` or `local`.
+
+Optional:
+
+- `options` (Map of String) Options of the log driver, for example `{ "max-size" = "10m" }`.
 
 
 <a id="nestedatt--swarm--mode"></a>

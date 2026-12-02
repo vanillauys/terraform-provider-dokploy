@@ -848,6 +848,51 @@ resource "dokploy_application" "test" {
 	})
 }
 
+// v1.13.0 adds swarm.log_driver. A v1.12.1 state with a swarm block has no
+// log_driver key, and it must load with an empty plan.
+func TestAccApplication_upgradeFromV1_12(t *testing.T) {
+	acctest.SkipWithoutTerraformRegistry(t)
+	name := acctest.RandomName("app-up")
+	cfg := fmt.Sprintf(`
+resource "dokploy_project" "test" {
+  name = %q
+}
+
+resource "dokploy_application" "test" {
+  name             = %q
+  environment_id   = dokploy_project.test.production_environment_id
+  deploy_on_change = false
+
+  docker = {
+    image = "traefik/whoami:v1.10"
+  }
+%s
+}
+`, name+"-proj", name, acctest.SwarmChanged)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkApplicationDestroy,
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: map[string]resource.ExternalProvider{
+					"dokploy": {Source: "vanillauys/dokploy", VersionConstraint: "1.12.1"},
+				},
+				Config: cfg,
+				Check:  resource.TestCheckResourceAttr("dokploy_application.test", "swarm.update_config.parallelism", "2"),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.ProviderFactories(),
+				Config:                   cfg,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.TestCheckNoResourceAttr("dokploy_application.test", "swarm.log_driver"),
+			},
+		},
+	})
+}
+
 // TestAccApplication_appNamePrefix is the application half of issue #39 and
 // the v1.1.0 prefix (#41): see TestAccCompose_appNamePrefix for the steps.
 func TestAccApplication_appNamePrefix(t *testing.T) {

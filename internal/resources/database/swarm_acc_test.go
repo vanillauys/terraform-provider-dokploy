@@ -1,7 +1,7 @@
 // The swarm block (#69) on the five engines of the shared Kind engine. One
 // table drives every engine through the same steps, because schema.go in
 // internal/swarm, applyOperational, and flatten carry the block once, and
-// only each adapter's mapping of the eleven columns differs.
+// only each adapter's mapping of the twelve columns differs.
 package database_test
 
 import (

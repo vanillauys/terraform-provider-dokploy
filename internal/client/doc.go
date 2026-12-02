@@ -1711,6 +1711,28 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.31.7 census (probed 2026-12-02)
+//
+// The pin moved from v0.31.6 to v0.31.7 against a fresh v0.31.7 rig. The
+// census agrees with the upstream v0.31.6...v0.31.7 compare of the db schema
+// and the routers. No change broke the v1.12.1 provider.
+//
+// Changes, checked:
+//
+//   - application.update and the six engine .update endpoints accept a new
+//     logDriverSwarm column, {Name?, Options?: map of strings}, zod strict.
+//     Dokploy sets the LogDriver of the swarm service only when Name is set,
+//     so swarm.log_driver requires name. The column is the twelfth swarm
+//     column, with the same dialect B rules as the other eleven.
+//   - server.one and server.all return a new isCloudServer flag. The client
+//     ignores it.
+//
+// Not modeled:
+//
+//   - cloudServer.*, and the cloud server checks on server.remove,
+//     server.update, sshKey.remove and organization.delete: Dokploy Cloud
+//     billing. A self-hosted server has no cloud servers.
+//
 // # v0.31.6 census (probed 2026-12-01)
 //
 // The pin moved from v0.31.4 to v0.31.6 against a fresh v0.31.6 rig. The
@@ -1962,7 +1984,8 @@ package client
 // Eleven JSON columns carry the Docker Swarm service specification:
 // healthCheckSwarm, restartPolicySwarm, placementSwarm, updateConfigSwarm,
 // rollbackConfigSwarm, modeSwarm, labelsSwarm, networkSwarm,
-// endpointSpecSwarm, ulimitsSwarm, and stopGracePeriodSwarm. The update
+// endpointSpecSwarm, ulimitsSwarm, and stopGracePeriodSwarm. Dokploy v0.31.7
+// adds a twelfth, logDriverSwarm, on all seven service types. The update
 // endpoints of application, postgres, mysql, mariadb, mongo, and redis
 // accept all eleven. libsql.update has ten: it has no ulimitsSwarm, and its
 // read shape has none either. compose.update and compose.one have none of

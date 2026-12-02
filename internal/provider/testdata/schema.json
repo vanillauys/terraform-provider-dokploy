@@ -808,6 +808,25 @@
                   "optional": true
                 },
                 {
+                  "name": "log_driver",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "name",
+                        "type": "tftypes.String",
+                        "required": true
+                      },
+                      {
+                        "name": "options",
+                        "type": "tftypes.Map[tftypes.String]",
+                        "optional": true
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                {
                   "name": "mode",
                   "nested": {
                     "nesting": "SINGLE",
@@ -2920,6 +2939,25 @@
                   "optional": true
                 },
                 {
+                  "name": "log_driver",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "name",
+                        "type": "tftypes.String",
+                        "required": true
+                      },
+                      {
+                        "name": "options",
+                        "type": "tftypes.Map[tftypes.String]",
+                        "optional": true
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                {
                   "name": "mode",
                   "nested": {
                     "nesting": "SINGLE",
@@ -3463,6 +3501,25 @@
                 {
                   "name": "labels",
                   "type": "tftypes.Map[tftypes.String]",
+                  "optional": true
+                },
+                {
+                  "name": "log_driver",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "name",
+                        "type": "tftypes.String",
+                        "required": true
+                      },
+                      {
+                        "name": "options",
+                        "type": "tftypes.Map[tftypes.String]",
+                        "optional": true
+                      }
+                    ]
+                  },
                   "optional": true
                 },
                 {
@@ -4097,6 +4154,25 @@
                   "optional": true
                 },
                 {
+                  "name": "log_driver",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "name",
+                        "type": "tftypes.String",
+                        "required": true
+                      },
+                      {
+                        "name": "options",
+                        "type": "tftypes.Map[tftypes.String]",
+                        "optional": true
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                {
                   "name": "mode",
                   "nested": {
                     "nesting": "SINGLE",
@@ -4692,6 +4768,25 @@
                 {
                   "name": "labels",
                   "type": "tftypes.Map[tftypes.String]",
+                  "optional": true
+                },
+                {
+                  "name": "log_driver",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "name",
+                        "type": "tftypes.String",
+                        "required": true
+                      },
+                      {
+                        "name": "options",
+                        "type": "tftypes.Map[tftypes.String]",
+                        "optional": true
+                      }
+                    ]
+                  },
                   "optional": true
                 },
                 {
@@ -5563,6 +5658,25 @@
                   "optional": true
                 },
                 {
+                  "name": "log_driver",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "name",
+                        "type": "tftypes.String",
+                        "required": true
+                      },
+                      {
+                        "name": "options",
+                        "type": "tftypes.Map[tftypes.String]",
+                        "optional": true
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                {
                   "name": "mode",
                   "nested": {
                     "nesting": "SINGLE",
@@ -6298,6 +6412,25 @@
                 {
                   "name": "labels",
                   "type": "tftypes.Map[tftypes.String]",
+                  "optional": true
+                },
+                {
+                  "name": "log_driver",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "name",
+                        "type": "tftypes.String",
+                        "required": true
+                      },
+                      {
+                        "name": "options",
+                        "type": "tftypes.Map[tftypes.String]",
+                        "optional": true
+                      }
+                    ]
+                  },
                   "optional": true
                 },
                 {

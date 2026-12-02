@@ -26,4 +26,6 @@ type Swarm struct {
 	EndpointSpec    json.RawMessage `json:"endpointSpecSwarm"`
 	Ulimits         json.RawMessage `json:"ulimitsSwarm"`
 	StopGracePeriod json.RawMessage `json:"stopGracePeriodSwarm"`
+	// LogDriver is the v0.31.7 logDriverSwarm column.
+	LogDriver json.RawMessage `json:"logDriverSwarm"`
 }
