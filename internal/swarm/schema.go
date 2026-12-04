@@ -6,7 +6,7 @@
 // The attribute is plain Optional, never Computed, like preview_deployments
 // on dokploy_application: an Optional+Computed nested attribute would trip the
 // MarkComputedNilsAsUnknown trap described in internal/tfutil. An omitted
-// block therefore writes null to all eleven columns.
+// block therefore writes null to all twelve columns.
 package swarm
 
 import (
@@ -149,6 +149,10 @@ func Attribute() schema.SingleNestedAttribute {
 				"hard": schema.Int64Attribute{Required: true, Description: "The hard limit."},
 			}),
 			"stop_grace_period": optionalInt("Time that Swarm waits after a stop signal before it kills a container, in nanoseconds."),
+			"log_driver": optionalObject("The log driver of the service containers. Needs Dokploy v0.31.7 or later.", map[string]schema.Attribute{
+				"name":    schema.StringAttribute{Required: true, Description: "Name of the log driver, for example `json-file` or `local`."},
+				"options": schema.MapAttribute{Optional: true, ElementType: types.StringType, Description: "Options of the log driver, for example `{ \"max-size\" = \"10m\" }`."},
+			}),
 		},
 	}
 }

@@ -25,6 +25,7 @@ func full() client.Swarm {
 		EndpointSpec:    json.RawMessage(`{"Mode":"vip","Ports":[{"Protocol":"tcp","TargetPort":1,"PublishedPort":2,"PublishMode":"host"}]}`),
 		Ulimits:         json.RawMessage(`[{"Name":"nofile","Soft":1,"Hard":2}]`),
 		StopGracePeriod: json.RawMessage(`5000000000`),
+		LogDriver:       json.RawMessage(`{"Name":"json-file","Options":{"max-size":"10m"}}`),
 	}
 }
 
@@ -95,8 +96,8 @@ func TestExpandNullClearsEveryColumn(t *testing.T) {
 	if err := json.Unmarshal(body, &keys); err != nil {
 		t.Fatal(err)
 	}
-	if len(keys) != 11 {
-		t.Fatalf("body has %d keys, want 11: %s", len(keys), body)
+	if len(keys) != 12 {
+		t.Fatalf("body has %d keys, want 12: %s", len(keys), body)
 	}
 	for k, v := range keys {
 		if v != nil {

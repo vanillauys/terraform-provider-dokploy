@@ -13,6 +13,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-04
+
+### Added
+
+- `swarm.log_driver` on `dokploy_application` and the six database
+  resources: the log driver of the swarm service (`name`, and an optional
+  `options` map). It needs Dokploy v0.31.7 or later.
+- `dokploy_destination`: `encryption_enabled`, `encryption_key`, and the
+  write-only `encryption_key_wo` with `encryption_key_wo_version`. Dokploy
+  encrypts the backups that it writes to the destination. Dokploy cannot
+  change a stored key, so a new key replaces the destination. The
+  `dokploy_destination` data source returns `encryption_enabled`. It needs
+  Dokploy v0.31.8 or later.
+- The usage guide shows the swarm settings that the Dokploy v0.31.8 High
+  Availability switch writes. The provider does not model the switch,
+  because it writes the same columns as `replicas` and `swarm`.
+
+### Changed
+
+- The stated compatibility pin moves from Dokploy v0.31.6 to v0.31.8. The
+  endpoint census of a fresh v0.31.8 install (2026-12-04) agrees with the
+  upstream v0.31.6...v0.31.8 diff. The cloud server endpoints are for
+  Dokploy Cloud only and stay unmodeled. See `internal/client/doc.go`,
+  "v0.31.7 census" and "v0.31.8 census".
+- A v1.12 state plans no change.
+
 ## [1.12.1] - 2026-12-01
 
 ### Changed

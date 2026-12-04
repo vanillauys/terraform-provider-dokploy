@@ -2,10 +2,22 @@
 page_title: "Upgrade guide"
 subcategory: ""
 description: |-
-  What each release since v0.11.0 needs from your configuration: nothing for v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
+  What each release since v0.11.0 needs from your configuration: nothing for v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
 ---
 
 # Upgrade guide
+
+## Upgrade to v1.13
+
+v1.13.0 has nothing breaking for the configuration. A v1.12 state loads with
+an empty plan. v1.13.0 targets Dokploy v0.31.8. It adds `swarm.log_driver` on
+`dokploy_application` and the six database resources (Dokploy v0.31.7), and
+backup encryption on `dokploy_destination` (Dokploy v0.31.8). An older server
+rejects these attributes.
+
+1. Update the version constraint to `~> 1.13`.
+2. Run `terraform init -upgrade`.
+3. Run `terraform plan`. The plan must be empty.
 
 ## Upgrade to v1.12
 

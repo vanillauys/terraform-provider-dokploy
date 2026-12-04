@@ -44,6 +44,7 @@ const SwarmFull = `
     }
     ulimits           = [{ name = "nofile", soft = 1024, hard = 2048 }]
     stop_grace_period = 10000000000
+    log_driver        = { name = "json-file", options = { "max-size" = "10m" } }
   }
 `
 
@@ -60,6 +61,7 @@ var SwarmFullColumns = map[string]string{
 	"endpointSpecSwarm":    `{"Mode":"vip","Ports":[{"Protocol":"tcp","TargetPort":80,"PublishedPort":18080,"PublishMode":"host"}]}`,
 	"ulimitsSwarm":         `[{"Name":"nofile","Soft":1024,"Hard":2048}]`,
 	"stopGracePeriodSwarm": `10000000000`,
+	"logDriverSwarm":       `{"Name":"json-file","Options":{"max-size":"10m"}}`,
 }
 
 // SwarmChanged keeps some of the attributes of SwarmFull with new values and
@@ -102,11 +104,13 @@ const SwarmRunnable = `
     labels            = { "a69.tier" = "app" }
     ulimits           = [{ name = "nofile", soft = 1024, hard = 2048 }]
     stop_grace_period = 10000000000
+    log_driver        = { name = "json-file", options = { "max-size" = "10m" } }
   }
 `
 
 // SwarmRunnableColumns is what the server holds after SwarmRunnable.
 var SwarmRunnableColumns = map[string]string{
+	"logDriverSwarm":       `{"Name":"json-file","Options":{"max-size":"10m"}}`,
 	"modeSwarm":            `{"Replicated":{"Replicas":2}}`,
 	"placementSwarm":       `{"Constraints":["node.role == manager"]}`,
 	"updateConfigSwarm":    `{"Parallelism":1,"Order":"start-first"}`,
@@ -117,7 +121,7 @@ var SwarmRunnableColumns = map[string]string{
 	"stopGracePeriodSwarm": `10000000000`,
 }
 
-// CheckSwarmColumns compares the eleven columns of a server record with the
+// CheckSwarmColumns compares the twelve columns of a server record with the
 // expected JSON of each one. A column that want does not list must be null.
 func CheckSwarmColumns(got client.Swarm, want map[string]string) error {
 	body, err := json.Marshal(got)

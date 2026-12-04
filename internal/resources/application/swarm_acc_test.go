@@ -16,7 +16,7 @@ import (
 // TestAccApplication_swarm covers the swarm block (#69): the rejection of
 // replicas together with swarm.mode, a create that deploys and gives two
 // running tasks, a change, and the removal of the block. Every step reads
-// the eleven columns back from the server, because application.update is
+// the twelve columns back from the server, because application.update is
 // dialect B and a column that the resource forgets to send keeps its value.
 func TestAccApplication_swarm(t *testing.T) {
 	name := acctest.RandomName("app-swarm")

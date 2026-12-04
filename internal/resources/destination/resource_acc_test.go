@@ -183,6 +183,140 @@ func TestAccDestination_upgradeFromV0_11(t *testing.T) {
 	})
 }
 
+// TestAccDestination_upgradeFromV1_12 proves that a v1.12.1 state, which has
+// no encryption attributes, loads with an empty plan.
+func TestAccDestination_upgradeFromV1_12(t *testing.T) {
+	acctest.SkipWithoutTerraformRegistry(t)
+	name := acctest.RandomName("dest-up")
+	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\""
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkDestinationDestroy,
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: map[string]resource.ExternalProvider{
+					"dokploy": {Source: "vanillauys/dokploy", VersionConstraint: "1.12.1"},
+				},
+				Config: destinationWriteOnlyConfig(name, plain),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.ProviderFactories(),
+				Config:                   destinationWriteOnlyConfig(name, plain),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.TestCheckResourceAttr("dokploy_destination.test", "encryption_enabled", "false"),
+			},
+		},
+	})
+}
+
+// checkDestinationEncryption reads encryptionEnabled back through the API.
+func checkDestinationEncryption(want bool) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		c, err := acctest.ClientFromEnv()
+		if err != nil {
+			return err
+		}
+		d, err := c.GetDestination(context.Background(), s.RootModule().Resources["dokploy_destination.test"].Primary.ID)
+		if err != nil {
+			return err
+		}
+		if d.EncryptionEnabled != want {
+			return fmt.Errorf("server encryptionEnabled = %v, want %v", d.EncryptionEnabled, want)
+		}
+		return nil
+	}
+}
+
+// TestAccDestination_encryption covers the v0.31.8 backup encryption: a
+// create with a key, the removal of encryption_enabled (an in-place update
+// that reverts to false and keeps the key), a key change (a replacement),
+// and an import, which cannot read the key.
+func TestAccDestination_encryption(t *testing.T) {
+	name := acctest.RandomName("dest-enc")
+	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\"\n"
+	emptyAfter := []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkDestinationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: destinationWriteOnlyConfig(name, plain+"  encryption_enabled = true\n  encryption_key     = \"acceptance-only-key-1\""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_destination.test", "encryption_enabled", "true"),
+					resource.TestCheckResourceAttr("dokploy_destination.test", "encryption_key", "acceptance-only-key-1"), // gitleaks:allow (acceptance-only value)
+					checkDestinationEncryption(true),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: emptyAfter},
+			},
+			{
+				Config: destinationWriteOnlyConfig(name, plain+"  encryption_key = \"acceptance-only-key-1\""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_destination.test", plancheck.ResourceActionUpdate)},
+					PostApplyPostRefresh: emptyAfter,
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_destination.test", "encryption_enabled", "false"),
+					checkDestinationEncryption(false),
+				),
+			},
+			{
+				Config: destinationWriteOnlyConfig(name, plain+"  encryption_enabled = true\n  encryption_key     = \"acceptance-only-key-2\""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_destination.test", plancheck.ResourceActionReplace)},
+					PostApplyPostRefresh: emptyAfter,
+				},
+				Check: checkDestinationEncryption(true),
+			},
+			{
+				ResourceName:            "dokploy_destination.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"encryption_key"},
+			},
+		},
+	})
+}
+
+// TestAccDestination_encryptionKeyWo covers encryption_key_wo: the key stays
+// out of the state, and a new version replaces the destination.
+func TestAccDestination_encryptionKeyWo(t *testing.T) {
+	name := acctest.RandomName("dest-encwo")
+	cfg := func(key string, version int) string {
+		return destinationWriteOnlyConfig(name, fmt.Sprintf(
+			"  access_key                = \"AKIAACCEPTANCEONLY\"\n  secret_access_key         = \"acceptance-only-not-a-real-secret\"\n"+
+				"  encryption_enabled        = true\n  encryption_key_wo         = %q\n  encryption_key_wo_version = %d", key, version))
+	}
+	emptyAfter := []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
+	resource.Test(t, resource.TestCase{
+		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkDestinationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config:           cfg("acceptance-only-key-wo-1", 1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: emptyAfter},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr("dokploy_destination.test", "encryption_key"),
+					resource.TestCheckNoResourceAttr("dokploy_destination.test", "encryption_key_wo"),
+					checkDestinationEncryption(true),
+				),
+			},
+			{
+				Config: cfg("acceptance-only-key-wo-2", 2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_destination.test", plancheck.ResourceActionReplace)},
+					PostApplyPostRefresh: emptyAfter,
+				},
+				Check: checkDestinationEncryption(true),
+			},
+		},
+	})
+}
+
 // Dokploy never contacts the bucket unless destination.testConnection is
 // called, which this provider deliberately does not wire in, so obviously
 // fake credentials are fine here and no real bucket is touched.

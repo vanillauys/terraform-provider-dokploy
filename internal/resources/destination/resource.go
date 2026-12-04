@@ -4,14 +4,18 @@ import (
 	"context"
 	"errors"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
@@ -44,6 +48,10 @@ type resourceModel struct {
 	SecretAccessKeyWo        types.String `tfsdk:"secret_access_key_wo"`
 	SecretAccessKeyWoVersion types.Int64  `tfsdk:"secret_access_key_wo_version"`
 	AdditionalFlags          types.List   `tfsdk:"additional_flags"`
+	EncryptionEnabled        types.Bool   `tfsdk:"encryption_enabled"`
+	EncryptionKey            types.String `tfsdk:"encryption_key"`
+	EncryptionKeyWo          types.String `tfsdk:"encryption_key_wo"`
+	EncryptionKeyWoVersion   types.Int64  `tfsdk:"encryption_key_wo_version"`
 	VerifyConnection         types.Bool   `tfsdk:"verify_connection"`
 	CreatedAt                types.String `tfsdk:"created_at"`
 }
@@ -105,13 +113,47 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			attrs[k] = v
 		}
 	}
+	for k, v := range encryptionAttributes() {
+		attrs[k] = v
+	}
 	resp.Schema = schema.Schema{
 		Description: "An S3-compatible bucket that receives Dokploy backups.\n\n" +
 			"~> Dokploy stores and returns `access_key` and `secret_access_key` in cleartext. Both attributes are " +
 			"sensitive, so Terraform does not print them, but anyone with API access to the server can read them. " +
-			"The `access_key_wo` and `secret_access_key_wo` companions keep them out of the Terraform state.",
+			"The `access_key_wo` and `secret_access_key_wo` companions keep them out of the Terraform state. " +
+			"Dokploy also returns `encryption_key` in cleartext unless it encrypts the key at rest; `encryption_key_wo` keeps the key out of the state.",
 		Attributes: attrs,
 	}
+}
+
+// encryptionAttributes returns the v0.31.8 backup encryption attributes.
+// Dokploy refuses a change of a stored key and can return the key as "", so
+// a key change replaces the destination and Read keeps the key from the state.
+func encryptionAttributes() map[string]schema.Attribute {
+	attrs := map[string]schema.Attribute{
+		"encryption_enabled": schema.BoolAttribute{
+			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+			Description: "Encrypt the backups that Dokploy writes to this destination. It needs `encryption_key` or " +
+				"`encryption_key_wo`. Defaults to `false`. Dokploy v0.31.8 added this attribute.",
+		},
+		"encryption_key": schema.StringAttribute{
+			Optional: true, Sensitive: true,
+			Description: "Key that encrypts the backups, at least 16 characters. Dokploy cannot change a stored key, " +
+				"so a change replaces the destination. Keep the key: a backup that it encrypted cannot be restored without it. " +
+				"Dokploy v0.31.8 added this attribute.",
+			Validators:    []validator.String{stringvalidator.LengthAtLeast(16)},
+			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+		},
+	}
+	for k, v := range tfutil.WriteOnlyCompanions("encryption_key", tfutil.WriteOnlyOptions{
+		Effect: "A version change replaces the destination.",
+	}) {
+		attrs[k] = v
+	}
+	version := attrs["encryption_key_wo_version"].(schema.Int64Attribute)
+	version.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
+	attrs["encryption_key_wo_version"] = version
+	return attrs
 }
 
 // secretNames lists the attributes with write-only companions.
@@ -168,6 +210,7 @@ func flatten(ctx context.Context, d *client.Destination, m *resourceModel, diags
 	m.AccessKey = types.StringValue(d.AccessKey)
 	m.SecretAccessKey = types.StringValue(d.SecretAccessKey)
 	m.AdditionalFlags = flagsValue(ctx, d.AdditionalFlags, diags)
+	m.EncryptionEnabled = types.BoolValue(d.EncryptionEnabled)
 	m.CreatedAt = types.StringValue(d.CreatedAt)
 }
 
@@ -189,8 +232,10 @@ func (r *destinationResource) Create(ctx context.Context, req resource.CreateReq
 		Bucket:          plan.Bucket.ValueString(),
 		Region:          plan.Region.ValueString(),
 		AccessKey:       tfutil.SecretToCreate(plan.AccessKey, cfg.AccessKeyWo),
-		SecretAccessKey: tfutil.SecretToCreate(plan.SecretAccessKey, cfg.SecretAccessKeyWo),
-		AdditionalFlags: flagsRequest(ctx, plan.AdditionalFlags, &resp.Diagnostics),
+		SecretAccessKey:   tfutil.SecretToCreate(plan.SecretAccessKey, cfg.SecretAccessKeyWo),
+		AdditionalFlags:   flagsRequest(ctx, plan.AdditionalFlags, &resp.Diagnostics),
+		EncryptionEnabled: plan.EncryptionEnabled.ValueBool(),
+		EncryptionKey:     tfutil.SecretToCreate(plan.EncryptionKey, cfg.EncryptionKeyWo),
 	}
 	if !tfutil.VerifyConnection(ctx, &resp.Diagnostics, r.client, plan.VerifyConnection, "destination.testConnection", "destination", body, body.AccessKey, body.SecretAccessKey) {
 		return
@@ -265,8 +310,9 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 		Bucket:          plan.Bucket.ValueString(),
 		Region:          plan.Region.ValueString(),
 		AccessKey:       accessKey,
-		SecretAccessKey: secret,
-		AdditionalFlags: flagsRequest(ctx, plan.AdditionalFlags, &resp.Diagnostics),
+		SecretAccessKey:   secret,
+		AdditionalFlags:   flagsRequest(ctx, plan.AdditionalFlags, &resp.Diagnostics),
+		EncryptionEnabled: plan.EncryptionEnabled.ValueBool(),
 	}
 	if !tfutil.VerifyConnection(ctx, &resp.Diagnostics, r.client, plan.VerifyConnection, "destination.testConnection", "destination", body, accessKey, secret) {
 		return

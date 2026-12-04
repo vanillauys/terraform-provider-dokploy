@@ -209,6 +209,14 @@
    "targetEnvironmentId"
   ]
  },
+ "application.rebalanceHighAvailability": {
+  "fields": [
+   "applicationId"
+  ],
+  "required": [
+   "applicationId"
+  ]
+ },
  "application.redeploy": {
   "fields": [
    "applicationId",
@@ -397,6 +405,17 @@
    "gitlabRepository"
   ]
  },
+ "application.setHighAvailability": {
+  "fields": [
+   "applicationId",
+   "enabled",
+   "workersOnly"
+  ],
+  "required": [
+   "applicationId",
+   "enabled"
+  ]
+ },
  "application.start": {
   "fields": [
    "applicationId"
@@ -473,6 +492,7 @@
    "isPreviewDeploymentsActive",
    "isStaticSpa",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -744,6 +764,73 @@
   ],
   "required": [
    "certificateId"
+  ]
+ },
+ "cloudServer.delete": {
+  "fields": [
+   "cloudServerId"
+  ],
+  "required": [
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.disableFirewall": {
+  "fields": [
+   "cloudServerId"
+  ],
+  "required": [
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.powerAction": {
+  "fields": [
+   "action",
+   "cloudServerId"
+  ],
+  "required": [
+   "action",
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.purchase": {
+  "fields": [
+   "fromOnboarding",
+   "plan",
+   "zone"
+  ],
+  "required": [
+   "plan",
+   "zone"
+  ]
+ },
+ "cloudServer.reconnect": {
+  "fields": [
+   "cloudServerId"
+  ],
+  "required": [
+   "cloudServerId"
+  ]
+ },
+ "cloudServer.updateFirewall": {
+  "fields": [
+   "cloudServerId",
+   "rules"
+  ],
+  "required": [
+   "cloudServerId",
+   "rules"
+  ]
+ },
+ "cloudServer.upgrade": {
+  "fields": [
+   "cloudServerId",
+   "plan",
+   "prorationDate"
+  ],
+  "required": [
+   "cloudServerId",
+   "plan",
+   "prorationDate"
   ]
  },
  "cluster.removeWorker": {
@@ -1064,6 +1151,8 @@
    "accessKey",
    "additionalFlags",
    "bucket",
+   "encryptionEnabled",
+   "encryptionKey",
    "endpoint",
    "name",
    "provider",
@@ -1095,6 +1184,8 @@
    "accessKey",
    "additionalFlags",
    "bucket",
+   "encryptionEnabled",
+   "encryptionKey",
    "endpoint",
    "name",
    "provider",
@@ -1119,6 +1210,8 @@
    "additionalFlags",
    "bucket",
    "destinationId",
+   "encryptionEnabled",
+   "encryptionKey",
    "endpoint",
    "name",
    "provider",
@@ -1829,6 +1922,7 @@
    "healthCheckSwarm",
    "labelsSwarm",
    "libsqlId",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -2005,6 +2099,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "mariadbId",
    "memoryLimit",
    "memoryReservation",
@@ -2163,6 +2258,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -2367,6 +2463,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -3566,6 +3663,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -3857,6 +3955,7 @@
    "externalPort",
    "healthCheckSwarm",
    "labelsSwarm",
+   "logDriverSwarm",
    "memoryLimit",
    "memoryReservation",
    "modeSwarm",
@@ -4645,14 +4744,6 @@
    "isAnnual",
    "productId",
    "serverQuantity",
-   "tier"
-  ]
- },
- "stripe.startFreeTrial": {
-  "fields": [
-   "tier"
-  ],
-  "required": [
    "tier"
   ]
  },
