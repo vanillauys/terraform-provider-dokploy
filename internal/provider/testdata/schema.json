@@ -1866,6 +1866,30 @@
             "computed": true
           },
           {
+            "name": "encryption_enabled",
+            "type": "tftypes.Bool",
+            "optional": true,
+            "computed": true
+          },
+          {
+            "name": "encryption_key",
+            "type": "tftypes.String",
+            "optional": true,
+            "sensitive": true
+          },
+          {
+            "name": "encryption_key_wo",
+            "type": "tftypes.String",
+            "optional": true,
+            "sensitive": true,
+            "write_only": true
+          },
+          {
+            "name": "encryption_key_wo_version",
+            "type": "tftypes.Number",
+            "optional": true
+          },
+          {
             "name": "endpoint",
             "type": "tftypes.String",
             "required": true
@@ -8956,6 +8980,11 @@
           {
             "name": "created_at",
             "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "encryption_enabled",
+            "type": "tftypes.Bool",
             "computed": true
           },
           {

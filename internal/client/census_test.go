@@ -42,7 +42,13 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.7 on 2026-12-02. Against the v0.31.6
+// Snapshot taken against Dokploy v0.31.8 on 2026-12-04. Against the v0.31.7
+// snapshot it adds application.setHighAvailability and
+// application.rebalanceHighAvailability, and destination.create, update and
+// testConnection gain encryptionEnabled and encryptionKey. See doc.go
+// "# v0.31.8 census".
+//
+// The v0.31.7 snapshot of 2026-12-02: against the v0.31.6
 // snapshot it adds the cloudServer endpoints (Dokploy Cloud only) and drops
 // stripe.startFreeTrial. application.update and the six engine .update
 // endpoints gain logDriverSwarm, which the Swarm struct models. See doc.go
@@ -248,7 +254,10 @@ var censusExempt = map[string]map[string]string{
 	// value Read can never confirm, so either the attribute lies or every
 	// plan shows a diff. Exposing it needs a read path first.
 	"destination.create": {"serverId": "destination.one does not return it; a write-only field cannot round-trip"},
-	"destination.update": {"serverId": "destination.one does not return it; a write-only field cannot round-trip"},
+	"destination.update": {
+		"serverId":      "destination.one does not return it; a write-only field cannot round-trip",
+		"encryptionKey": "v0.31.8 refuses a change of a stored key; encryption_key is RequiresReplace, so only destination.create sends it",
+	},
 	// schedule.update accepts the parent columns but sets one without
 	// clearing the others, so a retarget leaves two parents on the record.
 	// schedule_type and service_id are RequiresReplace instead.

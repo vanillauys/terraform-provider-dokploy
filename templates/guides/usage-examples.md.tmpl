@@ -195,6 +195,12 @@ resource "dokploy_destination" "backups" {
   access_key_wo_version        = 1
   secret_access_key_wo         = var.r2_secret_access_key
   secret_access_key_wo_version = 1
+
+  # Dokploy v0.31.8 or later. Keep the key: a backup that it encrypted
+  # cannot be restored without it. A new key replaces the destination.
+  encryption_enabled        = true
+  encryption_key_wo         = var.backup_encryption_key
+  encryption_key_wo_version = 1
 }
 
 resource "dokploy_backup" "db" {
@@ -305,6 +311,27 @@ A change to `swarm` reaches the service at the next deploy. See
 [Deploy semantics](deploy-semantics#swarm-changes-need-a-deploy). The six
 database resources take the same block. `dokploy_compose` has no `swarm`
 block, and `dokploy_libsql` does not accept `swarm.ulimits`.
+
+Dokploy v0.31.8 added a **High Availability** switch to the application page.
+The switch does not have its own column: it writes the swarm settings below.
+The provider does not model the switch, because it would change the same
+values as the `swarm` block. To get the same result, set these values:
+
+```hcl
+  replicas = 2
+
+  swarm = {
+    placement = {
+      # Add "node.role==worker" to keep the replicas off the managers.
+      preferences = [{ spread = { spread_descriptor = "node.id" } }]
+    }
+    update_config   = { parallelism = 1, order = "stop-first", failure_action = "rollback" }
+    rollback_config = { parallelism = 1, order = "stop-first" }
+  }
+```
+
+Dokploy enables the switch only if the application has no mounts, has a
+health check, has no ports in host mode, and at least two nodes are available.
 
 ## A full stack: database, application, domain, and backup
 

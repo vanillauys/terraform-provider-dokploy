@@ -20,7 +20,11 @@ type Destination struct {
 	AccessKey       string   `json:"accessKey"`
 	SecretAccessKey string   `json:"secretAccessKey"`
 	AdditionalFlags []string `json:"additionalFlags"`
-	CreatedAt       string   `json:"createdAt"`
+	// EncryptionEnabled is the v0.31.8 backup encryption switch. The reads
+	// return encryptionKey as "" when it is encrypted at rest, so the
+	// struct does not model it (doc.go "v0.31.8 census").
+	EncryptionEnabled bool   `json:"encryptionEnabled"`
+	CreatedAt         string `json:"createdAt"`
 }
 
 // CreateDestinationRequest.
@@ -42,9 +46,17 @@ type CreateDestinationRequest struct {
 	AccessKey       string   `json:"accessKey"`
 	SecretAccessKey string   `json:"secretAccessKey"`
 	AdditionalFlags []string `json:"additionalFlags"`
+	// EncryptionKey is omitted when empty: zod rejects a key shorter than 16
+	// characters, and an absent key means no encryption key.
+	EncryptionEnabled bool   `json:"encryptionEnabled"`
+	EncryptionKey     string `json:"encryptionKey,omitempty"`
 }
 
-// UpdateDestinationRequest carries the full field set. destination.update is
+// UpdateDestinationRequest carries the full field set, except encryptionKey.
+// destination.update rejects a key that differs from the stored one, and the
+// reads can return "" for it, so the resource replaces the destination on a key
+// change and the update never sends the key. An absent key keeps the stored
+// one. destination.update is
 // not one of the classified dialects — it is a create-shaped body plus an id
 // — and the resource always sends every field from the model, so absent-key
 // semantics never come into play.
@@ -57,7 +69,8 @@ type UpdateDestinationRequest struct {
 	Region          string   `json:"region"`
 	AccessKey       string   `json:"accessKey"`
 	SecretAccessKey string   `json:"secretAccessKey"`
-	AdditionalFlags []string `json:"additionalFlags"`
+	AdditionalFlags   []string `json:"additionalFlags"`
+	EncryptionEnabled bool     `json:"encryptionEnabled"`
 }
 
 func (c *Client) CreateDestination(ctx context.Context, req CreateDestinationRequest) (*Destination, error) {

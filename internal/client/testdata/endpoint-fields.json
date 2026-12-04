@@ -209,6 +209,14 @@
    "targetEnvironmentId"
   ]
  },
+ "application.rebalanceHighAvailability": {
+  "fields": [
+   "applicationId"
+  ],
+  "required": [
+   "applicationId"
+  ]
+ },
  "application.redeploy": {
   "fields": [
    "applicationId",
@@ -395,6 +403,17 @@
    "gitlabPathNamespace",
    "gitlabProjectId",
    "gitlabRepository"
+  ]
+ },
+ "application.setHighAvailability": {
+  "fields": [
+   "applicationId",
+   "enabled",
+   "workersOnly"
+  ],
+  "required": [
+   "applicationId",
+   "enabled"
   ]
  },
  "application.start": {
@@ -1132,6 +1151,8 @@
    "accessKey",
    "additionalFlags",
    "bucket",
+   "encryptionEnabled",
+   "encryptionKey",
    "endpoint",
    "name",
    "provider",
@@ -1163,6 +1184,8 @@
    "accessKey",
    "additionalFlags",
    "bucket",
+   "encryptionEnabled",
+   "encryptionKey",
    "endpoint",
    "name",
    "provider",
@@ -1187,6 +1210,8 @@
    "additionalFlags",
    "bucket",
    "destinationId",
+   "encryptionEnabled",
+   "encryptionKey",
    "endpoint",
    "name",
    "provider",

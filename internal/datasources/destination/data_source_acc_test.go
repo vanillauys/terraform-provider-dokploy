@@ -115,6 +115,8 @@ data "dokploy_destination" "by_id" {
 						"data.dokploy_destination.by_name", "additional_flags.#", "1"),
 					resource.TestCheckResourceAttr(
 						"data.dokploy_destination.by_name", "additional_flags.0", "--no-check-certificate"),
+					resource.TestCheckResourceAttr(
+						"data.dokploy_destination.by_name", "encryption_enabled", "false"),
 				),
 			},
 		},

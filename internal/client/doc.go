@@ -1711,6 +1711,39 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.31.8 census (probed 2026-12-04)
+//
+// The pin moved from v0.31.7 to v0.31.8 against a fresh v0.31.8 rig. The
+// census agrees with the upstream v0.31.7...v0.31.8 compare of the db schema
+// and the routers.
+//
+// Changes, checked:
+//
+//   - destination gains encryptionEnabled (boolean, default false) and
+//     encryptionKey (encrypted at rest, at least 16 characters). create
+//     answers HTTP 400 "An encryption key is required to encrypt backups"
+//     when encryptionEnabled is true and no key is set. update answers HTTP
+//     400 "The encryption key cannot be changed" when a stored key exists
+//     and the request carries a different one; an absent key keeps it.
+//     An update without the key keeps the stored one, also when it sets
+//     encryptionEnabled back to true. destination.one and destination.all
+//     return "" for a key that is encrypted at rest, and the cleartext key
+//     otherwise (the rig, probed 2026-12-04). So the update never sends the
+//     key, a key change replaces the destination, and Read keeps the key
+//     from the state.
+//   - New backup files start with the appName of their backup, and the
+//     retention applies to the files of each backup only. The provider does
+//     not read backup files.
+//
+// Not modeled:
+//
+//   - application.setHighAvailability: a UI shortcut. It writes replicas,
+//     placementSwarm (a node.id spread preference, and node.role==worker for
+//     workersOnly), updateConfigSwarm and rollbackConfigSwarm. Those columns
+//     belong to the replicas and swarm attributes, so a separate attribute
+//     would fight them. The usage guide shows the same settings in HCL.
+//   - application.rebalanceHighAvailability: an imperative force update.
+//
 // # v0.31.7 census (probed 2026-12-02)
 //
 // The pin moved from v0.31.6 to v0.31.7 against a fresh v0.31.7 rig. The

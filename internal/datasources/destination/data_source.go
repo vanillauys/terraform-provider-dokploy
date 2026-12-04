@@ -46,8 +46,9 @@ type model struct {
 	Endpoint        types.String `tfsdk:"endpoint"`
 	Bucket          types.String `tfsdk:"bucket"`
 	Region          types.String `tfsdk:"region"`
-	AdditionalFlags types.List   `tfsdk:"additional_flags"`
-	CreatedAt       types.String `tfsdk:"created_at"`
+	AdditionalFlags   types.List   `tfsdk:"additional_flags"`
+	EncryptionEnabled types.Bool   `tfsdk:"encryption_enabled"`
+	CreatedAt         types.String `tfsdk:"created_at"`
 }
 
 func (d *destinationDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -98,6 +99,10 @@ func (d *destinationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Computed:    true,
 				ElementType: types.StringType,
 				Description: "Extra flags for the storage client. Empty when none are set.",
+			},
+			"encryption_enabled": schema.BoolAttribute{
+				Computed:    true,
+				Description: "Whether Dokploy encrypts the backups that it writes to this destination.",
 			},
 			"created_at": schema.StringAttribute{
 				Computed:    true,
@@ -181,6 +186,7 @@ func (d *destinationDataSource) Read(ctx context.Context, req datasource.ReadReq
 	config.Bucket = types.StringValue(found.Bucket)
 	config.Region = types.StringValue(found.Region)
 	config.CreatedAt = types.StringValue(found.CreatedAt)
+	config.EncryptionEnabled = types.BoolValue(found.EncryptionEnabled)
 
 	flags, diags := types.ListValueFrom(ctx, types.StringType, found.AdditionalFlags)
 	resp.Diagnostics.Append(diags...)

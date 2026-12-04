@@ -10,9 +10,10 @@ description: |-
 ## Upgrade to v1.13
 
 v1.13.0 has nothing breaking for the configuration. A v1.12 state loads with
-an empty plan. v1.13.0 targets Dokploy v0.31.7 and adds `swarm.log_driver` on
-`dokploy_application` and the six database resources. A server older than
-v0.31.7 rejects `swarm.log_driver`.
+an empty plan. v1.13.0 targets Dokploy v0.31.8. It adds `swarm.log_driver` on
+`dokploy_application` and the six database resources (Dokploy v0.31.7), and
+backup encryption on `dokploy_destination` (Dokploy v0.31.8). An older server
+rejects these attributes.
 
 1. Update the version constraint to `~> 1.13`.
 2. Run `terraform init -upgrade`.
