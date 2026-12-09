@@ -149,6 +149,7 @@ output "compose_deploy_webhook" {
 
 - `app_name` (String) Internal Dokploy app name, `<app_name_prefix>-<suffix>`. The server generates it at create. You cannot set it; set `app_name_prefix` instead.
 - `app_name_prefix` (String) Prefix of the Dokploy app name. Dokploy appends `-<suffix>` (six random lowercase characters) at create and never changes the app name afterwards. Defaults to `name`. Use lowercase letters, digits, dots, underscores, and hyphens; 56 characters at most. A change replaces the resource. After an import the provider derives the value from `app_name`.
+- `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
 - `auto_deploy` (Boolean) Redeploy automatically when the source repository changes. The server sets `true` on a new service. An explicit null is a valid stored state.
 - `bitbucket` (Attributes) Source the compose file from a Bitbucket repository, through a `dokploy_bitbucket_provider`. (see [below for nested schema](#nestedatt--bitbucket))
 - `command` (String) Replaces the command that Dokploy runs to deploy this stack, normally `docker compose up`. It is a substitute, not an addition. If the command does not deploy the stack itself, each deploy fails. Leave it unset unless you must replace the deploy command.
@@ -171,7 +172,7 @@ output "compose_deploy_webhook" {
 - `randomize` (Boolean) Randomize the generated resource names with `suffix`. Defaults to `false`.
 - `raw` (Attributes) Supply the compose file inline, without a repository. (see [below for nested schema](#nestedatt--raw))
 - `server_id` (String) Id of the remote server that runs the service. Defaults to the Dokploy host.
-- `service_networks` (Attributes Set) Docker network attachments per compose service, available since Dokploy v0.30.0. Each entry names one compose service and the Dokploy network ids to attach. The attachments apply on the next deploy. (see [below for nested schema](#nestedatt--service_networks))
+- `service_networks` (Attributes Set) Docker network attachments per compose service, available since Dokploy v0.30.0. Each entry names one compose service, the Dokploy network ids to attach, and the `dokploy-network` setting. The attachments apply on the next deploy. (see [below for nested schema](#nestedatt--service_networks))
 - `suffix` (String) Suffix for the generated resource names when `randomize` is `true`.
 - `trigger_type` (String) Which git event triggers an auto-deploy: `push` or `tag`.
 - `watch_paths` (List of String) Auto-deploy only when a change touches one of these paths.
@@ -256,12 +257,13 @@ Required:
 
 Required:
 
-- `network_ids` (Set of String) Dokploy network ids to attach to this service.
 - `service_name` (String) Compose service name, as written in the compose file.
 
 Optional:
 
+- `attach_dokploy_network` (Boolean) Attach this service to the shared `dokploy-network`, so that other Dokploy services can reach it by its service name. Dokploy attaches a service with a domain by itself; this attribute attaches a service without a domain. Dokploy ignores it when isolated deployment is on for the compose service. Dokploy rejects it together with `detach_dokploy_network = true`. The only value is `true`: omit the attribute to leave the service off the network. Dokploy v0.31.9 added this attribute.
 - `detach_dokploy_network` (Boolean) Detach the shared `dokploy-network` from this service. Defaults to `false`.
+- `network_ids` (Set of String) Dokploy network ids to attach to this service.
 
 ## Import
 

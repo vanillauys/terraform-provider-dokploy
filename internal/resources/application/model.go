@@ -48,6 +48,7 @@ type resourceModel struct {
 	Status            types.String `tfsdk:"status"`
 	CreatedAt         types.String `tfsdk:"created_at"`
 	RefreshToken      types.String `tfsdk:"refresh_token"`
+	AssignedTo        types.String `tfsdk:"assigned_to"`
 	DeployOnChange    types.Bool   `tfsdk:"deploy_on_change"`
 	DeploymentTimeout types.String `tfsdk:"deployment_timeout"`
 
@@ -237,6 +238,7 @@ func unchangedExceptStatus(plan, state resourceModel) bool {
 		plan.RegistryID.Equal(state.RegistryID) &&
 		plan.CreatedAt.Equal(state.CreatedAt) &&
 		plan.RefreshToken.Equal(state.RefreshToken) &&
+		plan.AssignedTo.Equal(state.AssignedTo) &&
 		plan.DeployOnChange.Equal(state.DeployOnChange) &&
 		plan.DeploymentTimeout.Equal(state.DeploymentTimeout) &&
 		plan.NetworkIDs.Equal(state.NetworkIDs) &&
@@ -567,6 +569,7 @@ func flatten(ctx context.Context, app *client.Application, m *resourceModel) dia
 	m.Status = types.StringValue(app.ApplicationStatus)
 	m.CreatedAt = types.StringValue(app.CreatedAt)
 	m.RefreshToken = tfutil.StringOrNull(app.RefreshToken)
+	m.AssignedTo = tfutil.StringOrNull(app.AssignedTo)
 	m.NetworkIDs = tfutil.StringSetOrNull(ctx, app.NetworkIDs, &diags)
 	m.DetachDokployNetwork = types.BoolValue(app.DetachDokployNetwork)
 	m.Title = strOrNull(app.Title)

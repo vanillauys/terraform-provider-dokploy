@@ -166,6 +166,52 @@ func TestAccLibsql_writeOnlyPassword(t *testing.T) {
 	})
 }
 
+
+// TestAccLibsql_assignedTo is TestAccDatabase_assignedTo for libsql, which
+// has its own model: a create with assigned_to reassigns after the create,
+// the data source reports the value, and a removal keeps the server value
+// with an empty plan.
+func TestAccLibsql_assignedTo(t *testing.T) {
+	name := acctest.RandomName("libsql-assign")
+	config := func(body string) string {
+		return acctest.AssigneeConfig(name) + libsqlWriteOnlyConfig(name, `  database_password = "acc-password-1"
+`+body) + `
+
+data "dokploy_libsql" "test" {
+  id = dokploy_libsql.test.id
+}`
+	}
+	libsqlAssignee := func(c *client.Client, id string) (*string, error) {
+		l, err := c.GetLibsql(context.Background(), id)
+		if err != nil {
+			return nil, err
+		}
+		return l.AssignedTo, nil
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkLibsqlDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: config("  assigned_to = dokploy_user.assignee.id"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("dokploy_libsql.test", "assigned_to", "dokploy_user.assignee", "id"),
+					resource.TestCheckResourceAttrPair("data.dokploy_libsql.test", "assigned_to", "dokploy_user.assignee", "id"),
+					acctest.CheckServerAssignee("dokploy_libsql.test", libsqlAssignee),
+				),
+			},
+			{
+				Config: config(""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: acctest.CheckServerAssignee("dokploy_libsql.test", libsqlAssignee),
+			},
+		},
+	})
+}
+
 // TestAccLibsql_upgradeFromV0_11 proves that a v0.11.0 state with the
 // password in it loads under the companions with an empty plan, and that the
 // move to the companion is an in-place update.

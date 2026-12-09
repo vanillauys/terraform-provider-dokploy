@@ -512,6 +512,144 @@ func TestAccCompose_v030Fields(t *testing.T) {
 	})
 }
 
+
+// TestAccCompose_v0319Fields covers the two Dokploy v0.31.9 additions:
+//
+//   - service_networks.attach_dokploy_network, in an entry without
+//     network_ids, which v1.14.0 made optional for this case.
+//   - assigned_to: a create with the attribute reassigns after the create,
+//     the data source reports the value, and a removal keeps the server
+//     value with an empty plan.
+//
+// The removal of attach_dokploy_network reverts it to false.
+func TestAccCompose_v0319Fields(t *testing.T) {
+	projectName := acctest.RandomName("compose-proj")
+	name := acctest.RandomName("compose")
+	config := func(body string) string {
+		return acctest.AssigneeConfig(name) + rawConfig(projectName, name, body) + `
+data "dokploy_compose" "test" {
+  id = dokploy_compose.test.id
+}`
+	}
+	attach := func(value string) string {
+		return fmt.Sprintf(`
+  service_networks = [
+    {
+      service_name           = "web"
+      attach_dokploy_network = %s
+    },
+  ]
+`, value)
+	}
+	composeAssignee := func(c *client.Client, id string) (*string, error) {
+		co, err := c.GetCompose(context.Background(), id)
+		if err != nil {
+			return nil, err
+		}
+		return co.AssignedTo, nil
+	}
+	serverAttach := func(want bool) resource.TestCheckFunc {
+		return func(s *terraform.State) error {
+			c, err := getCompose(s, "dokploy_compose.test")
+			if err != nil {
+				return err
+			}
+			if len(c.ServiceNetworks) != 1 {
+				return fmt.Errorf("server serviceNetworks = %v, want one entry", c.ServiceNetworks)
+			}
+			sn := c.ServiceNetworks[0]
+			if sn.AttachDokployNetwork != want || sn.DetachDokployNetwork || len(sn.NetworkIDs) != 0 {
+				return fmt.Errorf("server serviceNetworks[0] = %+v, want attach %v, no detach, no networks", sn, want)
+			}
+			return nil
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkComposeDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: config(attach("true") + "  assigned_to = dokploy_user.assignee.id\n"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_compose.test", "service_networks.0.attach_dokploy_network", "true"),
+					resource.TestCheckNoResourceAttr("dokploy_compose.test", "service_networks.0.network_ids"),
+					serverAttach(true),
+					resource.TestCheckResourceAttrPair("dokploy_compose.test", "assigned_to", "dokploy_user.assignee", "id"),
+					resource.TestCheckResourceAttrPair("data.dokploy_compose.test", "assigned_to", "dokploy_user.assignee", "id"),
+					acctest.CheckServerAssignee("dokploy_compose.test", composeAssignee),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				Config: config(`
+  service_networks = [
+    {
+      service_name = "web"
+    },
+  ]
+`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr("dokploy_compose.test", "service_networks.0.attach_dokploy_network"),
+					serverAttach(false),
+					acctest.CheckServerAssignee("dokploy_compose.test", composeAssignee),
+				),
+			},
+		},
+	})
+}
+
+// v1.14.0 adds attach_dokploy_network to service_networks and assigned_to.
+// A v1.13.0 state with a service network entry must plan no change.
+func TestAccCompose_upgradeFromV1_13(t *testing.T) {
+	acctest.SkipWithoutTerraformRegistry(t)
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
+	}
+	acctest.PreCheck(t)
+	projectName := acctest.RandomName("compose-proj")
+	name := acctest.RandomName("compose")
+	netName := acctest.RandomName("net")
+	networkID := acctest.CreateNetwork(t, netName)
+	t.Cleanup(func() { acctest.DeleteNetwork(t, networkID) })
+	cfg := rawConfig(projectName, name, fmt.Sprintf(`
+  service_networks = [
+    {
+      service_name = "web"
+      network_ids  = [%q]
+    },
+  ]
+`, networkID))
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkComposeDestroy,
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: map[string]resource.ExternalProvider{
+					"dokploy": {Source: "vanillauys/dokploy", VersionConstraint: "1.13.0"},
+				},
+				Config: cfg,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.ProviderFactories(),
+				Config:                   cfg,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr("dokploy_compose.test", "service_networks.0.attach_dokploy_network"),
+					resource.TestCheckResourceAttrPair("dokploy_compose.test", "assigned_to", "dokploy_project.test", "assigned_to"),
+				),
+			},
+		},
+	})
+}
+
 // Exactly one source block is required. Neither zero nor two may plan.
 func TestAccCompose_requiresExactlyOneSource(t *testing.T) {
 	projectName := acctest.RandomName("compose-proj")

@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -269,13 +270,17 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		},
 		"service_networks": schema.SetNestedAttribute{
 			Optional:    true,
-			Description: "Docker network attachments per compose service, available since Dokploy v0.30.0. Each entry names one compose service and the Dokploy network ids to attach. The attachments apply on the next deploy.",
+			Description: "Docker network attachments per compose service, available since Dokploy v0.30.0. Each entry names one compose service, the Dokploy network ids to attach, and the `dokploy-network` setting. The attachments apply on the next deploy.",
 			Validators:  []validator.Set{setvalidator.SizeAtLeast(1)},
 			NestedObject: schema.NestedAttributeObject{
 				Attributes: map[string]schema.Attribute{
 					"service_name": schema.StringAttribute{Required: true, Description: "Compose service name, as written in the compose file."},
+					// Optional since v1.14.0: an entry with only
+					// attach_dokploy_network has no network ids. The server
+					// stores [] for a null set, and the read maps it back
+					// to null.
 					"network_ids": schema.SetAttribute{
-						Required:    true,
+						Optional:    true,
 						ElementType: types.StringType,
 						Description: "Dokploy network ids to attach to this service.",
 						Validators:  []validator.Set{setvalidator.SizeAtLeast(1)},
@@ -283,6 +288,19 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 					"detach_dokploy_network": schema.BoolAttribute{
 						Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 						Description: "Detach the shared `dokploy-network` from this service. Defaults to `false`.",
+					},
+					// Optional without a default: a second Computed bool with
+					// a default in this set flips the plan on every apply
+					// (terraform-plugin-framework#867). The read maps the
+					// server's false to null, so the only value to set is
+					// true.
+					"attach_dokploy_network": schema.BoolAttribute{
+						Optional: true,
+						Description: "Attach this service to the shared `dokploy-network`, so that other Dokploy services can reach it by its service name. " +
+							"Dokploy attaches a service with a domain by itself; this attribute attaches a service without a domain. " +
+							"Dokploy ignores it when isolated deployment is on for the compose service. " +
+							"Dokploy rejects it together with `detach_dokploy_network = true`. The only value is `true`: omit the attribute to leave the service off the network. Dokploy v0.31.9 added this attribute.",
+						Validators: []validator.Bool{boolvalidator.Equals(true)},
 					},
 				},
 			},
@@ -300,6 +318,7 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
 		"refresh_token": tfutil.RefreshTokenAttribute("deploy/compose"),
+		"assigned_to":   tfutil.AssignedToAttribute(),
 	}
 	for name, attr := range tfutil.DeployAttributes() {
 		attrs[name] = attr
@@ -422,6 +441,9 @@ func (r *composeResource) persistPartial(ctx context.Context, resp *resource.Cre
 	m.Status = types.StringNull()
 	m.CreatedAt = types.StringNull()
 	m.RefreshToken = types.StringNull()
+	if m.AssignedTo.IsUnknown() {
+		m.AssignedTo = types.StringNull()
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	resp.Diagnostics.AddError(
 		fmt.Sprintf("Compose service created, but %s failed", step),
@@ -478,6 +500,8 @@ func (r *composeResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 	setComputed(current, &plan)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, types.StringNull(),
+		current.AssignedTo, tfutil.ServiceTarget("compose", created.ComposeID))
 
 	if plan.DeployOnChange.ValueBool() {
 		if err := r.deployAndWait(ctx, &plan); err != nil {
@@ -531,7 +555,9 @@ func (r *composeResource) Update(ctx context.Context, req resource.UpdateRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	only, err := tfutil.OnlyProviderAttributesChanged(req, "deploy_on_change", "deployment_timeout", "fresh_volumes", "delete_volumes")
+	// assigned_to has its own endpoint, so a reassignment alone does not
+	// call compose.update and does not deploy.
+	only, err := tfutil.OnlyProviderAttributesChanged(req, "deploy_on_change", "deployment_timeout", "fresh_volumes", "delete_volumes", "assigned_to")
 	if err != nil {
 		resp.Diagnostics.AddError("Updating compose service", err.Error())
 		return
@@ -541,6 +567,8 @@ func (r *composeResource) Update(ctx context.Context, req resource.UpdateRequest
 		state.DeploymentTimeout = plan.DeploymentTimeout
 		state.FreshVolumes = plan.FreshVolumes
 		state.DeleteVolumes = plan.DeleteVolumes
+		state.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
+			state.AssignedTo.ValueStringPointer(), tfutil.ServiceTarget("compose", state.ID.ValueString()))
 		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 		return
 	}
@@ -584,6 +612,8 @@ func (r *composeResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 	setComputed(current, &plan)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
+		current.AssignedTo, tfutil.ServiceTarget("compose", id))
 
 	if plan.DeployOnChange.ValueBool() {
 		if err := r.deployAndWait(ctx, &plan); err != nil {

@@ -1711,6 +1711,53 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.31.9 census (probed 2026-12-09)
+//
+// The pin moved from v0.31.8 to v0.31.9 against a fresh v0.31.9 rig. The
+// census agrees with the upstream v0.31.8...v0.31.9 compare of the db schema
+// and the routers: it adds project.reassign and
+// settings.fixCertificateConflicts. The UI moved to TanStack Start; the API
+// paths stay the same.
+//
+// Changes, checked:
+//
+//   - project, environment, and the eight service tables gain assignedTo
+//     (the user id, nullable). project.create, environment.create, and each
+//     service create set the user of the API key; a service from before
+//     v0.31.9 reads null. No create or update endpoint accepts the field.
+//     project.one returns it for the project and for each of its
+//     environments. environment.one and environment.byProjectId do not
+//     return it, so GetEnvironmentWithAssignee reads project.one. Each
+//     service .one returns it, but the response of a service create has
+//     null: the endpoint sets the value after the insert.
+//   - project.reassign {userId, projectIds, environmentIds, services:
+//     [{id, type}]} (admin only) requires all four keys; an absent list is
+//     HTTP 400. A user who is not a member is HTTP 404. A selected project
+//     also moves each environment and service in it with the same assignee
+//     as the project; a selected environment or service moves alone. A
+//     target with the member role also gets the items in its accessed
+//     lists. No call clears an assignment.
+//   - compose serviceNetworks entries gain attachDokployNetwork (optional
+//     boolean). The update rejects it together with detachDokployNetwork
+//     (HTTP 400). The deploy adds dokploy-network to the service only when
+//     isolated deployment is off; a service with a domain is on that
+//     network already. An entry with networkIds [] is valid, but
+//     networkIds stays required: a null is HTTP 400.
+//   - sshKey.generate answers HTTP 500 ("Cannot read properties of
+//     undefined (reading 'generateKeyPairSync')"). The provider does not
+//     call it; the acceptance tests make their key pairs in Go.
+//   - user.remove gives the git providers of the user to the owner of the
+//     organization; before, they cascaded away with the user.
+//
+// Not modeled:
+//
+//   - settings.certificateConflicts and settings.fixCertificateConflicts:
+//     a check and an imperative repair of Let's Encrypt certificates that
+//     shadow an uploaded certificate in the Traefik files of a host. The
+//     responses of certificate.create, certificate.update, domain.create,
+//     domain.update, and settings.assignDomainServer gain a
+//     certificateConflicts list, which the read structs ignore.
+//
 // # v0.31.8 census (probed 2026-12-04)
 //
 // The pin moved from v0.31.7 to v0.31.8 against a fresh v0.31.8 rig. The

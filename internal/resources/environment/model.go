@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
+	"github.com/vanillauys/terraform-provider-dokploy/internal/tfutil"
 )
 
 type resourceModel struct {
@@ -17,6 +18,7 @@ type resourceModel struct {
 	Description types.String `tfsdk:"description"`
 	Env         types.String `tfsdk:"env"`
 	IsDefault   types.Bool   `tfsdk:"is_default"`
+	AssignedTo  types.String `tfsdk:"assigned_to"`
 }
 
 // EmptyToNull maps the server's two representations of "unset" onto a single
@@ -56,6 +58,7 @@ func flatten(_ context.Context, e *client.Environment, m *resourceModel) diag.Di
 	m.Description = EmptyToNull(e.Description)
 	m.Env = EmptyToNull(e.Env)
 	m.IsDefault = types.BoolValue(e.IsDefault)
+	m.AssignedTo = tfutil.StringOrNull(e.AssignedTo)
 	return nil
 }
 

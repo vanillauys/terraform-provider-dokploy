@@ -17,12 +17,14 @@ type serviceNetworkModel struct {
 	ServiceName          types.String `tfsdk:"service_name"`
 	NetworkIDs           types.Set    `tfsdk:"network_ids"`
 	DetachDokployNetwork types.Bool   `tfsdk:"detach_dokploy_network"`
+	AttachDokployNetwork types.Bool   `tfsdk:"attach_dokploy_network"`
 }
 
 var serviceNetworkAttrTypes = map[string]attr.Type{
 	"service_name":           types.StringType,
 	"network_ids":            types.SetType{ElemType: types.StringType},
 	"detach_dokploy_network": types.BoolType,
+	"attach_dokploy_network": types.BoolType,
 }
 
 type githubSource struct {
@@ -101,6 +103,7 @@ type resourceModel struct {
 	Status       types.String `tfsdk:"status"`
 	CreatedAt    types.String `tfsdk:"created_at"`
 	RefreshToken types.String `tfsdk:"refresh_token"`
+	AssignedTo   types.String `tfsdk:"assigned_to"`
 
 	DeployOnChange    types.Bool   `tfsdk:"deploy_on_change"`
 	DeploymentTimeout types.String `tfsdk:"deployment_timeout"`
@@ -148,6 +151,7 @@ func flatten(ctx context.Context, c *client.Compose, m *resourceModel) diag.Diag
 	m.Status = types.StringValue(c.ComposeStatus)
 	m.CreatedAt = types.StringValue(c.CreatedAt)
 	m.RefreshToken = tfutil.StringOrNull(c.RefreshToken)
+	m.AssignedTo = tfutil.StringOrNull(c.AssignedTo)
 
 	// autoDeploy and triggerType are genuinely nullable: a null on the wire
 	// is a real stored state, so it maps to a null attribute rather than to
@@ -239,11 +243,23 @@ func flattenServiceNetworks(ctx context.Context, sns []client.ComposeServiceNetw
 			ServiceName:          types.StringValue(sn.ServiceName),
 			NetworkIDs:           tfutil.StringSetOrNull(ctx, sn.NetworkIDs, diags),
 			DetachDokployNetwork: types.BoolValue(sn.DetachDokployNetwork),
+			AttachDokployNetwork: trueOrNull(sn.AttachDokployNetwork),
 		}
 	}
 	set, d := types.SetValueFrom(ctx, setType, models)
 	diags.Append(d...)
 	return set
+}
+
+
+// trueOrNull maps attachDokployNetwork onto attach_dokploy_network, which
+// accepts only true: false, the server value for an absent key, reads as
+// null.
+func trueOrNull(b bool) types.Bool {
+	if !b {
+		return types.BoolNull()
+	}
+	return types.BoolValue(true)
 }
 
 // boolOrFalse resolves a nullable wire bool to a concrete Terraform bool.
@@ -395,7 +411,9 @@ func expandServiceNetworks(ctx context.Context, set types.Set, diags *diag.Diagn
 	out := make([]client.ComposeServiceNetwork, len(models))
 	for i, sn := range models {
 		ids := tfutil.StringSetRequest(ctx, sn.NetworkIDs, diags)
-		var idSlice []string
+		// networkIds is a required array: a null network_ids (an entry
+		// with only the dokploy-network settings) goes out as [].
+		idSlice := []string{}
 		if ids != nil {
 			idSlice = *ids
 		}
@@ -403,6 +421,7 @@ func expandServiceNetworks(ctx context.Context, set types.Set, diags *diag.Diagn
 			ServiceName:          sn.ServiceName.ValueString(),
 			NetworkIDs:           idSlice,
 			DetachDokployNetwork: sn.DetachDokployNetwork.ValueBool(),
+			AttachDokployNetwork: sn.AttachDokployNetwork.ValueBool(),
 		}
 	}
 	return &out

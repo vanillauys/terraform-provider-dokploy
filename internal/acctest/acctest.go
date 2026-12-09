@@ -7,6 +7,9 @@ package acctest
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/pem"
 	"fmt"
 	"os"
 	"os/exec"
@@ -22,6 +25,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfversion"
+
+	"golang.org/x/crypto/ssh"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/provider"
@@ -255,10 +260,11 @@ func StartRigVault(t *testing.T) (url, token string) {
 	return fmt.Sprintf("http://%s:8200", name), token
 }
 
-// GenerateSSHKey asks the rig for an ed25519 key pair through
-// sshKey.generate. sshKey.create validates the private key format, so a
-// placeholder string is rejected; the server's own generator is the simplest
-// source of a valid pair.
+// GenerateSSHKey makes an ed25519 key pair in the OpenSSH format.
+// sshKey.create validates the private key format, so a placeholder string
+// is rejected. The pair comes from Go, not from sshKey.generate: Dokploy
+// v0.31.9 returns HTTP 500 on that endpoint ("Cannot read properties of
+// undefined (reading 'generateKeyPairSync')").
 func GenerateSSHKey(t *testing.T) (publicKey, privateKey string) {
 	t.Helper()
 	// The tests call this before resource.Test, so it must skip on its own
@@ -266,15 +272,59 @@ func GenerateSSHKey(t *testing.T) (publicKey, privateKey string) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("TF_ACC is not set; acceptance tests are skipped")
 	}
-	c, err := ClientFromEnv()
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, err := c.GenerateSSHKey(context.Background(), "ed25519")
+	block, err := ssh.MarshalPrivateKey(priv, "")
 	if err != nil {
-		t.Fatalf("generating an SSH key pair on the rig: %v", err)
+		t.Fatal(err)
 	}
-	return g.PublicKey, g.PrivateKey
+	sshPub, err := ssh.NewPublicKey(pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(sshPub))), string(pem.EncodeToMemory(block))
+}
+
+
+// AssigneeConfig is a member account that the assigned_to tests (Dokploy
+// v0.31.9) assign items to: dokploy_user.assignee.
+func AssigneeConfig(name string) string {
+	return fmt.Sprintf(`
+resource "dokploy_user" "assignee" {
+  email    = "%s@example.com"
+  password = "Acceptance-0nly-pass"
+  role     = "member"
+}
+`, name)
+}
+
+// CheckServerAssignee compares the server assignee of resourceName, which
+// get reads by the resource id, with the id of dokploy_user.assignee.
+func CheckServerAssignee(resourceName string, get func(c *client.Client, id string) (*string, error)) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceName]
+		if !ok {
+			return fmt.Errorf("%s not in state", resourceName)
+		}
+		user, ok := s.RootModule().Resources["dokploy_user.assignee"]
+		if !ok {
+			return fmt.Errorf("dokploy_user.assignee not in state")
+		}
+		c, err := ClientFromEnv()
+		if err != nil {
+			return err
+		}
+		got, err := get(c, rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+		if got == nil || *got != user.Primary.ID {
+			return fmt.Errorf("server assignedTo of %s = %v, want %s", resourceName, got, user.Primary.ID)
+		}
+		return nil
+	}
 }
 
 // StartRigRegistry starts a disposable registry:2 container, published on
@@ -463,7 +513,6 @@ resource "dokploy_environment" "second" {
 		},
 	}
 }
-
 
 // ServiceVersion returns the version index of the swarm service appName on
 // the rig. Each deploy updates the service and raises the index.

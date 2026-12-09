@@ -23,6 +23,7 @@ type resourceModel struct {
 	Environments            types.List   `tfsdk:"environments"`
 	ProductionEnvironmentID types.String `tfsdk:"production_environment_id"`
 	TagIDs                  types.Set    `tfsdk:"tag_ids"`
+	AssignedTo              types.String `tfsdk:"assigned_to"`
 }
 
 // TagIDSet converts the assignments of a project into the tag_ids value.
@@ -118,6 +119,7 @@ func flatten(_ context.Context, p *client.Project, m *resourceModel) diag.Diagno
 	tags, d := TagIDSet(p, m.TagIDs)
 	diags.Append(d...)
 	m.TagIDs = tags
+	m.AssignedTo = tfutil.StringOrNull(p.AssignedTo)
 	return diags
 }
 

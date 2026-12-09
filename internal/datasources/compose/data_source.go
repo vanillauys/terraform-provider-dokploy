@@ -49,6 +49,7 @@ type model struct {
 	Icon             types.String `tfsdk:"icon"`
 	Status           types.String `tfsdk:"status"`
 	CreatedAt        types.String `tfsdk:"created_at"`
+	AssignedTo       types.String `tfsdk:"assigned_to"`
 	RefreshToken     types.String `tfsdk:"refresh_token"`
 }
 
@@ -93,6 +94,7 @@ func (d *composeDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 	attrs["icon"] = dsutil.String("Service icon for the Dokploy UI, or null.")
 	attrs["status"] = dsutil.String("Service status from Dokploy.")
 	attrs["created_at"] = dsutil.String("Creation timestamp from the server.")
+	attrs["assigned_to"] = dsutil.String(tfutil.AssignedToDescription)
 	attrs["refresh_token"] = schema.StringAttribute{Computed: true, Sensitive: true, Description: tfutil.RefreshTokenDescription("deploy/compose")}
 	resp.Schema = schema.Schema{Description: lookup.Description(), Attributes: attrs}
 }
@@ -147,6 +149,7 @@ func (d *composeDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	config.Icon = tfutil.StringOrNull(co.Icon)
 	config.Status = types.StringValue(co.ComposeStatus)
 	config.CreatedAt = types.StringValue(co.CreatedAt)
+	config.AssignedTo = tfutil.StringOrNull(co.AssignedTo)
 	config.RefreshToken = tfutil.StringOrNull(co.RefreshToken)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }

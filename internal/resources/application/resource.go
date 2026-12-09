@@ -437,6 +437,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
 		"refresh_token": tfutil.RefreshTokenAttribute("deploy"),
+		"assigned_to":   tfutil.AssignedToAttribute(),
 	}
 	attrs["swarm"] = swarm.Attribute()
 	for k, v := range tfutil.DeployAttributes() {
@@ -521,6 +522,9 @@ func (r *applicationResource) persistPartial(ctx context.Context, resp *resource
 	m.Status = types.StringNull()
 	m.CreatedAt = types.StringNull()
 	m.RefreshToken = types.StringNull()
+	if m.AssignedTo.IsUnknown() {
+		m.AssignedTo = types.StringNull()
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	resp.Diagnostics.AddError(
 		fmt.Sprintf("Application created, but %s failed", step),
@@ -744,6 +748,8 @@ func (r *applicationResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	resp.Diagnostics.Append(setComputed(ctx, current, &plan)...)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, types.StringNull(),
+		current.AssignedTo, tfutil.ServiceTarget("application", created.ApplicationID))
 
 	if plan.DeployOnChange.ValueBool() {
 		if err := r.deployAndWait(ctx, &plan); err != nil {
@@ -858,6 +864,8 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	resp.Diagnostics.Append(setComputed(ctx, current, &plan)...)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
+		current.AssignedTo, tfutil.ServiceTarget("application", id))
 
 	if plan.DeployOnChange.ValueBool() && deployNeeded(plan, state) {
 		if err := r.deployAndWait(ctx, &plan); err != nil {

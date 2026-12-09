@@ -39,6 +39,7 @@ data "dokploy_libsql" "by_name" {
 ### Read-Only
 
 - `app_name` (String) Internal Dokploy app name. The server always generates it.
+- `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute.
 - `command` (String) Container command override, if any.
 - `cpu_limit` (String) Hard CPU limit in nano-CPUs, for example `"500000000"` for half a CPU.
 - `cpu_reservation` (String) Reserved CPU in nano-CPUs, for example `"250000000"` for a quarter CPU.

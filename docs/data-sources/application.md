@@ -36,6 +36,7 @@ data "dokploy_application" "by_name" {
 ### Read-Only
 
 - `app_name` (String) Internal Dokploy app name.
+- `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute.
 - `build_registry_id` (String) Id of the registry that hands the image from a build server to the application server, or null.
 - `build_server_id` (String) Id of the build server, or null.
 - `clean_cache` (Boolean) Whether Dokploy builds without the Docker layer cache.

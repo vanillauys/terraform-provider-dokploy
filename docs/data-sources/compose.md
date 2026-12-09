@@ -64,6 +64,7 @@ resource "dokploy_domain" "mail" {
 ### Read-Only
 
 - `app_name` (String) Internal Dokploy app name.
+- `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute.
 - `auto_deploy` (Boolean) Whether a source change starts a redeploy, or null.
 - `command` (String) Replacement deploy command, or null.
 - `compose_path` (String) Path to the compose file inside the repository.

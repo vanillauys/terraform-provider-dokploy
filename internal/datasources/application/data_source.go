@@ -33,6 +33,7 @@ type dataSourceModel struct {
 	SourceType    types.String `tfsdk:"source_type"`
 	Status        types.String `tfsdk:"status"`
 	CreatedAt     types.String `tfsdk:"created_at"`
+	AssignedTo    types.String `tfsdk:"assigned_to"`
 	RefreshToken  types.String `tfsdk:"refresh_token"`
 	Env           types.String `tfsdk:"env"`
 
@@ -90,6 +91,7 @@ func (d *applicationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			"source_type": schema.StringAttribute{Computed: true, Description: "Configured source type: `github`, `git`, or `docker`."},
 			"status":      schema.StringAttribute{Computed: true, Description: "Application status."},
 			"created_at":  schema.StringAttribute{Computed: true, Description: "Creation timestamp."},
+			"assigned_to": schema.StringAttribute{Computed: true, Description: tfutil.AssignedToDescription},
 			"refresh_token": schema.StringAttribute{
 				Computed:    true,
 				Sensitive:   true,
@@ -196,6 +198,7 @@ func (d *applicationDataSource) Read(ctx context.Context, req datasource.ReadReq
 	config.SourceType = types.StringValue(app.SourceType)
 	config.Status = types.StringValue(app.ApplicationStatus)
 	config.CreatedAt = types.StringValue(app.CreatedAt)
+	config.AssignedTo = tfutil.StringOrNull(app.AssignedTo)
 	config.RefreshToken = tfutil.StringOrNull(app.RefreshToken)
 	config.Env = tfutil.StringOrNull(app.Env)
 	config.Title = tfutil.StringOrNull(app.Title)

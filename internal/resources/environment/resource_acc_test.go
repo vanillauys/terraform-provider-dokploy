@@ -131,6 +131,65 @@ resource "dokploy_environment" "test" {
 	})
 }
 
+
+// TestAccEnvironment_assignedTo covers the Dokploy v0.31.9 assignment of an
+// environment. environment.one does not report assignedTo, so each read
+// also calls project.one. A create without the attribute takes the user of
+// the API key, an update reassigns, a removal keeps the server value with
+// an empty plan, and an import reads it back.
+func TestAccEnvironment_assignedTo(t *testing.T) {
+	name := acctest.RandomName("env-assign")
+	config := func(body string) string {
+		return acctest.AssigneeConfig(name) + fmt.Sprintf(`
+resource "dokploy_project" "test" {
+  name = %q
+}
+
+resource "dokploy_environment" "test" {
+  project_id = dokploy_project.test.id
+  name       = "staging"
+%s
+}`, name, body)
+	}
+	environmentAssignee := func(c *client.Client, id string) (*string, error) {
+		e, err := c.GetEnvironmentWithAssignee(context.Background(), id)
+		if err != nil {
+			return nil, err
+		}
+		return e.AssignedTo, nil
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkEnvironmentDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: config(""),
+				Check:  resource.TestCheckResourceAttrPair("dokploy_environment.test", "assigned_to", "dokploy_project.test", "assigned_to"),
+			},
+			{
+				Config: config("  assigned_to = dokploy_user.assignee.id"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("dokploy_environment.test", "assigned_to", "dokploy_user.assignee", "id"),
+					acctest.CheckServerAssignee("dokploy_environment.test", environmentAssignee),
+				),
+			},
+			{
+				Config: config(""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: acctest.CheckServerAssignee("dokploy_environment.test", environmentAssignee),
+			},
+			{
+				ResourceName:      "dokploy_environment.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 // TestAccEnvironment_defaultIsFlagged confirms that the environment Dokploy
 // auto-creates with every project comes back with is_default = true. That
 // flag is the only input the Delete guard has to work with, so this is

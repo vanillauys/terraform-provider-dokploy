@@ -112,6 +112,7 @@ func MongoKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeleteMongo(ctx, id)
 			},
+			Reassigner: c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "mongo", id, target)
 			},
@@ -151,6 +152,7 @@ func mongoObject(mo *client.Mongo) *Object {
 		ExternalPort:         mo.ExternalPort,
 		DatabasePassword:     mo.DatabasePassword,
 		NetworkIDs:           mo.NetworkIDs,
+		AssignedTo:           mo.AssignedTo,
 		DetachDokployNetwork: mo.DetachDokployNetwork,
 		ServiceResources:     mo.ServiceResources,
 		Swarm:                mo.Swarm,
