@@ -210,7 +210,7 @@ except `gitleaks`, and the branch must be up to date with `master`. A
 | `tidy` | `go mod tidy` makes no change |
 | `docs` | `make docs` makes no change to `docs/` |
 | `vuln` | `govulncheck` finds no reachable vulnerability |
-| `acceptance / acceptance` | installs the latest Dokploy in the runner and runs the full acceptance suite |
+| `acceptance / acceptance` | installs the pinned Dokploy version in the runner and runs the full acceptance suite |
 | `CodeQL` | code scanning of Go, the workflows, and the Python scripts |
 | `SonarCloud Code Analysis` | the quality gate, including duplication and coverage of new code |
 | `gitleaks` | scans the tree and every commit of the pull request for secrets |
