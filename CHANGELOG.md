@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-09
+
+### Security
+
+- The lockfile of the `pulumi-dokploy` npm SDK moves `cross-spawn`
+  from 7.0.6 to 7.1.2. 7.0.6 has GHSA-ghv9-86vm-4v8m (command injection on
+  Windows). The provider binary does not change.
+
 ## [1.13.0] - 2026-12-04
 
 ### Added
