@@ -22,6 +22,7 @@ type Project struct {
 	Description  *string       `json:"description"`
 	Env          string        `json:"env"`
 	CreatedAt    string        `json:"createdAt"`
+	AssignedTo   *string       `json:"assignedTo"`
 	Environments []Environment `json:"environments"`
 	ProjectTags  []ProjectTag  `json:"projectTags"`
 }
@@ -111,4 +112,38 @@ func (c *Client) ListProjects(ctx context.Context) ([]Project, error) {
 		return nil, err
 	}
 	return ps, nil
+}
+
+// ReassignService is one service of a project.reassign call. Type is the
+// Dokploy service type: application, compose, libsql, mariadb, mongo,
+// mysql, postgres, or redis.
+type ReassignService struct {
+	ID   string `json:"id"`
+	Type string `json:"type"`
+}
+
+// ReassignRequest is the body of project.reassign (Dokploy v0.31.9, admin
+// only). The endpoint requires all four keys, so the lists have no
+// omitempty and Reassign sends a nil list as []. The endpoint sets
+// assignedTo on each item. A selected project also takes every
+// environment and service in it that has the same assignee as the project.
+type ReassignRequest struct {
+	UserID         string            `json:"userId"`
+	ProjectIDs     []string          `json:"projectIds"`
+	EnvironmentIDs []string          `json:"environmentIds"`
+	Services       []ReassignService `json:"services"`
+}
+
+// Reassign assigns the items of req to req.UserID.
+func (c *Client) Reassign(ctx context.Context, req ReassignRequest) error {
+	if req.ProjectIDs == nil {
+		req.ProjectIDs = []string{}
+	}
+	if req.EnvironmentIDs == nil {
+		req.EnvironmentIDs = []string{}
+	}
+	if req.Services == nil {
+		req.Services = []ReassignService{}
+	}
+	return c.Post(ctx, "/project.reassign", req, nil)
 }

@@ -208,6 +208,9 @@ type Object struct {
 	// networks attached.
 	NetworkIDs           []string
 	DetachDokployNetwork bool
+	// AssignedTo is the assignee of the service (v0.31.9), nil when the
+	// service has none.
+	AssignedTo *string
 	// The operational settings of the .update endpoints (#51), the same
 	// embedded block every engine's read struct carries. ReplicaSets is
 	// meaningful only for a Kind with ReplicaSets set.
@@ -277,6 +280,8 @@ type KindClient struct {
 	Delete           func(ctx context.Context, id string) error
 	// Move sets the environment of the service through <engine>.move.
 	Move func(ctx context.Context, id, targetEnvironmentID string) error
+	// Reassigner sets assigned_to through project.reassign (v0.31.9).
+	Reassigner tfutil.Reassigner
 	// ListByEnvironment lists this engine's services in one environment, for
 	// the data source's by-name lookup (Task 4). It is added to KindClient
 	// rather than left as a bespoke per-package call because the generic
@@ -427,6 +432,7 @@ func schemaAttributes(k Kind) map[string]schema.Attribute {
 			Description:   "Creation timestamp from the server.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
+		"assigned_to": tfutil.AssignedToAttribute(),
 	}
 	if k.ReplicaSets {
 		attrs["replica_sets"] = schema.BoolAttribute{

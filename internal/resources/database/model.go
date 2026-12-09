@@ -72,6 +72,9 @@ type genericModel struct {
 	NetworkIDs           types.Set
 	DetachDokployNetwork types.Bool
 
+	// AssignedTo is the v0.31.9 assignee (tfutil.AssignedToAttribute).
+	AssignedTo types.String
+
 	// The operational settings (#51), shared with the data-source model.
 	Operational
 
@@ -434,6 +437,7 @@ func flatten(ctx context.Context, k Kind, obj *Object, m *genericModel, diags *d
 	m.ServerID = tfutil.StringOrNull(obj.ServerID)
 	m.NetworkIDs = tfutil.StringSetOrNull(ctx, obj.NetworkIDs, diags)
 	m.DetachDokployNetwork = types.BoolValue(obj.DetachDokployNetwork)
+	m.AssignedTo = tfutil.StringOrNull(obj.AssignedTo)
 	m.Operational = OperationalFromObject(ctx, k, obj, diags)
 	var swarmDiags diag.Diagnostics
 	m.Swarm, swarmDiags = swarm.Flatten(ctx, obj.Swarm, m.Swarm)
@@ -498,6 +502,7 @@ func getModel(ctx context.Context, k Kind, src getter) (genericModel, diag.Diagn
 
 		NetworkIDs:           a["network_ids"].(types.Set),
 		DetachDokployNetwork: a["detach_dokploy_network"].(types.Bool),
+		AssignedTo:           a["assigned_to"].(types.String),
 		Operational:          OperationalFromAttributes(k, a),
 		Swarm:                a["swarm"].(types.Object),
 	}
@@ -532,6 +537,7 @@ func setModel(ctx context.Context, dst setter, m genericModel) diag.Diagnostics 
 
 		"network_ids":            m.NetworkIDs,
 		"detach_dokploy_network": m.DetachDokployNetwork,
+		"assigned_to":            m.AssignedTo,
 		"swarm":                  m.Swarm,
 
 		// A write-only value never reaches the plan or the state. The

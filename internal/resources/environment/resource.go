@@ -72,6 +72,7 @@ func (r *environmentResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Description:   "True for the `production` environment that Dokploy creates with each project. Dokploy refuses to delete that environment, so a destroy of a resource with `is_default = true` fails with an error that explains this.",
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
+			"assigned_to": tfutil.AssignedToAttribute(),
 		},
 	}
 }
@@ -116,6 +117,7 @@ func (r *environmentResource) Create(ctx context.Context, req resource.CreateReq
 			// The environment exists; record its id so the next apply
 			// converges instead of orphaning it.
 			plan.IsDefault = types.BoolValue(created.IsDefault)
+			plan.AssignedTo = types.StringNull()
 			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 			resp.Diagnostics.AddError("Setting environment variables after create",
 				fmt.Sprintf("environment %s was created, but setting `env` failed: %s. The next apply will converge.", created.EnvironmentID, err))
@@ -123,15 +125,18 @@ func (r *environmentResource) Create(ctx context.Context, req resource.CreateReq
 		}
 	}
 
-	current, err := r.client.GetEnvironment(ctx, created.EnvironmentID)
+	current, err := r.client.GetEnvironmentWithAssignee(ctx, created.EnvironmentID)
 	if err != nil {
 		plan.IsDefault = types.BoolValue(created.IsDefault)
+		plan.AssignedTo = types.StringNull()
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		resp.Diagnostics.AddError("Reading environment after create",
 			fmt.Sprintf("environment %s was created, but reading it back failed: %s. The next apply will converge.", created.EnvironmentID, err))
 		return
 	}
 	resp.Diagnostics.Append(setComputed(current, &plan)...)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, types.StringNull(),
+		current.AssignedTo, client.ReassignRequest{EnvironmentIDs: []string{created.EnvironmentID}})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -141,7 +146,7 @@ func (r *environmentResource) Read(ctx context.Context, req resource.ReadRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	e, err := r.client.GetEnvironment(ctx, state.ID.ValueString())
+	e, err := r.client.GetEnvironmentWithAssignee(ctx, state.ID.ValueString())
 	if errors.Is(err, client.ErrNotFound) {
 		resp.Diagnostics.AddWarning("Environment not found",
 			fmt.Sprintf("environment %s no longer exists; removing it from state", state.ID.ValueString()))
@@ -157,8 +162,9 @@ func (r *environmentResource) Read(ctx context.Context, req resource.ReadRequest
 }
 
 func (r *environmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan resourceModel
+	var plan, state resourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -174,12 +180,14 @@ func (r *environmentResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddError("Updating environment", err.Error())
 		return
 	}
-	current, err := r.client.GetEnvironment(ctx, plan.ID.ValueString())
+	current, err := r.client.GetEnvironmentWithAssignee(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading environment after update", err.Error())
 		return
 	}
 	resp.Diagnostics.Append(setComputed(current, &plan)...)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
+		current.AssignedTo, client.ReassignRequest{EnvironmentIDs: []string{plan.ID.ValueString()}})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

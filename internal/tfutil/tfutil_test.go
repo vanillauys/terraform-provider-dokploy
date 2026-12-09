@@ -387,3 +387,57 @@ func TestOnlyProviderAttributesChangedRejectsNonObject(t *testing.T) {
 		}
 	}
 }
+
+
+// fakeReassigner records each project.reassign call and returns err.
+type fakeReassigner struct {
+	calls []client.ReassignRequest
+	err   error
+}
+
+func (f *fakeReassigner) Reassign(_ context.Context, req client.ReassignRequest) error {
+	f.calls = append(f.calls, req)
+	return f.err
+}
+
+func TestApplyAssignment(t *testing.T) {
+	u1, u2 := "u1", "u2"
+	target := ServiceTarget("postgres", "pg1")
+	cases := []struct {
+		name             string
+		planned, prior   types.String
+		current          *string
+		err              error
+		want             types.String
+		wantCall, wantEr bool
+	}{
+		{"create without the attribute takes the server value", types.StringUnknown(), types.StringNull(), &u1, nil, types.StringValue(u1), false, false},
+		{"create with the creator sends nothing", types.StringValue(u1), types.StringNull(), &u1, nil, types.StringValue(u1), false, false},
+		{"create with another user reassigns", types.StringValue(u2), types.StringNull(), &u1, nil, types.StringValue(u2), true, false},
+		{"update without a change sends nothing", types.StringValue(u1), types.StringValue(u1), &u2, nil, types.StringValue(u1), false, false},
+		{"update of a service with no assignee reassigns", types.StringValue(u2), types.StringNull(), nil, nil, types.StringValue(u2), true, false},
+		{"a failed call keeps the server value", types.StringValue(u2), types.StringValue(u1), &u1, io.ErrUnexpectedEOF, types.StringValue(u1), true, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeReassigner{err: tc.err}
+			var diags diag.Diagnostics
+			got := ApplyAssignment(context.Background(), &diags, f, tc.planned, tc.prior, tc.current, target)
+			if !got.Equal(tc.want) {
+				t.Errorf("got %s, want %s", got, tc.want)
+			}
+			if diags.HasError() != tc.wantEr {
+				t.Errorf("diags = %v, want error %v", diags, tc.wantEr)
+			}
+			if (len(f.calls) == 1) != tc.wantCall || len(f.calls) > 1 {
+				t.Fatalf("calls = %+v, want a call: %v", f.calls, tc.wantCall)
+			}
+			if tc.wantCall {
+				c := f.calls[0]
+				if c.UserID != tc.planned.ValueString() || len(c.Services) != 1 || c.Services[0] != (client.ReassignService{ID: "pg1", Type: "postgres"}) {
+					t.Errorf("call = %+v", c)
+				}
+			}
+		})
+	}
+}

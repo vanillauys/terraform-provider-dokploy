@@ -170,6 +170,12 @@
             "optional": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "auto_deploy",
             "type": "tftypes.Bool",
             "optional": true,
@@ -1409,6 +1415,12 @@
             "computed": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "auto_deploy",
             "type": "tftypes.Bool",
             "optional": true
@@ -1699,6 +1711,11 @@
               "nesting": "SET",
               "attributes": [
                 {
+                  "name": "attach_dokploy_network",
+                  "type": "tftypes.Bool",
+                  "optional": true
+                },
+                {
                   "name": "detach_dokploy_network",
                   "type": "tftypes.Bool",
                   "optional": true,
@@ -1707,7 +1724,7 @@
                 {
                   "name": "network_ids",
                   "type": "tftypes.Set[tftypes.String]",
-                  "required": true
+                  "optional": true
                 },
                 {
                   "name": "service_name",
@@ -2272,6 +2289,12 @@
       "block": {
         "attributes": [
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "description",
             "type": "tftypes.String",
             "optional": true
@@ -2716,6 +2739,12 @@
           },
           {
             "name": "app_name_prefix",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
+            "name": "assigned_to",
             "type": "tftypes.String",
             "optional": true,
             "computed": true
@@ -3287,6 +3316,12 @@
             "name": "args",
             "type": "tftypes.List[tftypes.String]",
             "optional": true
+          },
+          {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
           },
           {
             "name": "command",
@@ -3957,6 +3992,12 @@
             "optional": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "command",
             "type": "tftypes.String",
             "optional": true
@@ -4554,6 +4595,12 @@
             "name": "args",
             "type": "tftypes.List[tftypes.String]",
             "optional": true
+          },
+          {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
           },
           {
             "name": "command",
@@ -5462,6 +5509,12 @@
             "optional": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "command",
             "type": "tftypes.String",
             "optional": true
@@ -5991,6 +6044,12 @@
       "block": {
         "attributes": [
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "created_at",
             "type": "tftypes.String",
             "computed": true
@@ -6227,6 +6286,12 @@
             "name": "args",
             "type": "tftypes.List[tftypes.String]",
             "optional": true
+          },
+          {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
           },
           {
             "name": "command",
@@ -8423,6 +8488,11 @@
             "computed": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
             "name": "build_registry_id",
             "type": "tftypes.String",
             "computed": true
@@ -8778,6 +8848,11 @@
         "attributes": [
           {
             "name": "app_name",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "assigned_to",
             "type": "tftypes.String",
             "computed": true
           },
@@ -9286,6 +9361,11 @@
       "block": {
         "attributes": [
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
             "name": "description",
             "type": "tftypes.String",
             "computed": true
@@ -9617,6 +9697,11 @@
             "computed": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
             "name": "command",
             "type": "tftypes.String",
             "computed": true
@@ -9744,6 +9829,11 @@
           {
             "name": "args",
             "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
+            "name": "assigned_to",
+            "type": "tftypes.String",
             "computed": true
           },
           {
@@ -9922,6 +10012,11 @@
             "computed": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
             "name": "command",
             "type": "tftypes.String",
             "computed": true
@@ -10071,6 +10166,11 @@
           {
             "name": "args",
             "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
+            "name": "assigned_to",
+            "type": "tftypes.String",
             "computed": true
           },
           {
@@ -10444,6 +10544,11 @@
             "computed": true
           },
           {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
             "name": "command",
             "type": "tftypes.String",
             "computed": true
@@ -10528,6 +10633,11 @@
       "version": 0,
       "block": {
         "attributes": [
+          {
+            "name": "assigned_to",
+            "type": "tftypes.String",
+            "computed": true
+          },
           {
             "name": "created_at",
             "type": "tftypes.String",
@@ -10714,6 +10824,11 @@
           {
             "name": "args",
             "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
+            "name": "assigned_to",
+            "type": "tftypes.String",
             "computed": true
           },
           {

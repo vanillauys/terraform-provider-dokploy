@@ -101,6 +101,9 @@ func (r *genericResource) persistPartial(ctx context.Context, resp *resource.Cre
 	}
 	m.Status = types.StringNull()
 	m.CreatedAt = types.StringNull()
+	if m.AssignedTo.IsUnknown() {
+		m.AssignedTo = types.StringNull()
+	}
 	resolveUnknownComputedCredentials(ctx, r.kind, m.ID.ValueString(), &m)
 	resp.Diagnostics.Append(setModel(ctx, &resp.State, m)...)
 	resp.Diagnostics.AddError(
@@ -250,6 +253,8 @@ func (r *genericResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 	setComputed(r.kind, current, &plan)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.kind.Client.Reassigner, plan.AssignedTo, types.StringNull(),
+		current.AssignedTo, tfutil.ServiceTarget(r.kind.Name, created.ID))
 
 	// The engine create endpoints accept no network fields (v0.30.0) and
 	// none of the operational settings (#51; mongo's replicaSets is the one
@@ -435,6 +440,8 @@ func (r *genericResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 	setComputed(r.kind, current, &plan)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.kind.Client.Reassigner, plan.AssignedTo, state.AssignedTo,
+		current.AssignedTo, tfutil.ServiceTarget(r.kind.Name, id))
 
 	if plan.DeployOnChange.ValueBool() && deployNeeded(r.kind, plan, state) {
 		if err := r.deployAndWait(ctx, &plan); err != nil {

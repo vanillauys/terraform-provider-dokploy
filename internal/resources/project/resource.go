@@ -96,6 +96,9 @@ func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description: "Ids of the `dokploy_tag` records that the project carries. The provider sends the whole set " +
 					"on each change, so the assignments in Dokploy match the set exactly. Omit the attribute to clear them.",
 			},
+			// A reassignment of the project also moves each environment and
+			// service in it that had the same assignee (project.reassign).
+			"assigned_to": tfutil.AssignedToAttribute(),
 		},
 	}
 }
@@ -149,6 +152,7 @@ func (r *projectResource) Create(ctx context.Context, req resource.CreateRequest
 		plan.Environments = types.ListNull(EnvironmentObjectType)
 		plan.ProductionEnvironmentID = types.StringNull()
 		plan.TagIDs = types.SetNull(types.StringType)
+		plan.AssignedTo = types.StringNull()
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		resp.Diagnostics.AddError("Assigning tags after create",
 			fmt.Sprintf("project %s was created, but assigning its tags failed: %s. The next apply will converge.", created.ProjectID, err))
@@ -162,12 +166,15 @@ func (r *projectResource) Create(ctx context.Context, req resource.CreateRequest
 		plan.CreatedAt = types.StringNull()
 		plan.Environments = types.ListNull(EnvironmentObjectType)
 		plan.ProductionEnvironmentID = types.StringNull()
+		plan.AssignedTo = types.StringNull()
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		resp.Diagnostics.AddError("Reading project after create",
 			fmt.Sprintf("project %s was created, but reading it back failed: %s. The next apply will converge.", created.ProjectID, err))
 		return
 	}
 	resp.Diagnostics.Append(setComputed(current, &plan)...)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, types.StringNull(),
+		current.AssignedTo, client.ReassignRequest{ProjectIDs: []string{created.ProjectID}})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -219,6 +226,8 @@ func (r *projectResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 	resp.Diagnostics.Append(setComputed(current, &plan)...)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
+		current.AssignedTo, client.ReassignRequest{ProjectIDs: []string{plan.ID.ValueString()}})
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

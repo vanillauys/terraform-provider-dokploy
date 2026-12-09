@@ -24,6 +24,8 @@ type Compose struct {
 	AppName       string  `json:"appName"`
 	Description   *string `json:"description"`
 	EnvironmentID string  `json:"environmentId"`
+	// AssignedTo: see Application.AssignedTo.
+	AssignedTo    *string `json:"assignedTo"`
 	ComposeStatus string  `json:"composeStatus"`
 	ComposeType   string  `json:"composeType"` // docker-compose | stack
 	SourceType    string  `json:"sourceType"`  // git | github | gitlab | bitbucket | gitea | raw
@@ -100,12 +102,15 @@ type Compose struct {
 }
 
 // ComposeServiceNetwork is one per-service network attachment inside a
-// compose stack (v0.30.0). All three keys are required by the endpoint's
-// schema, so none is a pointer.
+// compose stack (v0.30.0). The first three keys are required by the
+// endpoint's schema, so none is a pointer. AttachDokployNetwork (v0.31.9) is
+// optional on the wire and reads back false when absent; the endpoint
+// rejects it together with DetachDokployNetwork.
 type ComposeServiceNetwork struct {
 	ServiceName          string   `json:"serviceName"`
 	NetworkIDs           []string `json:"networkIds"`
 	DetachDokployNetwork bool     `json:"detachDokployNetwork"`
+	AttachDokployNetwork bool     `json:"attachDokployNetwork"`
 }
 
 // CreateComposeRequest carries the ONLY seven fields compose.create accepts.

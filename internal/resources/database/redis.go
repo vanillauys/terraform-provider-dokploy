@@ -104,6 +104,7 @@ func RedisKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeleteRedis(ctx, id)
 			},
+			Reassigner: c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "redis", id, target)
 			},
@@ -149,6 +150,7 @@ func redisObject(rd *client.Redis) *Object {
 		ExternalPort:         rd.ExternalPort,
 		DatabasePassword:     rd.DatabasePassword,
 		NetworkIDs:           rd.NetworkIDs,
+		AssignedTo:           rd.AssignedTo,
 		DetachDokployNetwork: rd.DetachDokployNetwork,
 		ServiceResources:     rd.ServiceResources,
 		Swarm:                rd.Swarm,

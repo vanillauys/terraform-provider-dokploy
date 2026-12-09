@@ -119,6 +119,7 @@ func MariadbKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeleteMariadb(ctx, id)
 			},
+			Reassigner: c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "mariadb", id, target)
 			},
@@ -158,6 +159,7 @@ func mariadbObject(md *client.Mariadb) *Object {
 		ExternalPort:         md.ExternalPort,
 		DatabasePassword:     md.DatabasePassword,
 		NetworkIDs:           md.NetworkIDs,
+		AssignedTo:           md.AssignedTo,
 		DetachDokployNetwork: md.DetachDokployNetwork,
 		ServiceResources:     md.ServiceResources,
 		Swarm:                md.Swarm,

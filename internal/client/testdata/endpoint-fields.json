@@ -3726,6 +3726,20 @@
    "sourceEnvironmentId"
   ]
  },
+ "project.reassign": {
+  "fields": [
+   "environmentIds",
+   "projectIds",
+   "services",
+   "userId"
+  ],
+  "required": [
+   "environmentIds",
+   "projectIds",
+   "services",
+   "userId"
+  ]
+ },
  "project.remove": {
   "fields": [
    "projectId"
@@ -4474,6 +4488,15 @@
    "serverId"
   ],
   "required": []
+ },
+ "settings.fixCertificateConflicts": {
+  "fields": [
+   "hosts",
+   "serverId"
+  ],
+  "required": [
+   "hosts"
+  ]
  },
  "settings.reloadTraefik": {
   "fields": [

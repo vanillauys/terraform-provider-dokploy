@@ -42,6 +42,7 @@ type resourceModel struct {
 	ServerID                  types.String `tfsdk:"server_id"`
 	Status                    types.String `tfsdk:"status"`
 	CreatedAt                 types.String `tfsdk:"created_at"`
+	AssignedTo                types.String `tfsdk:"assigned_to"`
 	DeployOnChange            types.Bool   `tfsdk:"deploy_on_change"`
 	DeploymentTimeout         types.String `tfsdk:"deployment_timeout"`
 
@@ -67,6 +68,7 @@ func flatten(ctx context.Context, c *client.Libsql, m *resourceModel, diags *dia
 	m.AppName = types.StringValue(c.AppName)
 	m.AppNamePrefix = types.StringValue(tfutil.AppNamePrefix(c.AppName))
 	m.EnvironmentID = types.StringValue(c.EnvironmentID)
+	m.AssignedTo = tfutil.StringOrNull(c.AssignedTo)
 	m.Description = tfutil.StringOrNull(c.Description)
 	m.DatabaseUser = types.StringValue(c.DatabaseUser)
 	m.DatabasePassword = types.StringValue(c.DatabasePassword)

@@ -34,6 +34,9 @@ type Mysql struct {
 	// reads back as [] on a fresh record. After an explicit clear, it reads
 	// back as a literal null. Both shapes decode to a nil or empty Go
 	// slice. The resource layer collapses both to a null set.
+	// AssignedTo is the user id the service is assigned to (v0.31.9).
+	// Dokploy sets it to the creator; null on a service from before v0.31.9.
+	AssignedTo           *string  `json:"assignedTo"`
 	NetworkIDs           []string `json:"networkIds"`
 	DetachDokployNetwork bool     `json:"detachDokployNetwork"`
 

@@ -42,7 +42,11 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.8 on 2026-12-04. Against the v0.31.7
+// Snapshot taken against Dokploy v0.31.9 on 2026-12-09. Against the v0.31.8
+// snapshot it adds project.reassign, which ReassignRequest models, and
+// settings.fixCertificateConflicts. See doc.go "# v0.31.9 census".
+//
+// The v0.31.8 snapshot of 2026-12-04: against the v0.31.7
 // snapshot it adds application.setHighAvailability and
 // application.rebalanceHighAvailability, and destination.create, update and
 // testConnection gain encryptionEnabled and encryptionKey. See doc.go
@@ -141,6 +145,7 @@ var endpointStructs = map[string]any{
 	"tag.create":                        CreateTagRequest{},
 	"tag.update":                        UpdateTagRequest{},
 	"tag.bulkAssign":                    BulkAssignTagsRequest{},
+	"project.reassign":                  ReassignRequest{},
 	"settings.assignDomainServer":       AssignWebServerDomainRequest{},
 	"gitProvider.toggleShare":           ToggleGitProviderShareRequest{},
 	"patch.create":                      CreatePatchRequest{},

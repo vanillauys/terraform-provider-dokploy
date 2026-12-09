@@ -30,6 +30,10 @@ type Environment struct {
 	Description   string `json:"description"`
 	Env           string `json:"env"`
 	IsDefault     bool   `json:"isDefault"`
+	// AssignedTo (v0.31.9) comes only in the environments of project.one;
+	// environment.one and environment.byProjectId omit it (probed live).
+	// GetEnvironmentWithAssignee fills it.
+	AssignedTo *string `json:"assignedTo"`
 }
 
 // CreateEnvironmentRequest is dialect C (doc.go): Description is a plain
@@ -71,6 +75,26 @@ func (c *Client) GetEnvironment(ctx context.Context, id string) (*Environment, e
 		return nil, err
 	}
 	return &e, nil
+}
+
+// GetEnvironmentWithAssignee is GetEnvironment plus AssignedTo.
+// environment.one omits assignedTo (probed live, v0.31.9), so the value
+// comes from the environments of project.one, one more call.
+func (c *Client) GetEnvironmentWithAssignee(ctx context.Context, id string) (*Environment, error) {
+	e, err := c.GetEnvironment(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	p, err := c.GetProject(ctx, e.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	for _, pe := range p.Environments {
+		if pe.EnvironmentID == id {
+			e.AssignedTo = pe.AssignedTo
+		}
+	}
+	return e, nil
 }
 
 func (c *Client) UpdateEnvironment(ctx context.Context, req UpdateEnvironmentRequest) error {

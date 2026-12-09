@@ -93,7 +93,6 @@ func ImportDeployDefaults(ctx context.Context, state *tfsdk.State) diag.Diagnost
 	return diags
 }
 
-
 // OnlyProviderAttributesChanged reports whether an update changes nothing
 // but the named provider-only attributes. Dokploy stores no value for them,
 // so such an update needs no API call and no deploy. A planned value that is
@@ -384,6 +383,75 @@ func SharedWithOrganizationAttribute() schema.BoolAttribute {
 			"provider, which only its owner can use. If you omit the attribute, the provider keeps the server value.",
 		PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 	}
+}
+
+// AssignedToDescription describes the `assigned_to` attribute. The
+// resources and the data sources share it.
+const AssignedToDescription = "ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the " +
+	"user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute."
+
+// AssignedToAttribute is the `assigned_to` attribute of a project, an
+// environment, and every service (Dokploy v0.31.9). Dokploy sets the
+// creator at create, so the attribute is Optional+Computed without a
+// default. The create and update endpoints do not accept the field: only
+// the admin endpoint project.reassign changes it. Dokploy has no call that
+// clears an assignment, so an omitted value keeps the server value.
+func AssignedToAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional: true,
+		Computed: true,
+		Description: AssignedToDescription + " Set it to assign the item to another member of the organization. " +
+			"The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. " +
+			"If the new assignee has the member role, Dokploy also gives that member access to the item. " +
+			"If you omit the attribute, the item keeps its server value.",
+		Validators:    []validator.String{stringvalidator.LengthAtLeast(1)},
+		PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+	}
+}
+
+// Reassigner calls project.reassign. *client.Client implements it; the
+// database engines pass their Kind client.
+type Reassigner interface {
+	Reassign(ctx context.Context, req client.ReassignRequest) error
+}
+
+// ApplyAssignment returns the assigned_to value for the state after a
+// create or an update, and calls project.reassign when necessary.
+//
+//   - planned is the plan value, and prior is the prior state value
+//     (types.StringNull() on a create).
+//   - current is the server value that the create or the update read back.
+//   - target names the item; ApplyAssignment sets its UserID.
+//
+// An unknown plan value (a create without the attribute) takes current.
+// A plan value equal to prior takes the plan value without a call: a
+// change on the server in the same apply, such as a project reassignment
+// that moves its children, shows on the next refresh. In every other case
+// the endpoint is called when current differs from the plan value. A failed
+// call adds an error to diags and returns current, because the item exists
+// on the server.
+func ApplyAssignment(ctx context.Context, diags *diag.Diagnostics, c Reassigner, planned, prior types.String, current *string, target client.ReassignRequest) types.String {
+	if planned.IsUnknown() {
+		return StringOrNull(current)
+	}
+	if planned.Equal(prior) || planned.IsNull() {
+		return planned
+	}
+	if current != nil && *current == planned.ValueString() {
+		return planned
+	}
+	target.UserID = planned.ValueString()
+	if err := c.Reassign(ctx, target); err != nil {
+		diags.AddError("Error assigning the item to user "+target.UserID, err.Error())
+		return StringOrNull(current)
+	}
+	return planned
+}
+
+// ServiceTarget is the ReassignRequest of one service. serviceType is the
+// Dokploy service type, such as "application" or "postgres".
+func ServiceTarget(serviceType, id string) client.ReassignRequest {
+	return client.ReassignRequest{Services: []client.ReassignService{{ID: id, Type: serviceType}}}
 }
 
 // ApplyShare calls gitProvider.toggleShare when want is known and differs

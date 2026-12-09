@@ -31,6 +31,7 @@ type dataSourceModel struct {
 	Description             types.String `tfsdk:"description"`
 	Env                     types.String `tfsdk:"env"`
 	CreatedAt               types.String `tfsdk:"created_at"`
+	AssignedTo              types.String `tfsdk:"assigned_to"`
 	Environments            types.List   `tfsdk:"environments"`
 	ProductionEnvironmentID types.String `tfsdk:"production_environment_id"`
 	TagIDs                  types.Set    `tfsdk:"tag_ids"`
@@ -55,7 +56,8 @@ func (d *projectDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 				Description: "Variables that each service in the project can reference, exactly as Dokploy stores them. " +
 					"The attribute is sensitive because it usually holds credentials that this provider did not write. The plan output redacts it, but the state stores it in plain text, like all Terraform data.",
 			},
-			"created_at": schema.StringAttribute{Computed: true, Description: "Creation timestamp."},
+			"created_at":  schema.StringAttribute{Computed: true, Description: "Creation timestamp."},
+			"assigned_to": schema.StringAttribute{Computed: true, Description: tfutil.AssignedToDescription},
 			"environments": schema.ListNestedAttribute{
 				Computed:    true,
 				Description: "Environments in this project.",
@@ -145,6 +147,7 @@ func (d *projectDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	config.Description = tfutil.StringOrNull(p.Description)
 	config.Env = tfutil.StringOrNull(&p.Env)
 	config.CreatedAt = types.StringValue(p.CreatedAt)
+	config.AssignedTo = tfutil.StringOrNull(p.AssignedTo)
 	list, diags := resproject.BuildEnvironments(p.Environments)
 	resp.Diagnostics.Append(diags...)
 	config.Environments = list

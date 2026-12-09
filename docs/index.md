@@ -36,7 +36,7 @@ once.
 The provider works with Terraform 1.5 or later and with OpenTofu. The
 write-only companions of the secret attributes (`<name>_wo`) need Terraform
 1.11 or later; a configuration without them works on 1.5. The provider targets
-**Dokploy v0.31.8**. The acceptance suite tests the latest Dokploy release on
+**Dokploy v0.31.9**. The acceptance suite tests the pinned Dokploy release on
 every pull request and every night. The suite does not test older releases. A
 server older than the pinned version can reject a field that a newer Dokploy
 introduced. If your server is older, upgrade it to the pinned version or later
@@ -57,7 +57,7 @@ The provider follows [semantic versioning](https://semver.org) from v1.0.0:
   warning at plan time before a major release removes it.
 - The Dokploy compatibility pin moves in minor releases.
 
-Pin the minor version, for example `~> 1.13`, to get fixes and additions without a
+Pin the minor version, for example `~> 1.14`, to get fixes and additions without a
 breaking change. The [changelog](guides/changelog) names every change in
 each release.
 
@@ -78,7 +78,7 @@ each release.
   database passwords, backup credentials, and the write-only companions
   that keep a secret out of the state.
 - [Upgrade guide](guides/upgrading): what each release needs from your
-  configuration. v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8 have nothing breaking; v1.0 has no change; v0.13 adds the coverage of this page;
+  configuration. v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8 have nothing breaking; v1.0 has no change; v0.13 adds the coverage of this page;
   v0.12 adds the write-only companions; v0.11 had the breaking changes.
 - [Changelog](guides/changelog): every release, newest first, with the
   attributes it added, changed, or fixed.

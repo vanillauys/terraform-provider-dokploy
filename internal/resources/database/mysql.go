@@ -114,6 +114,7 @@ func MysqlKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeleteMysql(ctx, id)
 			},
+			Reassigner: c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "mysql", id, target)
 			},
@@ -153,6 +154,7 @@ func mysqlObject(my *client.Mysql) *Object {
 		ExternalPort:         my.ExternalPort,
 		DatabasePassword:     my.DatabasePassword,
 		NetworkIDs:           my.NetworkIDs,
+		AssignedTo:           my.AssignedTo,
 		DetachDokployNetwork: my.DetachDokployNetwork,
 		ServiceResources:     my.ServiceResources,
 		Swarm:                my.Swarm,

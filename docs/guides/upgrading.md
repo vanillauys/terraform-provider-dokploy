@@ -2,10 +2,28 @@
 page_title: "Upgrade guide"
 subcategory: ""
 description: |-
-  What each release since v0.11.0 needs from your configuration: nothing for v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
+  What each release since v0.11.0 needs from your configuration: nothing for v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
 ---
 
 # Upgrade guide
+
+## Upgrade to v1.14
+
+v1.14.0 has nothing breaking for the configuration. A v1.13 state loads with
+an empty plan: the first refresh reads the new `assigned_to` values. v1.14.0
+targets Dokploy v0.31.9. It adds `assigned_to` on the project, the
+environment, and each service, and `service_networks.attach_dokploy_network`
+on `dokploy_compose`. An older server rejects a configured `assigned_to`
+and does not store `attach_dokploy_network`.
+
+1. Update the version constraint to `~> 1.14`.
+2. Run `terraform init -upgrade`.
+3. Run `terraform plan`. The plan must be empty.
+
+Since Dokploy v0.31.9, the removal of a user, for example the destroy of a
+`dokploy_user`, gives the git providers of that user to the owner of the
+organization. Before v0.31.9, Dokploy deleted them, and each service that
+deployed from them lost its source.
 
 ## Upgrade to v1.13
 

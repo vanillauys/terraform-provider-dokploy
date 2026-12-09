@@ -164,6 +164,73 @@ resource "dokploy_application" "test" {
 	})
 }
 
+
+// TestAccApplication_assignedTo covers the Dokploy v0.31.9 assignment of an
+// application: a create with assigned_to reassigns after the create, the
+// data source reports the value, a removal keeps the server value with an
+// empty plan, and a later reassignment to the creator is an in-place
+// update that deploys nothing.
+func TestAccApplication_assignedTo(t *testing.T) {
+	name := acctest.RandomName("app-assign")
+	config := func(body string) string {
+		return acctest.AssigneeConfig(name) + fmt.Sprintf(`
+resource "dokploy_project" "test" {
+  name = %q
+}
+
+resource "dokploy_application" "test" {
+  name             = %q
+  environment_id   = dokploy_project.test.production_environment_id
+  deploy_on_change = false
+
+  docker = {
+    image = "traefik/whoami:v1.10"
+  }
+%s
+}
+
+data "dokploy_application" "test" {
+  id = dokploy_application.test.id
+}`, name+"-proj", name, body)
+	}
+	applicationAssignee := func(c *client.Client, id string) (*string, error) {
+		a, err := c.GetApplication(context.Background(), id)
+		if err != nil {
+			return nil, err
+		}
+		return a.AssignedTo, nil
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkApplicationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: config("  assigned_to = dokploy_user.assignee.id"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("dokploy_application.test", "assigned_to", "dokploy_user.assignee", "id"),
+					resource.TestCheckResourceAttrPair("data.dokploy_application.test", "assigned_to", "dokploy_user.assignee", "id"),
+					acctest.CheckServerAssignee("dokploy_application.test", applicationAssignee),
+				),
+			},
+			{
+				Config: config(""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: acctest.CheckServerAssignee("dokploy_application.test", applicationAssignee),
+			},
+			{
+				Config: config("  assigned_to = dokploy_project.test.assigned_to"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_application.test", plancheck.ResourceActionUpdate)},
+				},
+				Check: resource.TestCheckResourceAttrPair("dokploy_application.test", "assigned_to", "dokploy_project.test", "assigned_to"),
+			},
+		},
+	})
+}
+
 // A deploy moves `status` (idle -> running -> done), so the plan must leave
 // it unknown whenever an apply will actually run. This sequence pins that
 // down: step 1 skips the deploy and settles at "idle", step 2 changes the

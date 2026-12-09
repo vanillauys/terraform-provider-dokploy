@@ -203,3 +203,58 @@ func TestProjectDecodesProjectTags(t *testing.T) {
 		t.Errorf("TagIDs() of a project without tags = %#v, want an empty non-nil slice", ids)
 	}
 }
+
+
+// project.reassign requires all four keys, so a nil list must go out as [].
+func TestReassignSendsEmptyListsForNil(t *testing.T) {
+	var body map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/project.reassign" {
+			t.Errorf("unexpected call: %s %s", r.Method, r.URL.Path)
+		}
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		_, _ = fmt.Fprint(w, `{"projects":0,"environments":0,"services":1}`)
+	}))
+	defer srv.Close()
+	c := testClient(t, srv)
+	req := ReassignRequest{UserID: "u1", Services: []ReassignService{{ID: "a1", Type: "application"}}}
+	if err := c.Reassign(context.Background(), req); err != nil {
+		t.Fatalf("Reassign: %v", err)
+	}
+	for _, key := range []string{"projectIds", "environmentIds"} {
+		if ids, ok := body[key].([]any); !ok || len(ids) != 0 {
+			t.Errorf("body[%q] = %v, want []", key, body[key])
+		}
+	}
+	services, ok := body["services"].([]any)
+	if !ok || len(services) != 1 || body["userId"] != "u1" {
+		t.Fatalf("body = %v, want one service for u1", body)
+	}
+	if s := services[0].(map[string]any); s["id"] != "a1" || s["type"] != "application" {
+		t.Errorf("service = %v, want a1 application", s)
+	}
+}
+
+// environment.one omits assignedTo, so the value comes from project.one.
+func TestGetEnvironmentWithAssigneeReadsTheProject(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/environment.one":
+			_, _ = fmt.Fprint(w, `{"environmentId":"e2","name":"staging","projectId":"p1"}`)
+		case "/api/project.one":
+			_, _ = fmt.Fprint(w, `{"projectId":"p1","environments":[{"environmentId":"e1","assignedTo":"u1"},{"environmentId":"e2","assignedTo":"u2"}]}`)
+		default:
+			t.Errorf("unexpected call: %s", r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+	c := testClient(t, srv)
+	e, err := c.GetEnvironmentWithAssignee(context.Background(), "e2")
+	if err != nil {
+		t.Fatalf("GetEnvironmentWithAssignee: %v", err)
+	}
+	if e.AssignedTo == nil || *e.AssignedTo != "u2" || e.Name != "staging" {
+		t.Errorf("environment = %+v, want staging assigned to u2", e)
+	}
+}

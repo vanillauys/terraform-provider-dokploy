@@ -32,6 +32,8 @@ var mustAlwaysSend = []struct {
 	{UpdateTagRequest{}, []string{"name", "color"}},
 	{CreateTagRequest{}, []string{"color"}},
 	{BulkAssignTagsRequest{}, []string{"tagIds"}},
+	// project.reassign (v0.31.9) requires every key.
+	{ReassignRequest{}, []string{"userId", "projectIds", "environmentIds", "services"}},
 	// The five engines: the v1.3.0 operational settings (#51) are dialect B
 	// pointers that clear with an explicit null; replicas (and mongo's
 	// replicaSets) are bare values sent on every call.

@@ -6,6 +6,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `assigned_to` on `dokploy_project`, `dokploy_environment`,
+  `dokploy_application`, `dokploy_compose`, `dokploy_libsql`, and the five
+  database resources, and on the data sources of the same names: the ID of
+  the Dokploy user that the item is assigned to. Dokploy assigns a new item
+  to the user of the API key. Set the attribute to assign the item to
+  another member. The provider then calls `project.reassign`, so the API key
+  must belong to an owner or an admin. A reassignment of a project also
+  moves each environment and service in it that had the same assignee. If
+  you remove the attribute, the item keeps its assignee, because Dokploy has
+  no call that clears an assignment. It needs Dokploy v0.31.9 or later.
+- `service_networks.attach_dokploy_network` on `dokploy_compose`: attach a
+  compose service without a domain to the shared `dokploy-network`, so that
+  other Dokploy services can reach it. The only value is `true`. It needs
+  Dokploy v0.31.9 or later.
+
+### Changed
+
+- `service_networks.network_ids` on `dokploy_compose` is optional, so that
+  an entry can set only `attach_dokploy_network` or
+  `detach_dokploy_network`.
+- The stated compatibility pin moves from Dokploy v0.31.8 to v0.31.9. The
+  endpoint census of a fresh v0.31.9 install (2026-12-09) agrees with the
+  upstream v0.31.8...v0.31.9 diff: it adds `project.reassign` and
+  `settings.fixCertificateConflicts`. The certificate conflict endpoints
+  repair the Traefik files of a host and stay unmodeled. See
+  `internal/client/doc.go`, "v0.31.9 census".
+
 ## [1.13.1] - 2026-12-09
 
 ### Security

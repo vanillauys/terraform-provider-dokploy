@@ -29,6 +29,7 @@ import (
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/lookup"
 	resourcedb "github.com/vanillauys/terraform-provider-dokploy/internal/resources/database"
+	"github.com/vanillauys/terraform-provider-dokploy/internal/tfutil"
 )
 
 var (
@@ -188,6 +189,7 @@ func schemaAttributes(k resourcedb.Kind) map[string]schema.Attribute {
 		"external_port": schema.Int64Attribute{Computed: true, Description: "Exposed host port, if any."},
 		"status":        schema.StringAttribute{Computed: true, Description: "Service status."},
 		"created_at":    schema.StringAttribute{Computed: true, Description: "Creation timestamp."},
+		"assigned_to":   schema.StringAttribute{Computed: true, Description: tfutil.AssignedToDescription},
 		// The operational settings (#51), read-only mirrors of the resource
 		// attributes of the same names.
 		"command":            schema.StringAttribute{Computed: true, Description: "Container command override, if any."},
@@ -256,6 +258,7 @@ type genericModel struct {
 	ExternalPort  types.Int64
 	Status        types.String
 	CreatedAt     types.String
+	AssignedTo    types.String
 	Credentials   map[string]types.String // keyed by CredentialAttr.TFName
 
 	// The operational settings (#51), shared with the resource model.
@@ -280,6 +283,7 @@ func applyObject(ctx context.Context, k resourcedb.Kind, obj *resourcedb.Object,
 	m.ExternalPort = types.Int64PointerValue(obj.ExternalPort)
 	m.Status = types.StringValue(obj.ApplicationStatus)
 	m.CreatedAt = types.StringValue(obj.CreatedAt)
+	m.AssignedTo = tfutil.StringOrNull(obj.AssignedTo)
 	m.Operational = resourcedb.OperationalFromObject(ctx, k, obj, diags)
 	if m.Credentials == nil {
 		m.Credentials = map[string]types.String{}
@@ -320,6 +324,7 @@ func getModel(ctx context.Context, k resourcedb.Kind, src getter) (genericModel,
 		ExternalPort:  a["external_port"].(types.Int64),
 		Status:        a["status"].(types.String),
 		CreatedAt:     a["created_at"].(types.String),
+		AssignedTo:    a["assigned_to"].(types.String),
 		Credentials:   map[string]types.String{},
 		attrTypes:     obj.AttributeTypes(ctx),
 		Operational:   resourcedb.OperationalFromAttributes(k, a),
@@ -341,6 +346,7 @@ func setModel(ctx context.Context, dst setter, m genericModel) diag.Diagnostics 
 		"external_port":  m.ExternalPort,
 		"status":         m.Status,
 		"created_at":     m.CreatedAt,
+		"assigned_to":    m.AssignedTo,
 	}
 	m.PutValues(values, m.attrTypes)
 	for name, v := range m.Credentials {

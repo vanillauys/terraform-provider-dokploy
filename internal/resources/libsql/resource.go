@@ -265,6 +265,7 @@ func (r *libsqlResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			Description:   "Creation timestamp from the server.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
+		"assigned_to": tfutil.AssignedToAttribute(),
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("database_password", tfutil.WriteOnlyOptions{ExactlyOne: true, Effect: "A version change starts a redeploy."}) {
 		attrs[name] = attr
@@ -458,6 +459,9 @@ func (r *libsqlResource) persistPartial(ctx context.Context, resp *resource.Crea
 	}
 	m.Status = types.StringNull()
 	m.CreatedAt = types.StringNull()
+	if m.AssignedTo.IsUnknown() {
+		m.AssignedTo = types.StringNull()
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	resp.Diagnostics.AddError(
 		fmt.Sprintf("LibSQL service created, but %s failed", step),
@@ -526,6 +530,8 @@ func (r *libsqlResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	setComputed(current, &plan)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, types.StringNull(),
+		current.AssignedTo, tfutil.ServiceTarget("libsql", created.LibsqlID))
 
 	if plan.DeployOnChange.ValueBool() {
 		if err := r.deployAndWait(ctx, &plan); err != nil {
@@ -659,6 +665,8 @@ func (r *libsqlResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 	setComputed(current, &plan)
+	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
+		current.AssignedTo, tfutil.ServiceTarget("libsql", id))
 
 	if plan.DeployOnChange.ValueBool() {
 		if err := r.deployAndWait(ctx, &plan); err != nil {

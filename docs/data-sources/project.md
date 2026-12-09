@@ -28,6 +28,7 @@ data "dokploy_project" "example" {
 
 ### Read-Only
 
+- `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute.
 - `created_at` (String) Creation timestamp.
 - `description` (String) Project description.
 - `env` (String, Sensitive) Variables that each service in the project can reference, exactly as Dokploy stores them. The attribute is sensitive because it usually holds credentials that this provider did not write. The plan output redacts it, but the state stores it in plain text, like all Terraform data.

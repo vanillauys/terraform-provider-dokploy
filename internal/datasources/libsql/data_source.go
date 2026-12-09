@@ -68,6 +68,7 @@ type model struct {
 	ServerID          types.String `tfsdk:"server_id"`
 	Status            types.String `tfsdk:"status"`
 	CreatedAt         types.String `tfsdk:"created_at"`
+	AssignedTo        types.String `tfsdk:"assigned_to"`
 }
 
 func (d *libsqlDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -139,6 +140,7 @@ func (d *libsqlDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 			"server_id":           schema.StringAttribute{Computed: true, Description: "Id of the remote server that runs the service, if not the Dokploy host."},
 			"status":              schema.StringAttribute{Computed: true, Description: "Service status from Dokploy."},
 			"created_at":          schema.StringAttribute{Computed: true, Description: "Creation timestamp from the server."},
+			"assigned_to":         schema.StringAttribute{Computed: true, Description: tfutil.AssignedToDescription},
 		},
 	}
 }
@@ -252,6 +254,7 @@ func (d *libsqlDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	config.ServerID = tfutil.StringOrNull(found.ServerID)
 	config.Status = types.StringValue(found.ApplicationStatus)
 	config.CreatedAt = types.StringValue(found.CreatedAt)
+	config.AssignedTo = tfutil.StringOrNull(found.AssignedTo)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }

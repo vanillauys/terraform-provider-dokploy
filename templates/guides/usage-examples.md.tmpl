@@ -179,6 +179,41 @@ resource "dokploy_user_permissions" "dev" {
 For a person who was invited in the Dokploy UI, look the user up by email
 with the `dokploy_user` data source instead of the `dokploy_user` resource.
 
+## Items assigned to a teammate
+
+Dokploy v0.31.9 assigns each project, environment, and service to a user.
+A new item goes to the user of the API key. Set `assigned_to` to give an
+item to another member. The API key must belong to an owner or an admin.
+
+```hcl
+resource "dokploy_project" "shop" {
+  name        = "shop"
+  assigned_to = dokploy_user.dev.id
+}
+
+resource "dokploy_compose" "worker" {
+  name           = "worker"
+  environment_id = dokploy_project.shop.production_environment_id
+  assigned_to    = dokploy_user.dev.id
+
+  raw = {
+    compose_file = file("${path.module}/docker-compose.yml")
+  }
+
+  # The queue service has no domain. This puts it on dokploy-network, so
+  # that the applications of the server can reach it by its service name.
+  service_networks = [
+    { service_name = "queue", attach_dokploy_network = true },
+  ]
+}
+```
+
+A reassignment of a project also moves each environment and service in it
+that had the same assignee. If the new assignee has the `member` role,
+Dokploy also adds the items to the access lists of that member. If a
+`dokploy_user_permissions` resource manages those lists, put the same items
+in it. Otherwise the next apply removes the access that Dokploy added.
+
 ## Nightly backups with an email alert
 
 The destination is an S3-compatible bucket. The backup dumps the database
@@ -343,7 +378,7 @@ terraform {
   required_providers {
     dokploy = {
       source  = "vanillauys/dokploy"
-      version = "~> 1.13"
+      version = "~> 1.14"
     }
     random = {
       source  = "hashicorp/random"

@@ -99,6 +99,7 @@ func PostgresKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeletePostgres(ctx, id)
 			},
+			Reassigner: c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "postgres", id, target)
 			},
@@ -142,6 +143,7 @@ func postgresObject(pg *client.Postgres) *Object {
 		ExternalPort:         pg.ExternalPort,
 		DatabasePassword:     pg.DatabasePassword,
 		NetworkIDs:           pg.NetworkIDs,
+		AssignedTo:           pg.AssignedTo,
 		DetachDokployNetwork: pg.DetachDokployNetwork,
 		ServiceResources:     pg.ServiceResources,
 		Swarm:                pg.Swarm,

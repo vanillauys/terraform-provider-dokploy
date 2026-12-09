@@ -61,11 +61,12 @@ jobs:
       # new script and paste its `sha256sum` below. --proto '=https' refuses a
       # plain-HTTP redirect.
       # DOKPLOY_VERSION is the Dokploy pin of the README. Without it the script
-      # installs the latest release, and Dokploy v0.31.9 broke sshKey.generate
-      # (HTTP 500) on the day it came out. Move it when the pin moves.
+      # installs the latest release, which the provider has not seen yet: on
+      # the day it came out, Dokploy v0.31.9 broke sshKey.generate (HTTP 500).
+      # Move it when the pin moves.
       - name: Install Dokploy on the runner
         env:
-          DOKPLOY_VERSION: v0.31.8
+          DOKPLOY_VERSION: v0.31.9
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf -o "$RUNNER_TEMP/install.sh" https://dokploy.com/install.sh

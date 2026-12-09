@@ -34,6 +34,7 @@ type dataSourceModel struct {
 	Description types.String `tfsdk:"description"`
 	Env         types.String `tfsdk:"env"`
 	IsDefault   types.Bool   `tfsdk:"is_default"`
+	AssignedTo  types.String `tfsdk:"assigned_to"`
 }
 
 func NewDataSource() datasource.DataSource { return &environmentDataSource{} }
@@ -77,7 +78,8 @@ func (d *environmentDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Description: "Variables that each service in this environment shares, exactly as Dokploy stores them. " +
 					"The attribute is sensitive because it usually holds credentials that this provider did not write. The plan output redacts it, but the state stores it in plain text, like all Terraform data.",
 			},
-			"is_default": schema.BoolAttribute{Computed: true, Description: "True for the `production` environment that Dokploy creates with each project."},
+			"is_default":  schema.BoolAttribute{Computed: true, Description: "True for the `production` environment that Dokploy creates with each project."},
+			"assigned_to": schema.StringAttribute{Computed: true, Description: tfutil.AssignedToDescription},
 		},
 	}
 }
@@ -146,7 +148,7 @@ func (d *environmentDataSource) Read(ctx context.Context, req datasource.ReadReq
 	// Always finish with environment.one: environment.byProjectId omits both
 	// `env` and `projectId` from its rows, so a name lookup that stopped at
 	// the list result would report them as empty.
-	e, err := d.client.GetEnvironment(ctx, id)
+	e, err := d.client.GetEnvironmentWithAssignee(ctx, id)
 	if err != nil {
 		resp.Diagnostics.AddError("Reading environment", err.Error())
 		return
@@ -158,5 +160,6 @@ func (d *environmentDataSource) Read(ctx context.Context, req datasource.ReadReq
 	config.Description = resenvironment.EmptyToNull(e.Description)
 	config.Env = resenvironment.EmptyToNull(e.Env)
 	config.IsDefault = types.BoolValue(e.IsDefault)
+	config.AssignedTo = tfutil.StringOrNull(e.AssignedTo)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }
