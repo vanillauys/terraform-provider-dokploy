@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fresh v0.31.11 install (2026-12-11) adds only
   `organization.updateSignInRequirement`. See `internal/client/doc.go`,
   "v0.31.9 census" and "v0.31.11 census".
+- The Go toolchain moves to 1.26.12 for GO-2026-7049, GO-2026-7051, and
+  GO-2026-7052 in `net/http`, and `golang.org/x/net` moves to v0.64.0 for
+  GO-2026-7051 and GO-2026-7052.
 
 ## [1.13.1] - 2026-12-09
 
