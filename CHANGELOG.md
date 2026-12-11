@@ -22,18 +22,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compose service without a domain to the shared `dokploy-network`, so that
   other Dokploy services can reach it. The only value is `true`. It needs
   Dokploy v0.31.9 or later.
+- `dokploy_organization_sign_in_requirement`: the sign-in method that the
+  API key's active organization requires of its members (`none`,
+  `two_factor`, or `passkey`). The user of the API key must be the owner
+  and must already meet the requirement, so an API key can set `none` and
+  `two_factor` only. `terraform destroy` sets the requirement back to
+  `none`. It needs Dokploy v0.31.11 or later.
+- `sign_in_requirement` (read-only) on `dokploy_organization` and its data
+  source.
 
 ### Changed
 
 - `service_networks.network_ids` on `dokploy_compose` is optional, so that
   an entry can set only `attach_dokploy_network` or
   `detach_dokploy_network`.
-- The stated compatibility pin moves from Dokploy v0.31.8 to v0.31.9. The
+- The stated compatibility pin moves from Dokploy v0.31.8 to v0.31.11. The
   endpoint census of a fresh v0.31.9 install (2026-12-09) agrees with the
   upstream v0.31.8...v0.31.9 diff: it adds `project.reassign` and
   `settings.fixCertificateConflicts`. The certificate conflict endpoints
-  repair the Traefik files of a host and stay unmodeled. See
-  `internal/client/doc.go`, "v0.31.9 census".
+  repair the Traefik files of a host and stay unmodeled. The census of a
+  fresh v0.31.11 install (2026-12-11) adds only
+  `organization.updateSignInRequirement`. See `internal/client/doc.go`,
+  "v0.31.9 census" and "v0.31.11 census".
 
 ## [1.13.1] - 2026-12-09
 

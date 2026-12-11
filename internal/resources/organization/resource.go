@@ -34,6 +34,8 @@ type resourceModel struct {
 	Slug        types.String `tfsdk:"slug"`
 	OwnerID     types.String `tfsdk:"owner_id"`
 	CreatedAt   types.String `tfsdk:"created_at"`
+
+	SignInRequirement types.String `tfsdk:"sign_in_requirement"`
 }
 
 func (r *organizationResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -82,6 +84,10 @@ func (r *organizationResource) Schema(_ context.Context, _ resource.SchemaReques
 				Description:   "Creation timestamp from the server.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
+			"sign_in_requirement": schema.StringAttribute{
+				Computed:    true,
+				Description: tfutil.SignInRequirementDescription,
+			},
 		},
 	}
 }
@@ -102,6 +108,7 @@ func flatten(o *client.Organization, m *resourceModel) {
 	m.Slug = tfutil.StringOrNull(&o.Slug)
 	m.OwnerID = types.StringValue(o.OwnerID)
 	m.CreatedAt = types.StringValue(o.CreatedAt)
+	m.SignInRequirement = types.StringValue(o.SignInRequirement)
 }
 
 func (r *organizationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

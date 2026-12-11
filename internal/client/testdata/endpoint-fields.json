@@ -3384,6 +3384,14 @@
    "enabled"
   ]
  },
+ "organization.updateSignInRequirement": {
+  "fields": [
+   "requirement"
+  ],
+  "required": [
+   "requirement"
+  ]
+ },
  "ownershipTransfer.create": {
   "fields": [
    "email",

@@ -1711,6 +1711,38 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.31.11 census (probed 2026-12-11)
+//
+// The pin moved from v0.31.9 to v0.31.11 against a fresh v0.31.11 rig.
+// v0.31.10 has no change of its own. The census agrees with the upstream
+// v0.31.9...v0.31.11 compare of the db schema and the routers: it adds
+// organization.updateSignInRequirement.
+//
+// Changes, checked:
+//
+//   - The organization table gains signInRequirement (none, two_factor, or
+//     passkey; default none). organization.one, .all, and .active return
+//     it. organization.update strips it.
+//   - organization.updateSignInRequirement {requirement} has no
+//     organization id: it changes the active organization of the API key.
+//     The caller must be the owner and must meet the requirement, or the
+//     answer is HTTP 400: "Enable two-factor authentication on your account
+//     first." for two_factor without TOTP, and "Sign in with a passkey or
+//     with this organization's SSO first." for passkey from an API key. The
+//     check reads user.two_factor_enabled, so the acceptance test sets that
+//     column in the rig database. A blocked member keeps API key access.
+//   - sshKey.create and backup.create return the created row instead of
+//     true. The client ignores both responses and finds the record through
+//     the list endpoints, so nothing changes.
+//   - sshKey.generate works again. The acceptance tests still make their
+//     key pairs in Go.
+//
+// Not modeled:
+//
+//   - organization.signInCompliance, user.signInRequirementStatus, and
+//     user.signInRequirementOrgs: reports for the Dokploy UI.
+//   - The session columns authMethod and authProviderId: session state.
+//
 // # v0.31.9 census (probed 2026-12-09)
 //
 // The pin moved from v0.31.8 to v0.31.9 against a fresh v0.31.9 rig. The

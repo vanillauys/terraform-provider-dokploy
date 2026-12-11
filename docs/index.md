@@ -24,7 +24,7 @@ Manage [Dokploy](https://dokploy.com) resources with Terraform:
 - **Registries**: container registry logins for private images and built images
 - **Notifications**: Slack, Discord, Telegram, email, Resend, Gotify, ntfy, Mattermost, Lark, Microsoft Teams, Pushover, and custom webhooks
 - **Vault providers**: HashiCorp Vault or OpenBao, Infisical, AWS Secrets Manager, Doppler, Azure Key Vault, Scaleway, Phase.dev, and AWS Systems Manager Parameter Store connections for runtime secrets
-- **Organization and access**: the organization record, users with an initial password, per-user permissions, and API keys
+- **Organization and access**: the organization record and its sign-in requirement, users with an initial password, per-user permissions, and API keys
 - **AI settings**: OpenAI-compatible endpoints for Dokploy's AI features
 - **Connection checks**: `verify_connection` tests the credentials of a registry, a destination, an AI endpoint, a git provider, or a notification channel before the write
 - **Lookups**: data sources for a record that Terraform does not own, including the children of a service (mounts, ports, redirects, security, backups, schedules), AI settings, and the notification channels
@@ -36,7 +36,7 @@ once.
 The provider works with Terraform 1.5 or later and with OpenTofu. The
 write-only companions of the secret attributes (`<name>_wo`) need Terraform
 1.11 or later; a configuration without them works on 1.5. The provider targets
-**Dokploy v0.31.9**. The acceptance suite tests the pinned Dokploy release on
+**Dokploy v0.31.11**. The acceptance suite tests the pinned Dokploy release on
 every pull request and every night. The suite does not test older releases. A
 server older than the pinned version can reject a field that a newer Dokploy
 introduced. If your server is older, upgrade it to the pinned version or later

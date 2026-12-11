@@ -14,14 +14,30 @@ import (
 // Shape captured live (v0.30.5, 2026-09-05): organization.active returns
 // exactly id, name, slug, logo, createdAt, metadata, defaultRole, ownerId.
 // slug, logo and defaultRole are null on the default organization.
+// v0.31.11 adds signInRequirement: none, two_factor, or passkey.
 type Organization struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Slug        string `json:"slug"`
-	Logo        string `json:"logo"`
-	CreatedAt   string `json:"createdAt"`
-	DefaultRole string `json:"defaultRole"`
-	OwnerID     string `json:"ownerId"`
+	ID                string `json:"id"`
+	Name              string `json:"name"`
+	Slug              string `json:"slug"`
+	Logo              string `json:"logo"`
+	CreatedAt         string `json:"createdAt"`
+	DefaultRole       string `json:"defaultRole"`
+	OwnerID           string `json:"ownerId"`
+	SignInRequirement string `json:"signInRequirement"`
+}
+
+// UpdateSignInRequirementRequest sets the sign-in requirement of the API
+// key's active organization. The endpoint has no organization id.
+type UpdateSignInRequirementRequest struct {
+	Requirement string `json:"requirement"`
+}
+
+// UpdateSignInRequirement calls organization.updateSignInRequirement. The
+// server refuses a requirement that the user of the API key does not meet:
+// two_factor needs TOTP on that user, and passkey needs a session that
+// started with a passkey, which an API key never has.
+func (c *Client) UpdateSignInRequirement(ctx context.Context, req UpdateSignInRequirementRequest) error {
+	return c.Post(ctx, "/organization.updateSignInRequirement", req, nil)
 }
 
 // GetActiveOrganization returns the organization that the API key acts in.

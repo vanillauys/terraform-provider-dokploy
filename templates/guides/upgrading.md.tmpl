@@ -10,11 +10,13 @@ description: |-
 ## Upgrade to v1.14
 
 v1.14.0 has nothing breaking for the configuration. A v1.13 state loads with
-an empty plan: the first refresh reads the new `assigned_to` values. v1.14.0
-targets Dokploy v0.31.9. It adds `assigned_to` on the project, the
-environment, and each service, and `service_networks.attach_dokploy_network`
-on `dokploy_compose`. An older server rejects a configured `assigned_to`
-and does not store `attach_dokploy_network`.
+an empty plan: the first refresh reads the new `assigned_to` and
+`sign_in_requirement` values. v1.14.0 targets Dokploy v0.31.11. It adds
+`assigned_to` on the project, the environment, and each service,
+`service_networks.attach_dokploy_network` on `dokploy_compose` (Dokploy
+v0.31.9), and the `dokploy_organization_sign_in_requirement` resource
+(Dokploy v0.31.11). An older server rejects a configured `assigned_to` and
+the new resource, and does not store `attach_dokploy_network`.
 
 1. Update the version constraint to `~> 1.14`.
 2. Run `terraform init -upgrade`.

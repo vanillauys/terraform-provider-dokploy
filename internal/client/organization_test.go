@@ -16,6 +16,8 @@ const organizationJSON = `{
 	"createdAt": "2026-09-05T11:27:47.157Z",
 	"metadata": null,
 	"defaultRole": null,
+	"requireSensitiveActionVerification": false,
+	"signInRequirement": "two_factor",
 	"ownerId": "user1"
 }`
 
@@ -31,7 +33,19 @@ func TestGetActiveOrganization(t *testing.T) {
 		t.Fatalf("GetActiveOrganization: %v", err)
 	}
 	if o.ID != "org1" || o.Name != "My Organization" || o.Slug != "" || o.Logo != "" ||
-		o.CreatedAt != "2026-09-05T11:27:47.157Z" || o.DefaultRole != "" || o.OwnerID != "user1" {
+		o.CreatedAt != "2026-09-05T11:27:47.157Z" || o.DefaultRole != "" || o.OwnerID != "user1" || o.SignInRequirement != "two_factor" {
 		t.Errorf("organization = %+v", o)
+	}
+}
+
+func TestUpdateSignInRequirement(t *testing.T) {
+	srv := testRoutes(t,
+		route{Method: http.MethodPost, Path: "/api/organization.updateSignInRequirement", Status: 200, Body: `true`},
+	)
+	defer srv.Close()
+	c := testClient(t, srv)
+
+	if err := c.UpdateSignInRequirement(context.Background(), UpdateSignInRequirementRequest{Requirement: "none"}); err != nil {
+		t.Fatalf("UpdateSignInRequirement: %v", err)
 	}
 }

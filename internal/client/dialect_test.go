@@ -83,6 +83,7 @@ var mustAlwaysSend = []struct {
 	{UpdatePushoverNotificationRequest{}, []string{"userKey", "apiToken", "priority", "retry", "expire"}},
 	{UpdateCustomNotificationRequest{}, []string{"endpoint", "headers"}},
 	{UpdateOrganizationRequest{}, []string{"name", "logo"}},
+	{UpdateSignInRequirementRequest{}, []string{"requirement"}},
 	{AssignPermissionsRequest{}, []string{"accessedProjects", "accessedEnvironments", "accessedServices", "accessedServers", "accessedGitProviders",
 		"canAccessToAPI", "canAccessToDocker", "canAccessToGitProviders", "canAccessToSSHKeys", "canAccessToTraefikFiles",
 		"canCreateEnvironments", "canCreateProjects", "canCreateServices", "canDeleteEnvironments", "canDeleteProjects", "canDeleteServices"}},

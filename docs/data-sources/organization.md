@@ -59,4 +59,5 @@ data "dokploy_organization" "staging" {
 - `default_role` (String) Role that a new member gets, or null for the Dokploy default.
 - `logo` (String) URL of the logo image, or null.
 - `owner_id` (String) User id of the owner.
+- `sign_in_requirement` (String) Sign-in method that the organization requires of its members: `none`, `two_factor`, or `passkey`. Set it with `dokploy_organization_sign_in_requirement`. Dokploy v0.31.11 added this attribute.
 - `slug` (String) URL slug that Dokploy generates.

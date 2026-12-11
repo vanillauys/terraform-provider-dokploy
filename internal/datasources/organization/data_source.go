@@ -33,6 +33,8 @@ type model struct {
 	Slug        types.String `tfsdk:"slug"`
 	OwnerID     types.String `tfsdk:"owner_id"`
 	CreatedAt   types.String `tfsdk:"created_at"`
+
+	SignInRequirement types.String `tfsdk:"sign_in_requirement"`
 }
 
 func (d *organizationDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -69,6 +71,10 @@ func (d *organizationDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 			"slug":         schema.StringAttribute{Computed: true, Description: "URL slug that Dokploy generates."},
 			"owner_id":     schema.StringAttribute{Computed: true, Description: "User id of the owner."},
 			"created_at":   schema.StringAttribute{Computed: true, Description: "Creation timestamp from the server."},
+			"sign_in_requirement": schema.StringAttribute{
+				Computed:    true,
+				Description: tfutil.SignInRequirementDescription,
+			},
 		},
 	}
 }
@@ -130,5 +136,6 @@ func (d *organizationDataSource) Read(ctx context.Context, req datasource.ReadRe
 	config.Slug = tfutil.StringOrNull(&found.Slug)
 	config.OwnerID = types.StringValue(found.OwnerID)
 	config.CreatedAt = types.StringValue(found.CreatedAt)
+	config.SignInRequirement = types.StringValue(found.SignInRequirement)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }

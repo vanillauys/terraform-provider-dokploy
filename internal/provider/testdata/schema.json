@@ -5391,9 +5391,31 @@
             "computed": true
           },
           {
+            "name": "sign_in_requirement",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
             "name": "slug",
             "type": "tftypes.String",
             "computed": true
+          }
+        ]
+      }
+    },
+    "dokploy_organization_sign_in_requirement": {
+      "version": 0,
+      "block": {
+        "attributes": [
+          {
+            "name": "id",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "requirement",
+            "type": "tftypes.String",
+            "required": true
           }
         ]
       }
@@ -10432,6 +10454,11 @@
           },
           {
             "name": "owner_id",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "sign_in_requirement",
             "type": "tftypes.String",
             "computed": true
           },

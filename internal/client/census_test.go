@@ -42,7 +42,11 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.9 on 2026-12-09. Against the v0.31.8
+// Snapshot taken against Dokploy v0.31.11 on 2026-12-11. Against the
+// v0.31.9 snapshot it adds organization.updateSignInRequirement, which
+// UpdateSignInRequirementRequest models. See doc.go "# v0.31.11 census".
+//
+// The v0.31.9 snapshot of 2026-12-09: against the v0.31.8
 // snapshot it adds project.reassign, which ReassignRequest models, and
 // settings.fixCertificateConflicts. See doc.go "# v0.31.9 census".
 //
@@ -223,6 +227,8 @@ var endpointStructs = map[string]any{
 	"mongo.update":       UpdateMongoRequest{},
 	"redis.create":       CreateRedisRequest{},
 	"redis.update":       UpdateRedisRequest{},
+
+	"organization.updateSignInRequirement": UpdateSignInRequirementRequest{},
 }
 
 // inEndpointStructs reports whether a request struct is registered above.

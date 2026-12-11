@@ -66,7 +66,7 @@ jobs:
       # Move it when the pin moves.
       - name: Install Dokploy on the runner
         env:
-          DOKPLOY_VERSION: v0.31.9
+          DOKPLOY_VERSION: v0.31.11
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf -o "$RUNNER_TEMP/install.sh" https://dokploy.com/install.sh

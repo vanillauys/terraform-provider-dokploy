@@ -173,6 +173,17 @@ func ServiceMode(appName string) (string, error) {
 // StoredRegistryPassword reads the password of a registry from the Dokploy
 // database of the rig. Since v0.31.6 no API read path returns it.
 func StoredRegistryPassword(registryID string) (string, error) {
+	query := fmt.Sprintf(`SELECT password FROM registry WHERE "registryId" = '%s'`, strings.ReplaceAll(registryID, "'", "''"))
+	out, err := rigSQL(query)
+	if err != nil {
+		return "", fmt.Errorf("querying the registry password: %w", err)
+	}
+	return strings.TrimSuffix(out, "\n"), nil
+}
+
+// rigSQL runs one SQL statement on the Dokploy database of the rig and
+// returns its unaligned output.
+func rigSQL(query string) (string, error) {
 	rig := rigContainer()
 	inRig := rigExists(rig)
 	ps, err := rigDocker(rig, inRig, "ps", "-q", "-f", "name=dokploy-postgres").Output()
@@ -183,12 +194,27 @@ func StoredRegistryPassword(registryID string) (string, error) {
 	if len(ids) == 0 {
 		return "", fmt.Errorf("no dokploy-postgres container is running")
 	}
-	query := fmt.Sprintf(`SELECT password FROM registry WHERE "registryId" = '%s'`, strings.ReplaceAll(registryID, "'", "''"))
 	out, err := rigDocker(rig, inRig, "exec", ids[0], "psql", "-U", "dokploy", "-d", "dokploy", "-tAc", query).Output()
+	return string(out), err
+}
+
+// SetTwoFactor sets the two-factor flag of the user that owns the active
+// organization of the API key, in the Dokploy database of the rig. No API
+// call can turn on two-factor authentication without a TOTP code.
+func SetTwoFactor(enabled bool) error {
+	c, err := ClientFromEnv()
 	if err != nil {
-		return "", fmt.Errorf("querying the registry password: %w", err)
+		return err
 	}
-	return strings.TrimSuffix(string(out), "\n"), nil
+	o, err := c.GetActiveOrganization(context.Background())
+	if err != nil {
+		return err
+	}
+	query := fmt.Sprintf(`UPDATE "user" SET two_factor_enabled = %t WHERE id = '%s'`, enabled, strings.ReplaceAll(o.OwnerID, "'", "''"))
+	if _, err := rigSQL(query); err != nil {
+		return fmt.Errorf("setting two_factor_enabled: %w", err)
+	}
+	return nil
 }
 
 // StartRigVault starts a disposable OpenBao dev-mode container as a sibling
