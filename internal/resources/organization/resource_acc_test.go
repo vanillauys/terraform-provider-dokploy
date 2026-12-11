@@ -73,6 +73,7 @@ func TestAccOrganization_lifecycle(t *testing.T) {
 					resource.TestCheckResourceAttr("dokploy_organization.test", "default_role", "admin"),
 					resource.TestCheckResourceAttrSet("dokploy_organization.test", "slug"),
 					resource.TestCheckResourceAttrSet("dokploy_organization.test", "owner_id"),
+					resource.TestCheckResourceAttr("dokploy_organization.test", "sign_in_requirement", "none"),
 					checkServer(func(o *client.Organization) error {
 						if o.Logo != "https://example.com/logo.png" || o.DefaultRole != "admin" {
 							return fmt.Errorf("server = %+v", o)

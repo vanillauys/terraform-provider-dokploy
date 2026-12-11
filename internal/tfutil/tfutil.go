@@ -51,6 +51,12 @@ const (
 	DefaultDeploymentTimeout = "15m"
 )
 
+// SignInRequirementDescription describes the sign-in requirement of an
+// organization on the organization resource and data source.
+const SignInRequirementDescription = "Sign-in method that the organization requires of its members: `none`, " +
+	"`two_factor`, or `passkey`. Set it with `dokploy_organization_sign_in_requirement`. Dokploy v0.31.11 " +
+	"added this attribute."
+
 // DeployAttributes returns the deploy-engine attributes every service
 // resource carries (spec §5.5): deploy_on_change default true,
 // deployment_timeout default "15m".

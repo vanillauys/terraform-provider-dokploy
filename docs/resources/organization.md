@@ -43,6 +43,7 @@ resource "dokploy_organization" "main" {
 - `created_at` (String) Creation timestamp from the server.
 - `id` (String) Organization id.
 - `owner_id` (String) User id of the owner: the user of the API key that created the organization.
+- `sign_in_requirement` (String) Sign-in method that the organization requires of its members: `none`, `two_factor`, or `passkey`. Set it with `dokploy_organization_sign_in_requirement`. Dokploy v0.31.11 added this attribute.
 - `slug` (String) URL slug that Dokploy generates.
 
 ## Import

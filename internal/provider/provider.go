@@ -66,6 +66,7 @@ import (
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/registry"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/schedule"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/server"
+	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/signinrequirement"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/sshkey"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/tag"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/telemetryprovider"
@@ -230,6 +231,7 @@ func (p *DokployProvider) Resources(_ context.Context) []func() resource.Resourc
 		bitbucketprovider.NewResource,
 		giteaprovider.NewResource,
 		organization.NewResource,
+		signinrequirement.NewResource,
 		user.NewResource,
 		userpermissions.NewResource,
 		apikey.NewResource,
