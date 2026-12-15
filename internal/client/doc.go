@@ -1711,6 +1711,14 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.31.12 census (probed 2026-12-15)
+//
+// The pin moved from v0.31.11 to v0.31.12 against a fresh v0.31.12 rig. The
+// endpoint census is byte-identical to the v0.31.11 snapshot. The upstream
+// v0.31.11...v0.31.12 compare agrees: it updates dependencies, changes the
+// Stripe billing router (Dokploy Cloud only), and removes the legacy Next.js
+// UI. Nothing below the request schema changed for a self-hosted server.
+//
 // # v0.31.11 census (probed 2026-12-11)
 //
 // The pin moved from v0.31.9 to v0.31.11 against a fresh v0.31.11 rig.
