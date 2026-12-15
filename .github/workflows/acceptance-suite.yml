@@ -5,10 +5,13 @@ name: acceptance-suite
 # has happened before.
 #
 # The suite runs in two shards on two runners, and each runner installs its
-# own Dokploy. The `databases` shard runs the database resources and data
-# sources, which take the longest; the `others` shard runs the rest. In the
-# slow packages the tests call resource.ParallelTest, so they also run at the
-# same time on one server (make testacc, ACC_PARALLEL). Each shard uploads
+# own Dokploy. The `services` shard runs the packages that deploy the most
+# containers: the database resources and data sources, libsql, and
+# application. The `others` shard runs the rest. In most packages the tests
+# call resource.ParallelTest, so they also run at the same time on one
+# server (make testacc, ACC_PARALLEL). GOFLAGS=-p=8 runs 8 packages at a
+# time instead of one for each CPU, because the tests mostly wait for the
+# server. Each shard uploads
 # its coverage data as `acceptance-coverage-<tool>-<version>-<shard>`; the
 # sonar job in acceptance.yml merges the shards with the unit coverage for
 # SonarQube Cloud. The `acceptance` job waits for both shards, so the
@@ -39,7 +42,7 @@ jobs:
       # failure.
       fail-fast: false
       matrix:
-        shard: [databases, others]
+        shard: [services, others]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -119,6 +122,7 @@ jobs:
         env:
           TOOL: ${{ inputs.tool }}
           SHARD: ${{ matrix.shard }}
+          GOFLAGS: -p=8
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/coverage"
@@ -128,11 +132,11 @@ jobs:
           else
             cli="$(command -v terraform)"
           fi
-          databases='/internal/(resources|datasources)/database$'
-          if [[ "$SHARD" == databases ]]; then
-            pkgs="$(go list ./internal/... | grep -E "$databases" | tr '\n' ' ')"
+          services='/internal/((resources|datasources)/database|resources/libsql|resources/application)$'
+          if [[ "$SHARD" == services ]]; then
+            pkgs="$(go list ./internal/... | grep -E "$services" | tr '\n' ' ')"
           else
-            pkgs="$(go list ./internal/... | grep -vE "$databases" | tr '\n' ' ')"
+            pkgs="$(go list ./internal/... | grep -vE "$services" | tr '\n' ' ')"
           fi
           COVERDIR="$GITHUB_WORKSPACE/coverage" TF_ACC_TERRAFORM_PATH="$cli" ACC_PKGS="$pkgs" make testacc
       # A failed run prints the state of the Dokploy server, so a crash of the

@@ -76,7 +76,7 @@ resource "dokploy_schedule" "test" {
 `, name+"-proj", name, name, cron, extra)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkScheduleDestroy,
@@ -166,7 +166,7 @@ resource "dokploy_schedule" "host" {
 }
 `, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkScheduleDestroy,
