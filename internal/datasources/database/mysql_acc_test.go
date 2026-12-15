@@ -21,7 +21,7 @@ import (
 
 func TestAccMysqlDataSource(t *testing.T) {
 	name := acctest.RandomName("dsmysql")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -103,7 +103,7 @@ data "dokploy_mysql" "ambiguous" {
   depends_on     = [dokploy_mysql.a, dokploy_mysql.b]
 }`, projectName)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{

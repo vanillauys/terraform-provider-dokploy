@@ -87,7 +87,7 @@ func TestAccPostgres_writeOnlyPassword(t *testing.T) {
 	update := resource.ConfigPlanChecks{
 		PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_postgres.test", plancheck.ResourceActionUpdate)},
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
@@ -152,7 +152,7 @@ func TestAccPostgres_upgradeFromV0_11(t *testing.T) {
 	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("pg-up")
 	plain := "  database_password = \"acc-password-1\"\n  deploy_on_change  = false"
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks: acctest.WriteOnlyVersionChecks(),
 		PreCheck:               func() { acctest.PreCheck(t) },
 		CheckDestroy:           checkPostgresDestroy,
@@ -217,7 +217,7 @@ resource "dokploy_postgres" "test" {
 %s
 }`, name+"-proj", name, optionals)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkPostgresDestroy,
@@ -385,7 +385,7 @@ resource "dokploy_postgres" "test" {
   deploy_on_change = false
 }`, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkPostgresDestroy,

@@ -67,7 +67,7 @@ resource "dokploy_mariadb" "test" {
 %s
 }`, name+"-proj", name, optionals)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMariadbDestroy,
@@ -270,7 +270,7 @@ func TestAccMariadb_deployTriggerCredential(t *testing.T) {
 	name := acctest.RandomName("mariadbdt")
 	const poisonImage = "mariadb:acc-test-poison-tag-does-not-exist"
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMariadbDestroy,

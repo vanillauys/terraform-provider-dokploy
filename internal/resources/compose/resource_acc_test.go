@@ -100,7 +100,7 @@ func TestAccCompose_rawLifecycle(t *testing.T) {
 	projectName := acctest.RandomName("compose-proj")
 	name := acctest.RandomName("compose")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -181,7 +181,7 @@ func TestAccCompose_optionalAttributesRevert(t *testing.T) {
 	projectName := acctest.RandomName("compose-proj")
 	name := acctest.RandomName("compose")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -273,7 +273,7 @@ func TestAccCompose_upgradeFromV0(t *testing.T) {
 	projectName := acctest.RandomName("compose-proj")
 	name := acctest.RandomName("compose-up")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkComposeDestroy,
 		Steps: []resource.TestStep{
@@ -308,7 +308,7 @@ func TestAccCompose_upgradeFromV1_10(t *testing.T) {
 	projectName := acctest.RandomName("compose-proj")
 	name := acctest.RandomName("compose-up")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkComposeDestroy,
 		Steps: []resource.TestStep{
@@ -355,7 +355,7 @@ resource "dokploy_compose" "test" {
 }
 `, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -438,7 +438,7 @@ func TestAccCompose_v030Fields(t *testing.T) {
 
 	withoutFields := rawConfig(projectName, name, ``)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -564,7 +564,7 @@ data "dokploy_compose" "test" {
 			return nil
 		}
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -625,7 +625,7 @@ func TestAccCompose_upgradeFromV1_13(t *testing.T) {
     },
   ]
 `, networkID))
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkComposeDestroy,
 		Steps: []resource.TestStep{
@@ -655,7 +655,7 @@ func TestAccCompose_requiresExactlyOneSource(t *testing.T) {
 	projectName := acctest.RandomName("compose-proj")
 	name := acctest.RandomName("compose")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -708,7 +708,7 @@ resource "dokploy_compose" "test" {
 }
 `, name, source)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -802,7 +802,7 @@ resource "dokploy_compose" "test" {
 func TestAccCompose_appNamePrefix(t *testing.T) {
 	name := acctest.RandomName("compose-app")
 	prefix := name + "-app03-dfw"
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -859,7 +859,7 @@ func TestAccCompose_freshVolumes(t *testing.T) {
 	projectName := acctest.RandomName("compose-fresh-proj")
 	name := acctest.RandomName("compose-fresh")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -894,7 +894,7 @@ func TestAccCompose_freshVolumes(t *testing.T) {
 // A change of environment_id moves the compose service in place (v1.9.0).
 func TestAccCompose_move(t *testing.T) {
 	name := acctest.RandomName("move-compose")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: acctest.MoveSteps(name, "dokploy_compose.test", func(environmentID string) string {
@@ -926,7 +926,7 @@ func TestAccCompose_providerOnlyChangeNoDeploy(t *testing.T) {
 		ds, err := c.ListDeployments(context.Background(), "compose", s.RootModule().Resources["dokploy_compose.test"].Primary.ID)
 		return fmt.Sprint(len(ds)), err
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkComposeDestroy,
@@ -975,7 +975,7 @@ func TestAccCompose_deleteVolumesPolicy(t *testing.T) {
 	}
 	defaults := rawConfigDeploy(projectName, name, "", true)
 	retain := rawConfigDeploy(projectName, name, "  delete_volumes = false", true)
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck: func() { acctest.PreCheck(t) }, ProtoV6ProviderFactories: acctest.ProviderFactories(), CheckDestroy: checkComposeDestroy,
 		Steps: []resource.TestStep{
 			{Config: defaults, Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr("dokploy_compose.test", "delete_volumes", "true"), checkDeployments(true))},

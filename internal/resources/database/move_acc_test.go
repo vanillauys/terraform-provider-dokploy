@@ -33,7 +33,7 @@ func TestAccDatabase_move(t *testing.T) {
 		t.Run(e.kind, func(t *testing.T) {
 			name := acctest.RandomName("move-" + e.kind)
 			addr := "dokploy_" + e.kind + ".test"
-			resource.Test(t, resource.TestCase{
+			resource.ParallelTest(t, resource.TestCase{
 				PreCheck:                 func() { acctest.PreCheck(t) },
 				ProtoV6ProviderFactories: acctest.ProviderFactories(),
 				Steps: acctest.MoveSteps(name, addr, func(environmentID string) string {

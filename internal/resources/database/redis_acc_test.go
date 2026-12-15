@@ -70,7 +70,7 @@ resource "dokploy_redis" "test" {
 %s
 }`, name+"-proj", name, optionals)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkRedisDestroy,
@@ -222,7 +222,7 @@ resource "dokploy_redis" "test" {
   deploy_on_change  = false
 }`, name+"-proj", name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkRedisDestroy,

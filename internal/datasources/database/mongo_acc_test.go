@@ -26,7 +26,7 @@ import (
 // checked, since mongo has exactly one CredentialAttr.
 func TestAccMongoDataSource(t *testing.T) {
 	name := acctest.RandomName("dsmongo")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -103,7 +103,7 @@ data "dokploy_mongo" "ambiguous" {
   depends_on     = [dokploy_mongo.a, dokploy_mongo.b]
 }`, projectName)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
