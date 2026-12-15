@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.14.0] - 2026-12-11
+## [1.14.0] - 2026-12-15
 
 ### Added
 
@@ -38,14 +38,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `service_networks.network_ids` on `dokploy_compose` is optional, so that
   an entry can set only `attach_dokploy_network` or
   `detach_dokploy_network`.
-- The stated compatibility pin moves from Dokploy v0.31.8 to v0.31.11. The
+- The stated compatibility pin moves from Dokploy v0.31.8 to v0.31.12. The
   endpoint census of a fresh v0.31.9 install (2026-12-09) agrees with the
   upstream v0.31.8...v0.31.9 diff: it adds `project.reassign` and
   `settings.fixCertificateConflicts`. The certificate conflict endpoints
   repair the Traefik files of a host and stay unmodeled. The census of a
   fresh v0.31.11 install (2026-12-11) adds only
-  `organization.updateSignInRequirement`. See `internal/client/doc.go`,
-  "v0.31.9 census" and "v0.31.11 census".
+  `organization.updateSignInRequirement`. The census of a fresh v0.31.12
+  install (2026-12-15) is identical to the v0.31.11 census. See
+  `internal/client/doc.go`, "v0.31.9 census", "v0.31.11 census", and
+  "v0.31.12 census".
 - The Go toolchain moves to 1.26.12 for GO-2026-7049, GO-2026-7051, and
   GO-2026-7052 in `net/http`, and `golang.org/x/net` moves to v0.64.0 for
   GO-2026-7051 and GO-2026-7052.

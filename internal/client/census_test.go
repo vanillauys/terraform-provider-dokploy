@@ -42,9 +42,10 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.11 on 2026-12-11. Against the
-// v0.31.9 snapshot it adds organization.updateSignInRequirement, which
-// UpdateSignInRequirementRequest models. See doc.go "# v0.31.11 census".
+// Snapshot taken against Dokploy v0.31.11 on 2026-12-11. A fresh v0.31.12
+// rig on 2026-12-15 gives the same bytes. See doc.go "# v0.31.12 census".
+// Against the v0.31.9 snapshot it adds organization.updateSignInRequirement,
+// which UpdateSignInRequirementRequest models. See doc.go "# v0.31.11 census".
 //
 // The v0.31.9 snapshot of 2026-12-09: against the v0.31.8
 // snapshot it adds project.reassign, which ReassignRequest models, and
