@@ -20,7 +20,7 @@ import (
 
 func TestAccMariadbDataSource(t *testing.T) {
 	name := acctest.RandomName("dsmariadb")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -100,7 +100,7 @@ data "dokploy_mariadb" "ambiguous" {
   depends_on     = [dokploy_mariadb.a, dokploy_mariadb.b]
 }`, projectName)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{

@@ -62,7 +62,7 @@ resource "dokploy_postgres" "test" {
   memory_limit       = "536870912"
   memory_reservation = "268435456"`
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkPostgresDestroy,
@@ -255,7 +255,7 @@ resource "dokploy_mongo" "test" {
 		}
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMongoDestroy,
@@ -325,7 +325,7 @@ resource "dokploy_postgres" "test" {
   docker_image      = "postgres:16-alpine"
   deploy_on_change  = false
 }`, name+"-proj", name)
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkPostgresDestroy,
 		Steps: []resource.TestStep{

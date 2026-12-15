@@ -84,7 +84,7 @@ resource "dokploy_domain" "test" {
 }`, host, extra)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkDomainDestroy,
@@ -193,7 +193,7 @@ resource "dokploy_domain" "test" {
 // A domain attached to nothing is a state the API allows and the provider
 // must not.
 func TestAccDomain_requiresExactlyOneAttachment(t *testing.T) {
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -236,7 +236,7 @@ resource "dokploy_domain" "test" {
 }`, host, extra)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkDomainDestroy,
@@ -328,7 +328,7 @@ resource "dokploy_domain" "test" {
 }
 `, name+"-proj", name, host)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkDomainDestroy,

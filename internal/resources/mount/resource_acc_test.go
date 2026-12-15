@@ -98,7 +98,7 @@ resource "dokploy_mount" "file" {
 `, bindPath, name)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMountDestroy,
@@ -177,7 +177,7 @@ resource "dokploy_mount" "pg" {
 }
 `, name+"-proj", name, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMountDestroy,

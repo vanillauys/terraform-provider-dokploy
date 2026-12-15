@@ -27,7 +27,7 @@ import (
 // checked here.
 func TestAccRedisDataSource(t *testing.T) {
 	name := acctest.RandomName("dsredis")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -98,7 +98,7 @@ data "dokploy_redis" "ambiguous" {
   depends_on     = [dokploy_redis.a, dokploy_redis.b]
 }`, projectName)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{

@@ -259,6 +259,16 @@ make testacc                           # the full suite (slow)
 If the container `dokploy-acc` has only stopped, `docker start dokploy-acc`
 restores it in seconds. `up.sh` reinstalls Dokploy from scratch.
 
+Most acceptance tests call `resource.ParallelTest`, so they run at the same
+time on one server. `make testacc` runs 4 of them at a time in each package;
+set `ACC_PARALLEL` to change that. A test calls `resource.ParallelTest` only
+if it does not use a fixed host port or a fixed name that another test of
+the package uses, and does not change a setting of the whole server. Other
+tests call `resource.Test`, for example in `organization`,
+`webserversettings`, and `datasources/dsutil`. CI runs the suite in two
+shards on two runners: `services` (the two `database` packages, `libsql`,
+and `application`) and `others`.
+
 ### Git hooks
 
 `make hooks` points git at `.githooks/`. The pre-commit hook scans the

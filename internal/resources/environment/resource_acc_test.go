@@ -63,7 +63,7 @@ resource "dokploy_environment" "test" {
 }`, projectName, envName, extra)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkEnvironmentDestroy,
@@ -158,7 +158,7 @@ resource "dokploy_environment" "test" {
 		}
 		return e.AssignedTo, nil
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkEnvironmentDestroy,
@@ -209,7 +209,7 @@ resource "dokploy_project" "test" {
   name = %q
 }`, projectName)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -260,7 +260,7 @@ resource "dokploy_environment" "b" {
   name       = "shared"
 }`, projectName)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkEnvironmentDestroy,

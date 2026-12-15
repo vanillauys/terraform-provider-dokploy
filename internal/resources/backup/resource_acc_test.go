@@ -94,7 +94,7 @@ resource "dokploy_backup" "test" {
 `, sched, extra)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkDestroy,
@@ -198,7 +198,7 @@ resource "dokploy_backup" "test" {
 `, attr)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkDestroy,
 		Steps: []resource.TestStep{
@@ -239,7 +239,7 @@ resource "dokploy_backup" "test" {
 }
 `
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkDestroy,
 		Steps: []resource.TestStep{
@@ -271,7 +271,7 @@ resource "dokploy_backup" "test" {
 func TestAccBackup_composeParent(t *testing.T) {
 	name := acctest.RandomName("bk-compose")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkDestroy,
@@ -400,7 +400,7 @@ func serverCredentials(user, password string) resource.TestCheckFunc {
 func TestAccBackup_composeWriteOnlyPassword(t *testing.T) {
 	name := acctest.RandomName("bk-compose-wo")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
@@ -492,7 +492,7 @@ resource "dokploy_backup" "nope" {
 }
 `, name+"-proj", name+"-dest", name+"-compose")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -551,7 +551,7 @@ resource "dokploy_backup" "nope" {
 `, name+"-proj", name+"-dest", name+"-compose", credentials)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -593,7 +593,7 @@ resource "dokploy_backup" "nope" {
 }
 `, name+"-redis")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{

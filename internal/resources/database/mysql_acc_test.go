@@ -88,7 +88,7 @@ func TestAccMysql_writeOnlyRootPassword(t *testing.T) {
 	update := resource.ConfigPlanChecks{
 		PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_mysql.test", plancheck.ResourceActionUpdate)},
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
@@ -162,7 +162,7 @@ func TestAccMysql_upgradeFromV0_11(t *testing.T) {
 	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("my-up")
 	plain := "  database_root_password = \"root-password-1\"\n  deploy_on_change       = false"
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks: acctest.WriteOnlyVersionChecks(),
 		PreCheck:               func() { acctest.PreCheck(t) },
 		CheckDestroy:           checkMysqlDestroy,
@@ -227,7 +227,7 @@ resource "dokploy_mysql" "test" {
 %s
 }`, name+"-proj", name, optionals)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMysqlDestroy,
@@ -476,7 +476,7 @@ func TestAccMysql_deployTriggerCredential(t *testing.T) {
 	name := acctest.RandomName("mysqldt")
 	const poisonImage = "mysql:acc-test-poison-tag-does-not-exist"
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMysqlDestroy,
@@ -541,7 +541,7 @@ resource "dokploy_mysql" "test" {
 // resource.go).
 func TestAccMysql_emptyRootPasswordRejectedAtCreate(t *testing.T) {
 	name := acctest.RandomName("my")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkMysqlDestroy,

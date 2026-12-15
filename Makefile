@@ -22,8 +22,14 @@ build: hooks
 test:
 	go test ./... -count=1 $(COVERFLAGS)
 
+# ACC_PKGS selects the packages: CI splits the suite in two shards on two
+# runners. ACC_PARALLEL is the number of tests that run at the same time in
+# one package; only the tests that call resource.ParallelTest share it.
+ACC_PKGS ?= ./internal/...
+ACC_PARALLEL ?= 4
+
 testacc:
-	TF_ACC=1 go test ./internal/... -run 'TestAcc' -v -timeout 60m $(COVERFLAGS)
+	TF_ACC=1 go test $(ACC_PKGS) -run 'TestAcc' -v -parallel $(ACC_PARALLEL) -timeout 60m $(COVERFLAGS)
 
 lint:
 	golangci-lint run

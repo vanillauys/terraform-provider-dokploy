@@ -32,7 +32,7 @@ func TestAccAI_verifyConnection(t *testing.T) {
 	name := acctest.RandomName("ai-v")
 	verify := "  verify_connection = true"
 	failure := regexp.MustCompile("Verifying AI connection")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkAIDestroy,

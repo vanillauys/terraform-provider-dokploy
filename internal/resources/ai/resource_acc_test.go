@@ -72,7 +72,7 @@ resource "dokploy_ai" "test" {
 func TestAccAI_lifecycle(t *testing.T) {
 	name := acctest.RandomName("ai")
 	plain := "  api_key = \"sk-acceptance-only\"" // gitleaks:allow (acceptance-only value)
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkAIDestroy,
@@ -128,7 +128,7 @@ func TestAccAI_writeOnlyAPIKey(t *testing.T) {
 		PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_ai.test", plancheck.ResourceActionUpdate)},
 		PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),

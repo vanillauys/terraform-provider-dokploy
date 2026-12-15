@@ -92,7 +92,7 @@ func TestAccSecurity_writeOnlyPassword(t *testing.T) {
 	wo := func(password string, version int) string {
 		return fmt.Sprintf("  password_wo         = %q\n  password_wo_version = %d", password, version)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
@@ -145,7 +145,7 @@ func TestAccSecurity_upgradeFromV0_11(t *testing.T) {
 	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("sec-up")
 	plain := "  password = \"acc-pass-12345\""
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks: acctest.WriteOnlyVersionChecks(),
 		PreCheck:               func() { acctest.PreCheck(t) },
 		CheckDestroy:           checkSecurityDestroy,
@@ -210,7 +210,7 @@ resource "dokploy_port" "test" {
 `, published)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy: checkChildDestroy("dokploy_port", func(c *client.Client, id string) error {
@@ -262,7 +262,7 @@ resource "dokploy_redirect" "test" {
 `, replacement)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy: checkChildDestroy("dokploy_redirect", func(c *client.Client, id string) error {
@@ -319,7 +319,7 @@ resource "dokploy_redirect" "b" {
 }
 `
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy: checkChildDestroy("dokploy_redirect", func(c *client.Client, id string) error {
@@ -353,7 +353,7 @@ resource "dokploy_security" "test" {
 `, username)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy: checkChildDestroy("dokploy_security", func(c *client.Client, id string) error {

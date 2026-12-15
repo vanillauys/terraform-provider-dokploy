@@ -326,7 +326,7 @@ func TestAccNotification_channels(t *testing.T) {
 		t.Run(tc.kind, func(t *testing.T) {
 			addr := "dokploy_" + tc.kind + "_notification.test"
 			name := acctest.RandomName("notif-" + tc.kind)
-			resource.Test(t, resource.TestCase{
+			resource.ParallelTest(t, resource.TestCase{
 				PreCheck:                 func() { acctest.PreCheck(t) },
 				ProtoV6ProviderFactories: acctest.ProviderFactories(),
 				CheckDestroy:             checkDestroy,
@@ -403,7 +403,7 @@ func TestAccNotification_writeOnlyToken(t *testing.T) {
 		PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate)},
 		PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),

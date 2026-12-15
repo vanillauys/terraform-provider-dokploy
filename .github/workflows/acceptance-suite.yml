@@ -2,9 +2,20 @@ name: acceptance-suite
 # The shared acceptance job, called by acceptance.yml (pull requests and
 # pushes to master) and nightly.yml (cron + manual). It exists so a fix to
 # the suite cannot land in one caller and silently miss the other — which
-# has happened before. The job uploads the coverage data of the suite as the
-# `acceptance-coverage` artifact; the sonar job in acceptance.yml merges it
-# with the unit coverage for SonarQube Cloud.
+# has happened before.
+#
+# The suite runs in two shards on two runners, and each runner installs its
+# own Dokploy. The `services` shard runs the packages that deploy the most
+# containers: the database resources and data sources, libsql, and
+# application. The `others` shard runs the rest. In most packages the tests
+# call resource.ParallelTest, so they also run at the same time on one
+# server (make testacc, ACC_PARALLEL). GOFLAGS=-p=8 runs 8 packages at a
+# time instead of one for each CPU, because the tests mostly wait for the
+# server. Each shard uploads
+# its coverage data as `acceptance-coverage-<tool>-<version>-<shard>`; the
+# sonar job in acceptance.yml merges the shards with the unit coverage for
+# SonarQube Cloud. The `acceptance` job waits for both shards, so the
+# required check `acceptance / acceptance` keeps its name.
 on:
   workflow_call:
     inputs:
@@ -18,16 +29,22 @@ on:
         type: string
         default: "1.17.0"
     outputs:
+      # The name prefix of the coverage artifacts of the shards.
       coverage-artifact:
         value: ${{ jobs.acceptance.outputs.coverage-artifact }}
 permissions:
   contents: read
 jobs:
-  acceptance:
+  shard:
+    name: shard (${{ matrix.shard }})
+    strategy:
+      # A failed shard does not cancel the other, so one run shows every
+      # failure.
+      fail-fast: false
+      matrix:
+        shard: [services, others]
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    outputs:
-      coverage-artifact: ${{ steps.artifact.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -104,6 +121,8 @@ jobs:
       - name: Run acceptance tests
         env:
           TOOL: ${{ inputs.tool }}
+          SHARD: ${{ matrix.shard }}
+          GOFLAGS: -p=8
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/coverage"
@@ -113,7 +132,13 @@ jobs:
           else
             cli="$(command -v terraform)"
           fi
-          COVERDIR="$GITHUB_WORKSPACE/coverage" TF_ACC_TERRAFORM_PATH="$cli" make testacc
+          services='/internal/((resources|datasources)/database|resources/libsql|resources/application)$'
+          if [[ "$SHARD" == services ]]; then
+            pkgs="$(go list ./internal/... | grep -E "$services" | tr '\n' ' ')"
+          else
+            pkgs="$(go list ./internal/... | grep -vE "$services" | tr '\n' ' ')"
+          fi
+          COVERDIR="$GITHUB_WORKSPACE/coverage" TF_ACC_TERRAFORM_PATH="$cli" ACC_PKGS="$pkgs" make testacc
       # A failed run prints the state of the Dokploy server, so a crash of the
       # server (for example an OOM kill) shows its cause in the log.
       - name: Dump Dokploy diagnostics
@@ -125,12 +150,28 @@ jobs:
           docker service ls || true
           docker service ps --no-trunc dokploy || true
           docker service logs --timestamps --tail 300 dokploy || true
-      - id: artifact
-        env:
-          TOOL: ${{ inputs.tool }}
-          VERSION: ${{ inputs.version }}
-        run: echo "name=acceptance-coverage-${TOOL}-${VERSION}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.artifact.outputs.name }}
+          name: acceptance-coverage-${{ inputs.tool }}-${{ inputs.version }}-${{ matrix.shard }}
           path: coverage
+  # The required check. It fails when a shard did not succeed.
+  acceptance:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      coverage-artifact: ${{ steps.artifact.outputs.name }}
+    steps:
+      - id: artifact
+        env:
+          RESULT: ${{ needs.shard.result }}
+          TOOL: ${{ inputs.tool }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$RESULT" != success ]]; then
+            echo "::error::an acceptance shard did not succeed: $RESULT"
+            exit 1
+          fi
+          echo "name=acceptance-coverage-${TOOL}-${VERSION}" >> "$GITHUB_OUTPUT"

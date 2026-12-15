@@ -104,7 +104,7 @@ resource "dokploy_postgres" "test" {
 }`, name+"-proj", name, description)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkPostgresDestroy,
@@ -338,7 +338,7 @@ resource "dokploy_postgres" "test" {
 }`, name+"-proj", name, serverID)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkPostgresDestroy,
@@ -413,7 +413,7 @@ resource "dokploy_postgres" "test" {
 %s
 }`, name+"-proj", svcName, body)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkPostgresDestroy,

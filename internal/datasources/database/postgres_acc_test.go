@@ -26,7 +26,7 @@ import (
 
 func TestAccPostgresDataSource(t *testing.T) {
 	name := acctest.RandomName("dspg")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -109,7 +109,7 @@ data "dokploy_postgres" "ambiguous" {
   depends_on     = [dokploy_postgres.a, dokploy_postgres.b]
 }`, projectName)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{

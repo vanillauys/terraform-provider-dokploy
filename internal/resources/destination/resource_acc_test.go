@@ -91,7 +91,7 @@ func TestAccDestination_writeOnlyKeys(t *testing.T) {
 	both := func(key, secret string, version int) string {
 		return fmt.Sprintf("  access_key_wo                = %q\n  access_key_wo_version        = %d\n  secret_access_key_wo         = %q\n  secret_access_key_wo_version = %d", key, version, secret, version)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
@@ -147,7 +147,7 @@ func TestAccDestination_upgradeFromV0_11(t *testing.T) {
 	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("dest-up")
 	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\""
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks: acctest.WriteOnlyVersionChecks(),
 		PreCheck:               func() { acctest.PreCheck(t) },
 		CheckDestroy:           checkDestinationDestroy,
@@ -189,7 +189,7 @@ func TestAccDestination_upgradeFromV1_12(t *testing.T) {
 	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("dest-up")
 	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\""
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkDestinationDestroy,
 		Steps: []resource.TestStep{
@@ -237,7 +237,7 @@ func TestAccDestination_encryption(t *testing.T) {
 	name := acctest.RandomName("dest-enc")
 	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\"\n"
 	emptyAfter := []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkDestinationDestroy,
@@ -290,7 +290,7 @@ func TestAccDestination_encryptionKeyWo(t *testing.T) {
 				"  encryption_enabled        = true\n  encryption_key_wo         = %q\n  encryption_key_wo_version = %d", key, version))
 	}
 	emptyAfter := []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
@@ -337,7 +337,7 @@ resource "dokploy_destination" "test" {
 `, name, bucket, flags)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkDestinationDestroy,

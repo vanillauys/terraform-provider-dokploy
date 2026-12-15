@@ -90,7 +90,7 @@ resource "dokploy_application" "test" {
   description = "managed by the acceptance suite"
   env         = "WHOAMI_NAME=acceptance"
 `
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -200,7 +200,7 @@ data "dokploy_application" "test" {
 		}
 		return a.AssignedTo, nil
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -262,7 +262,7 @@ resource "dokploy_application" "test" {
   deployment_timeout = "10m"
 }`, name+"-proj", name, image, deploy)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -286,7 +286,7 @@ resource "dokploy_application" "test" {
 // fast and independent of build tooling inside the rig).
 func TestAccApplication_gitSource(t *testing.T) {
 	name := acctest.RandomName("app-git")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -330,7 +330,7 @@ func TestAccApplication_githubSource(t *testing.T) {
 		t.Skip("DOKPLOY_ACC_GITHUB_ID not set; skipping github-source test (requires a GitHub App in the instance)")
 	}
 	name := acctest.RandomName("app-gh")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -452,7 +452,7 @@ resource "dokploy_application" "test" {
   deploy_on_change = false
 }`, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -570,7 +570,7 @@ resource "dokploy_application" "test" {
   deploy_on_change = false
 }`, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -691,7 +691,7 @@ resource "dokploy_application" "test" {
   deploy_on_change = false
 }`, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -784,7 +784,7 @@ resource "dokploy_application" "test" {
 }
 `, name, source)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -892,7 +892,7 @@ resource "dokploy_application" "test" {
 }
 `, name+"-proj", name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkApplicationDestroy,
 		Steps: []resource.TestStep{
@@ -937,7 +937,7 @@ resource "dokploy_application" "test" {
 }
 `, name+"-proj", name, acctest.SwarmChanged)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkApplicationDestroy,
 		Steps: []resource.TestStep{
@@ -982,7 +982,7 @@ resource "dokploy_application" "test" {
 %s
 }`, name+"-proj", svcName, body)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkApplicationDestroy,
@@ -1034,7 +1034,7 @@ resource "dokploy_application" "test" {
 // A change of environment_id moves the application in place (v1.9.0).
 func TestAccApplication_move(t *testing.T) {
 	name := acctest.RandomName("move-app")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: acctest.MoveSteps(name, "dokploy_application.test", func(environmentID string) string {

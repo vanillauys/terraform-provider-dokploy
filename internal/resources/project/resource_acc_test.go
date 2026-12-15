@@ -95,7 +95,7 @@ resource "dokploy_project" "test" {
 %s
 }`, name, description)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkProjectDestroy,
@@ -201,7 +201,7 @@ data "dokploy_environment" "production" {
 		}
 		return p.AssignedTo, nil
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkProjectDestroy,
@@ -263,7 +263,7 @@ resource "dokploy_project" "test" {
 }
 `, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkProjectDestroy,
 		Steps: []resource.TestStep{
@@ -336,7 +336,7 @@ resource "dokploy_libsql" "test" {
 	}
 	checks = append(checks, resource.TestCheckResourceAttrSet("dokploy_project.test", "assigned_to"))
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkProjectDestroy,
 		Steps: []resource.TestStep{
@@ -415,7 +415,7 @@ resource "dokploy_project" "test" {
 %[2]s
 }`, name, tagIDs)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkProjectDestroy,
@@ -488,7 +488,7 @@ resource "dokploy_project" "test" {
   name    = %[1]q
   tag_ids = [dokploy_tag.a.id]
 }`, name)
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkProjectDestroy,

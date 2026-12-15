@@ -122,7 +122,7 @@ func TestAccLibsql_writeOnlyPassword(t *testing.T) {
 	update := resource.ConfigPlanChecks{
 		PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_libsql.test", plancheck.ResourceActionUpdate)},
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
@@ -188,7 +188,7 @@ data "dokploy_libsql" "test" {
 		}
 		return l.AssignedTo, nil
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -222,7 +222,7 @@ func TestAccLibsql_upgradeFromV0_11(t *testing.T) {
 	// v0.11.0 sends the key only when docker_image is set.
 	image := "\n  docker_image = \"" + client.LibsqlDefaultDockerImage + "\""
 	plain := "  database_password = \"acc-password-1\"" + image
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		TerraformVersionChecks: acctest.WriteOnlyVersionChecks(),
 		PreCheck:               func() { acctest.PreCheck(t) },
 		CheckDestroy:           checkLibsqlDestroy,
@@ -258,7 +258,7 @@ func TestAccLibsql_upgradeFromV0_11(t *testing.T) {
 }
 
 func TestAccLibsqlReplicaRequiresPrimaryURL(t *testing.T) {
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{{
@@ -276,7 +276,7 @@ resource "dokploy_libsql" "r" {
 }
 
 func TestAccLibsqlReplicaRejectsExternalPorts(t *testing.T) {
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{{
@@ -309,7 +309,7 @@ resource "dokploy_libsql" "r" {
 //     null sqld_node the same as an explicit "primary", not skip it.
 //  2. sqld_node set to the literal string "primary".
 func TestAccLibsql_primaryRejectsPrimaryURL(t *testing.T) {
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
@@ -377,7 +377,7 @@ resource "dokploy_libsql" "test" {
 }`, name+"-proj", name, libsqlImage, optionals)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -544,7 +544,7 @@ resource "dokploy_libsql" "test" {
 }`, name+"-proj", name, libsqlImage, optionals)
 	}
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -692,7 +692,7 @@ resource "dokploy_libsql" "test" {
 func TestAccLibsql_replicaTransitionClearsPorts(t *testing.T) {
 	name := acctest.RandomName("libsqlrepl")
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -870,7 +870,7 @@ func TestAccLibsql_optionalAttributesRevert(t *testing.T) {
 	const customImage = "ghcr.io/tursodatabase/libsql-server:v0.24.32-acc-probe"
 	var appName string
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -1054,7 +1054,7 @@ resource "dokploy_libsql" "b" {
   deploy_on_change  = false
 }`, projectName, nameA, nameB)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -1165,7 +1165,7 @@ resource "dokploy_libsql" "test" {
   deploy_on_change = false
 }`, name)
 
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -1247,7 +1247,7 @@ resource "dokploy_libsql" "test" {
 %s
 }`, name+"-proj", svcName, body)
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
@@ -1299,7 +1299,7 @@ resource "dokploy_libsql" "test" {
 // A change of environment_id moves the libsql service in place (v1.9.0).
 func TestAccLibsql_move(t *testing.T) {
 	name := acctest.RandomName("move-libsql")
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: acctest.MoveSteps(name, "dokploy_libsql.test", func(environmentID string) string {
@@ -1340,7 +1340,7 @@ resource "dokploy_libsql" "test" {
 	version := func(s *terraform.State) (string, error) {
 		return acctest.ServiceVersion(s.RootModule().Resources["dokploy_libsql.test"].Primary.Attributes["app_name"])
 	}
-	resource.Test(t, resource.TestCase{
+	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		CheckDestroy:             checkLibsqlDestroy,
