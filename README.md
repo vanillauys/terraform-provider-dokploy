@@ -9,6 +9,11 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/vanillauys/terraform-provider-dokploy/badge)](https://scorecard.dev/viewer/?uri=github.com/vanillauys/terraform-provider-dokploy)
 [![License: MIT](https://img.shields.io/github/license/vanillauys/terraform-provider-dokploy)](LICENSE)
 
+> [!NOTE]
+> This is an unofficial provider. I will maintain it until the
+> [official provider](https://github.com/Dokploy/terraform-provider-dokploy)
+> exceeds its capabilities.
+
 Manage a self-hosted [Dokploy](https://dokploy.com) server as code, with
 Terraform or OpenTofu. Declare your projects, applications, compose stacks,
 databases, domains, backups, and integrations. `terraform apply` creates
