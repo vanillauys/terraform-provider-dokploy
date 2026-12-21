@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -206,6 +207,45 @@ func TestAccDestination_upgradeFromV1_12(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 				Check: resource.TestCheckResourceAttr("dokploy_destination.test", "encryption_enabled", "false"),
+			},
+		},
+	})
+}
+
+// TestAccDestination_keyless covers the v0.31.13 destination without keys:
+// removing both keys clears them on the server, adding them back stores
+// them, and one key without the other fails at validation.
+func TestAccDestination_keyless(t *testing.T) {
+	name := acctest.RandomName("dest-iam")
+	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\""
+	emptyPlan := resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkDestinationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config:      destinationWriteOnlyConfig(name, `  access_key = "AKIAACCEPTANCEONLY"`),
+				ExpectError: regexp.MustCompile(`Incomplete S3 credentials`),
+			},
+			{
+				Config:           destinationWriteOnlyConfig(name, ""),
+				ConfigPlanChecks: emptyPlan,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr("dokploy_destination.test", "access_key"),
+					resource.TestCheckNoResourceAttr("dokploy_destination.test", "secret_access_key"),
+					checkDestinationKeys("", ""),
+				),
+			},
+			{
+				Config:           destinationWriteOnlyConfig(name, plain),
+				ConfigPlanChecks: emptyPlan,
+				Check:            checkDestinationKeys("AKIAACCEPTANCEONLY", "acceptance-only-not-a-real-secret"),
+			},
+			{
+				Config:           destinationWriteOnlyConfig(name, ""),
+				ConfigPlanChecks: emptyPlan,
+				Check:            checkDestinationKeys("", ""),
 			},
 		},
 	})

@@ -54,6 +54,7 @@ func (r *applicationResource) ConfigValidators(_ context.Context) []resource.Con
 			path.MatchRoot("gitlab"),
 			path.MatchRoot("bitbucket"),
 			path.MatchRoot("gitea"),
+			path.MatchRoot("azure_devops"),
 			path.MatchRoot("git"),
 			path.MatchRoot("docker"),
 		),
@@ -88,7 +89,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"github": schema.SingleNestedAttribute{
 			Optional:    true,
-			Description: "GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block.",
+			Description: "GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block.",
 			Attributes: map[string]schema.Attribute{
 				"owner":      schema.StringAttribute{Required: true, Description: "Repository owner: a user or an organization."},
 				"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
@@ -105,7 +106,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"git": schema.SingleNestedAttribute{
 			Optional:    true,
-			Description: "Plain git source: any repository that the server can reach over HTTPS or SSH. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `docker`.",
+			Description: "Plain git source: any repository that the server can reach over HTTPS or SSH. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`.",
 			Attributes: map[string]schema.Attribute{
 				"url":        schema.StringAttribute{Required: true, Description: "Clone URL."},
 				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
@@ -126,7 +127,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"gitlab": schema.SingleNestedAttribute{
 			Optional: true,
 			Description: "GitLab source, through a `dokploy_gitlab_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, " +
-				"`gitea`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
+				"`gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
 			Attributes: map[string]schema.Attribute{
 				"gitlab_id":  schema.StringAttribute{Required: true, Description: "Id of the GitLab provider in Dokploy: `dokploy_gitlab_provider.id` or the data source's `id`."},
 				"owner":      schema.StringAttribute{Required: true, Description: "Owner of the project: a user or a group."},
@@ -143,7 +144,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"bitbucket": schema.SingleNestedAttribute{
 			Optional: true,
 			Description: "Bitbucket source, through a `dokploy_bitbucket_provider`. Set exactly one of `github`, `gitlab`, " +
-				"`bitbucket`, `gitea`, `git`, or `docker`.",
+				"`bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`.",
 			Attributes: map[string]schema.Attribute{
 				"bitbucket_id":    schema.StringAttribute{Required: true, Description: "Id of the Bitbucket provider in Dokploy: `dokploy_bitbucket_provider.id` or the data source's `id`."},
 				"owner":           schema.StringAttribute{Required: true, Description: "Workspace or user that owns the repository."},
@@ -156,13 +157,26 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"gitea": schema.SingleNestedAttribute{
 			Optional: true,
 			Description: "Gitea source, through a `dokploy_gitea_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, " +
-				"`gitea`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
+				"`gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
 			Attributes: map[string]schema.Attribute{
 				"gitea_id":   schema.StringAttribute{Required: true, Description: "Id of the Gitea provider in Dokploy: `dokploy_gitea_provider.id` or the data source's `id`."},
 				"owner":      schema.StringAttribute{Required: true, Description: "Owner of the repository: a user or an organization."},
 				"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
 				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
 				"build_path": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
+			},
+		},
+		"azure_devops": schema.SingleNestedAttribute{
+			Optional: true,
+			Description: "Azure DevOps source, through a `dokploy_azure_devops_provider`. Set exactly one of `github`, `gitlab`, " +
+				"`bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Dokploy does not apply `watch_paths` to this source. " +
+				"Dokploy v0.31.13 added this block.",
+			Attributes: map[string]schema.Attribute{
+				"azure_devops_id": schema.StringAttribute{Required: true, Description: "Id of the Azure DevOps provider in Dokploy: `dokploy_azure_devops_provider.id` or the data source's `id`."},
+				"project":         schema.StringAttribute{Required: true, Description: "Azure DevOps project that holds the repository."},
+				"repository":      schema.StringAttribute{Required: true, Description: "Repository name."},
+				"branch":          schema.StringAttribute{Required: true, Description: "Branch to deploy."},
+				"build_path":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
 			},
 		},
 		"build": schema.SingleNestedAttribute{
@@ -590,6 +604,12 @@ func (r *applicationResource) saveSource(ctx context.Context, id string, m resou
 			return "reading the gitea block", diagsError(d)
 		}
 		return "saving the gitea source", r.client.SaveGiteaProvider(ctx, req)
+	case !m.AzureDevops.IsNull():
+		req, d := azureDevopsRequest(ctx, id, m)
+		if d.HasError() {
+			return "reading the azure_devops block", diagsError(d)
+		}
+		return "saving the azure_devops source", r.client.SaveAzureDevopsProvider(ctx, req)
 	}
 	return "", nil
 }
@@ -836,6 +856,7 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 		!plan.Gitlab.Equal(state.Gitlab) ||
 		!plan.Bitbucket.Equal(state.Bitbucket) ||
 		!plan.Gitea.Equal(state.Gitea) ||
+		!plan.AzureDevops.Equal(state.AzureDevops) ||
 		!plan.WatchPaths.Equal(state.WatchPaths) ||
 		!plan.EnableSubmodules.Equal(state.EnableSubmodules)
 	if sourceChanged {

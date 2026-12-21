@@ -773,6 +773,12 @@ resource "dokploy_gitea_provider" "gt" {
   client_id     = "cid"
   client_secret = "s"
 }
+
+resource "dokploy_azure_devops_provider" "az" {
+  name                  = %[1]q
+  organization_url      = "https://dev.azure.com/example"
+  personal_access_token = "pat"
+}
 `, name)
 	app := func(source string) string {
 		return base + fmt.Sprintf(`
@@ -849,6 +855,49 @@ resource "dokploy_application" "test" {
 				Check: checkApplicationServer("dokploy_application.test", func(a *client.Application) error {
 					if a.SourceType != "gitea" || a.GiteaOwner == nil || *a.GiteaOwner != "org" || a.GiteaBuildPath == nil || *a.GiteaBuildPath != "/" {
 						return fmt.Errorf("server gitea source = type %q, owner %v", a.SourceType, a.GiteaOwner)
+					}
+					return nil
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				Config: app(`
+  azure_devops = {
+    azure_devops_id = dokploy_azure_devops_provider.az.id
+    project         = "proj"
+    repository      = "app"
+    branch          = "main"
+    build_path      = "/svc"
+  }`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr("dokploy_application.test", "gitea.owner"),
+					checkApplicationServer("dokploy_application.test", func(a *client.Application) error {
+						if a.SourceType != "azure-devops" || a.AzureDevopsProject == nil || *a.AzureDevopsProject != "proj" ||
+							a.AzureDevopsRepository == nil || *a.AzureDevopsRepository != "app" ||
+							a.AzureDevopsBuildPath == nil || *a.AzureDevopsBuildPath != "/svc" {
+							return fmt.Errorf("server azure-devops source = type %q, project %v, path %v", a.SourceType, a.AzureDevopsProject, a.AzureDevopsBuildPath)
+						}
+						return nil
+					}),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// build_path dropped: it returns to "/".
+				Config: app(`
+  azure_devops = {
+    azure_devops_id = dokploy_azure_devops_provider.az.id
+    project         = "proj"
+    repository      = "app"
+    branch          = "main"
+  }`),
+				Check: checkApplicationServer("dokploy_application.test", func(a *client.Application) error {
+					if a.AzureDevopsBuildPath == nil || *a.AzureDevopsBuildPath != "/" {
+						return fmt.Errorf("server azure-devops build path = %v, want /", a.AzureDevopsBuildPath)
 					}
 					return nil
 				}),

@@ -2,10 +2,30 @@
 page_title: "Upgrade guide"
 subcategory: ""
 description: |-
-  What each release since v0.11.0 needs from your configuration: nothing for v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
+  What each release since v0.11.0 needs from your configuration: nothing for v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
 ---
 
 # Upgrade guide
+
+## Upgrade to v1.15
+
+v1.15.0 has nothing breaking for the configuration. A v1.14 state loads with
+an empty plan: the first refresh reads `s3_env_auth` as `false`. v1.15.0
+targets Dokploy v0.31.13. It adds the `dokploy_azure_devops_provider`
+resource and data source, the `azure_devops` source block on
+`dokploy_application` and `dokploy_compose`, destinations without keys, and
+`s3_env_auth` on `dokploy_web_server_settings`. An older server rejects each
+of them.
+
+1. Update the version constraint to `~> 1.15`.
+2. Run `terraform init -upgrade`.
+3. Run `terraform plan`. The plan must be empty.
+
+`dokploy_destination` now accepts a configuration without `access_key` and
+`secret_access_key`. If you remove both from an existing destination, the
+next apply clears the keys on the server, and the backups use the IAM role
+or the environment credentials. Before v1.15.0, the provider required the
+keys.
 
 ## Upgrade to v1.14
 

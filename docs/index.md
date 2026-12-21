@@ -9,7 +9,7 @@ description: |-
 Manage [Dokploy](https://dokploy.com) resources with Terraform:
 
 - **Projects and environments**, with shared environment variables and tags
-- **Applications** from a GitHub App, a GitLab project, a Bitbucket repository, a Gitea repository, a plain git repository, or a Docker image, with preview deployment, rollback, build server settings, and Docker Swarm settings (replicas, rolling updates, health checks, placement)
+- **Applications** from a GitHub App, a GitLab project, a Bitbucket repository, a Gitea repository, an Azure DevOps repository, a plain git repository, or a Docker image, with preview deployment, rollback, build server settings, and Docker Swarm settings (replicas, rolling updates, health checks, placement)
 - **Compose services**: `docker-compose` projects and Docker Swarm stacks, from the same sources or an inline compose file
 - **Patches**: file changes that Dokploy applies to the repository of an application or a compose service before each build
 - **Databases**: PostgreSQL, MySQL, MariaDB, MongoDB, Redis, and LibSQL, with the same Swarm settings
@@ -20,7 +20,7 @@ Manage [Dokploy](https://dokploy.com) resources with Terraform:
 - **Networks**: Docker bridge and overlay networks, attached to any service
 - **Servers**: remote worker and build servers, the SSH keys that reach them, and the settings of the Dokploy host (dashboard domain, server IP, cleanup, build concurrency, telemetry providers)
 - **Telemetry**: Loki, Datadog, Better Stack, Elasticsearch, Splunk HEC, AWS CloudWatch, Prometheus remote write, New Relic, and InfluxDB destinations for the container logs and host metrics that a Vector agent on the Dokploy host ships
-- **Git providers**: GitLab, Bitbucket, and Gitea connections, and lookups of GitHub Apps
+- **Git providers**: GitLab, Bitbucket, Gitea, and Azure DevOps connections, and lookups of GitHub Apps
 - **Registries**: container registry logins for private images and built images
 - **Notifications**: Slack, Discord, Telegram, email, Resend, Gotify, ntfy, Mattermost, Lark, Microsoft Teams, Pushover, and custom webhooks
 - **Vault providers**: HashiCorp Vault or OpenBao, Infisical, AWS Secrets Manager, Doppler, Azure Key Vault, Scaleway, Phase.dev, and AWS Systems Manager Parameter Store connections for runtime secrets
@@ -36,7 +36,7 @@ once.
 The provider works with Terraform 1.5 or later and with OpenTofu. The
 write-only companions of the secret attributes (`<name>_wo`) need Terraform
 1.11 or later; a configuration without them works on 1.5. The provider targets
-**Dokploy v0.31.12**. The acceptance suite tests the pinned Dokploy release on
+**Dokploy v0.31.13**. The acceptance suite tests the pinned Dokploy release on
 every pull request and every night. The suite does not test older releases. A
 server older than the pinned version can reject a field that a newer Dokploy
 introduced. If your server is older, upgrade it to the pinned version or later

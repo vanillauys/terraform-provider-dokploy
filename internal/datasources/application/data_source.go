@@ -88,7 +88,7 @@ func (d *applicationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Computed:    true,
 				Description: "Id of the environment to search. Required with `name`.",
 			},
-			"source_type": schema.StringAttribute{Computed: true, Description: "Configured source type: `github`, `git`, or `docker`."},
+			"source_type": schema.StringAttribute{Computed: true, Description: "Configured source type: `github`, `gitlab`, `bitbucket`, `gitea`, `azure-devops`, `git`, `docker`, or `drop`."},
 			"status":      schema.StringAttribute{Computed: true, Description: "Application status."},
 			"created_at":  schema.StringAttribute{Computed: true, Description: "Creation timestamp."},
 			"assigned_to": schema.StringAttribute{Computed: true, Description: tfutil.AssignedToDescription},

@@ -24,6 +24,22 @@ type WebServerSettings struct {
 	// TelemetryProviderIDs (v0.31.0) is the provider selection of the Vector
 	// agent on the Dokploy host. A fresh install reads [].
 	TelemetryProviderIDs []string `json:"telemetryProviderIds"`
+	// S3EnvAuthOrganizationID (v0.31.13) names the one organization whose
+	// keyless destinations can use the IAM role or the environment
+	// credentials of the Dokploy host. null means no organization can.
+	S3EnvAuthOrganizationID *string `json:"s3EnvAuthOrganizationId"`
+}
+
+// UpdateS3EnvAuthRequest is the body of settings.updateS3EnvAuth (v0.31.13).
+// Only the instance owner can call it. true grants the host credentials to
+// the active organization of the API key, which the caller must own; false
+// takes them away from every organization.
+type UpdateS3EnvAuthRequest struct {
+	Enabled bool `json:"enabled"`
+}
+
+func (c *Client) UpdateS3EnvAuth(ctx context.Context, req UpdateS3EnvAuthRequest) error {
+	return c.Post(ctx, "/settings.updateS3EnvAuth", req, nil)
 }
 
 // AssignWebServerDomainRequest is the body of settings.assignDomainServer,

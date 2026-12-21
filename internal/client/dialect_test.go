@@ -74,6 +74,8 @@ var mustAlwaysSend = []struct {
 	{UpdateGitlabRequest{}, []string{"name", "gitlabUrl", "applicationId", "secret", "groupName", "redirectUri", "gitlabInternalUrl"}},
 	{UpdateBitbucketRequest{}, []string{"name", "bitbucketUsername", "appPassword", "apiToken", "bitbucketWorkspaceName"}},
 	{UpdateGiteaRequest{}, []string{"name", "giteaUrl", "clientId", "clientSecret", "redirectUri", "scopes", "giteaInternalUrl"}},
+	// "" keeps the stored token; the struct always sends the key.
+	{UpdateAzureDevopsRequest{}, []string{"name", "organizationUrl", "personalAccessToken"}},
 	// The notification updates keep an absent key and reject a null string,
 	// so the resource sends the full body; "" clears an optional string.
 	{UpdateSlackNotificationRequest{}, []string{"name", "appDeploy", "serverThreshold", "webhookUrl", "channel"}},
@@ -94,6 +96,7 @@ var mustAlwaysSend = []struct {
 	{SaveGitlabProviderRequest{}, []string{"watchPaths", "enableSubmodules"}},
 	{SaveBitbucketProviderRequest{}, []string{"watchPaths", "enableSubmodules"}},
 	{SaveGiteaProviderRequest{}, []string{"watchPaths", "enableSubmodules"}},
+	{SaveAzureDevopsProviderRequest{}, []string{"azureDevopsBuildPath", "enableSubmodules"}},
 	{SaveGitProviderRequest{}, []string{"customGitSSHKeyId", "watchPaths", "enableSubmodules"}},
 	{SaveDockerProviderRequest{}, []string{"username", "password", "registryUrl"}},
 	{SaveBuildTypeRequest{}, []string{
@@ -121,6 +124,8 @@ var mustAlwaysSend = []struct {
 	{UpdateLogCleanupRequest{}, []string{"cronExpression"}},
 	{UpdateWebServerDockerCleanupRequest{}, []string{"enableDockerCleanup"}},
 	{UpdateWebServerBuildsConcurrencyRequest{}, []string{"buildsConcurrency"}},
+	// An absent enabled is a 400; false is the value that revokes.
+	{UpdateS3EnvAuthRequest{}, []string{"enabled"}},
 	// An absent sharedWithOrganization stores false.
 	{ToggleGitProviderShareRequest{}, []string{"sharedWithOrganization"}},
 	// patch.update is dialect B; content clears with "".

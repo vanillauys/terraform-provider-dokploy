@@ -100,6 +100,14 @@ func (r *webServerSettingsResource) Schema(_ context.Context, _ resource.SchemaR
 					"pulls the image. An empty set stops the agent. Defaults to an empty set. Each provider must have " +
 					"`enabled = true`. Dokploy v0.31.0 added this attribute.",
 			},
+			"s3_env_auth": schema.BoolAttribute{
+				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+				Description: "Let the backups on the Dokploy host use its IAM role or environment credentials for a " +
+					"`dokploy_destination` without keys. Only the instance owner can change it, and `true` grants it to " +
+					"the organization of the API key, which the owner must own. One organization at a time holds it: " +
+					"`true` moves it from any other organization, and `false` takes it away from every organization. " +
+					"Defaults to `false`. Dokploy v0.31.13 added this attribute.",
+			},
 		},
 	}
 }
@@ -160,6 +168,12 @@ func (r *webServerSettingsResource) apply(ctx context.Context, plan *resourceMod
 			err = r.client.DeployLocalVectorAgent(ctx, ids)
 		}
 		if err != nil {
+			return err
+		}
+	}
+
+	if !plan.S3EnvAuth.Equal(have.S3EnvAuth) {
+		if err := r.client.UpdateS3EnvAuth(ctx, client.UpdateS3EnvAuthRequest{Enabled: plan.S3EnvAuth.ValueBool()}); err != nil {
 			return err
 		}
 	}

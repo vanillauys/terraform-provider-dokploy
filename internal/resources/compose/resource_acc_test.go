@@ -697,6 +697,12 @@ resource "dokploy_gitea_provider" "gt" {
   client_id     = "cid"
   client_secret = "s"
 }
+
+resource "dokploy_azure_devops_provider" "az" {
+  name                  = %[1]q
+  organization_url      = "https://dev.azure.com/example"
+  personal_access_token = "pat"
+}
 `, name)
 	compose := func(source string) string {
 		return base + fmt.Sprintf(`
@@ -780,6 +786,31 @@ resource "dokploy_compose" "test" {
 					}
 					if c.SourceType != "gitea" || c.GiteaOwner == nil || *c.GiteaOwner != "org" {
 						return fmt.Errorf("server gitea source = type %q, owner %v", c.SourceType, c.GiteaOwner)
+					}
+					return nil
+				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				Config: compose(`
+  azure_devops = {
+    azure_devops_id = dokploy_azure_devops_provider.az.id
+    project         = "proj"
+    repository      = "stack"
+    branch          = "main"
+  }`),
+				Check: func(s *terraform.State) error {
+					c, err := getCompose(s, "dokploy_compose.test")
+					if err != nil {
+						return err
+					}
+					if c.SourceType != "azure-devops" || c.AzureDevopsProject == nil || *c.AzureDevopsProject != "proj" {
+						return fmt.Errorf("server azure-devops source = type %q, project %v", c.SourceType, c.AzureDevopsProject)
+					}
+					if c.GiteaID != nil {
+						return fmt.Errorf("giteaId = %q, want cleared after the switch to azure_devops", *c.GiteaID)
 					}
 					return nil
 				},

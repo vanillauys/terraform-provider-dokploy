@@ -26,6 +26,8 @@ var (
 	_ resource.Resource                = (*destinationResource)(nil)
 	_ resource.ResourceWithConfigure   = (*destinationResource)(nil)
 	_ resource.ResourceWithImportState = (*destinationResource)(nil)
+
+	_ resource.ResourceWithValidateConfig = (*destinationResource)(nil)
 )
 
 type destinationResource struct{ client *client.Client }
@@ -78,14 +80,21 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"endpoint": schema.StringAttribute{Required: true, Description: "S3 endpoint URL."},
 		"bucket":   schema.StringAttribute{Required: true, Description: "Bucket name."},
 		"region":   schema.StringAttribute{Required: true, Description: "Bucket region."},
-		// Both credentials are Optional, not Required, only because their
-		// write-only companions can replace them; the ExactlyOneOf
-		// validator on each companion still demands one of the two.
+		// Both credentials are Optional: v0.31.13 accepts a destination
+		// without keys, and ValidateConfig demands both or neither. The
+		// server stores "" for a missing key, which Read maps to null, so ""
+		// is not a valid value.
 		"access_key": schema.StringAttribute{
-			Optional: true, Sensitive: true, Description: "S3 access key id. Set this attribute or `access_key_wo`.",
+			Optional: true, Sensitive: true,
+			Description: "S3 access key id. Set this attribute or `access_key_wo`, together with a secret access key. " +
+				"Leave all four credential attributes unset to use the IAM role or the environment credentials " +
+				"(see the note above).",
+			Validators: []validator.String{stringvalidator.LengthAtLeast(1)},
 		},
 		"secret_access_key": schema.StringAttribute{
-			Optional: true, Sensitive: true, Description: "S3 secret access key. Set this attribute or `secret_access_key_wo`.",
+			Optional: true, Sensitive: true,
+			Description: "S3 secret access key. Set this attribute or `secret_access_key_wo`, together with an access key id.",
+			Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 		},
 		// Optional+Computed WITH a Default. Without the Default, removing
 		// the attribute from config carries the prior value forward
@@ -109,7 +118,7 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 	}
 	for _, name := range secretNames {
-		for k, v := range tfutil.WriteOnlyCompanions(name, tfutil.WriteOnlyOptions{ExactlyOne: true}) {
+		for k, v := range tfutil.WriteOnlyCompanions(name, tfutil.WriteOnlyOptions{}) {
 			attrs[k] = v
 		}
 	}
@@ -121,7 +130,11 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"~> Dokploy stores and returns `access_key` and `secret_access_key` in cleartext. Both attributes are " +
 			"sensitive, so Terraform does not print them, but anyone with API access to the server can read them. " +
 			"The `access_key_wo` and `secret_access_key_wo` companions keep them out of the Terraform state. " +
-			"Dokploy also returns `encryption_key` in cleartext unless it encrypts the key at rest; `encryption_key_wo` keeps the key out of the state.",
+			"Dokploy also returns `encryption_key` in cleartext unless it encrypts the key at rest; `encryption_key_wo` keeps the key out of the state.\n\n" +
+			"~> **A destination without keys** (Dokploy v0.31.13) uses the IAM role or the environment credentials of the " +
+			"machine that runs the backup. Only an organization owner can create one, and Dokploy Cloud refuses it. A backup " +
+			"on the Dokploy host works only after the instance owner sets `s3_env_auth = true` on `dokploy_web_server_settings`. " +
+			"A backup on a remote server uses the credentials of that server.",
 		Attributes: attrs,
 	}
 }
@@ -158,6 +171,22 @@ func encryptionAttributes() map[string]schema.Attribute {
 
 // secretNames lists the attributes with write-only companions.
 var secretNames = []string{"access_key", "secret_access_key"}
+
+// ValidateConfig demands both credentials or neither, the rule that
+// destination.create enforces since v0.31.13.
+func (r *destinationResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var cfg resourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	hasKey := !cfg.AccessKey.IsNull() || !cfg.AccessKeyWo.IsNull()
+	hasSecret := !cfg.SecretAccessKey.IsNull() || !cfg.SecretAccessKeyWo.IsNull()
+	if hasKey != hasSecret {
+		resp.Diagnostics.AddAttributeError(path.Root("access_key"), "Incomplete S3 credentials",
+			"Set an access key id and a secret access key together, or leave both unset to use the IAM role or the environment credentials.")
+	}
+}
 
 // hideWriteOnly nulls each secret whose companion is in use (inUse is keyed
 // by secretNames), after flatten put the server's cleartext value in.
@@ -207,8 +236,8 @@ func flatten(ctx context.Context, d *client.Destination, m *resourceModel, diags
 	m.Endpoint = types.StringValue(d.Endpoint)
 	m.Bucket = types.StringValue(d.Bucket)
 	m.Region = types.StringValue(d.Region)
-	m.AccessKey = types.StringValue(d.AccessKey)
-	m.SecretAccessKey = types.StringValue(d.SecretAccessKey)
+	m.AccessKey = tfutil.StringOrNull(&d.AccessKey)
+	m.SecretAccessKey = tfutil.StringOrNull(&d.SecretAccessKey)
 	m.AdditionalFlags = flagsValue(ctx, d.AdditionalFlags, diags)
 	m.EncryptionEnabled = types.BoolValue(d.EncryptionEnabled)
 	m.CreatedAt = types.StringValue(d.CreatedAt)
@@ -286,7 +315,11 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	accessKey, sendKey := tfutil.SecretToUpdate(plan.AccessKey, cfg.AccessKeyWo, state.AccessKey, plan.AccessKeyWoVersion, state.AccessKeyWoVersion)
 	secret, sendSecret := tfutil.SecretToUpdate(plan.SecretAccessKey, cfg.SecretAccessKeyWo, state.SecretAccessKey, plan.SecretAccessKeyWoVersion, state.SecretAccessKeyWoVersion)
-	if !sendKey || !sendSecret {
+	// A credential with neither form in the config sends "", which clears it
+	// (v0.31.13 keyless destinations).
+	keepKey := !sendKey && inUse["access_key"]
+	keepSecret := !sendSecret && inUse["secret_access_key"]
+	if keepKey || keepSecret {
 		// destination.update carries the full field set (client/
 		// destination.go), so a write-only credential with nothing new to
 		// send resends the stored one, which the API returns in cleartext.
@@ -295,10 +328,10 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 			resp.Diagnostics.AddError("Reading destination before update", err.Error())
 			return
 		}
-		if !sendKey {
+		if keepKey {
 			accessKey = current.AccessKey
 		}
-		if !sendSecret {
+		if keepSecret {
 			secret = current.SecretAccessKey
 		}
 	}

@@ -58,6 +58,7 @@ func (r *composeResource) ConfigValidators(_ context.Context) []resource.ConfigV
 			path.MatchRoot("gitlab"),
 			path.MatchRoot("bitbucket"),
 			path.MatchRoot("gitea"),
+			path.MatchRoot("azure_devops"),
 			path.MatchRoot("git"),
 			path.MatchRoot("raw"),
 		),
@@ -175,6 +176,17 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				"owner":      schema.StringAttribute{Required: true, Description: "Owner of the repository: a user or an organization."},
 				"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
 				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
+			},
+		},
+		"azure_devops": schema.SingleNestedAttribute{
+			Optional: true,
+			Description: "Source the compose file from an Azure DevOps repository, through a `dokploy_azure_devops_provider`. " +
+				"Dokploy v0.31.13 added this block.",
+			Attributes: map[string]schema.Attribute{
+				"azure_devops_id": schema.StringAttribute{Required: true, Description: "Id of the Azure DevOps provider in Dokploy: `dokploy_azure_devops_provider.id` or the data source's `id`."},
+				"project":         schema.StringAttribute{Required: true, Description: "Azure DevOps project that holds the repository."},
+				"repository":      schema.StringAttribute{Required: true, Description: "Repository name."},
+				"branch":          schema.StringAttribute{Required: true, Description: "Branch to deploy."},
 			},
 		},
 
@@ -342,10 +354,7 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		// isolated_deployments_volume; see UpgradeState.
 		Version: 1,
 		Description: "A Dokploy compose service: a `docker-compose` project or a Docker Swarm `stack`.\n\n" +
-			"Set exactly one of the `github`, `git`, or `raw` source blocks.\n\n" +
-			"~> Dokploy also supports GitLab, Bitbucket, and Gitea sources. The provider does not model them, for the same " +
-			"reason that the `dokploy_github_provider` data source covers only GitHub: no test server was available " +
-			"to observe their shapes. The provider does not infer request shapes.\n\n" +
+			"Set exactly one of the `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `raw` source blocks.\n\n" +
 			"~> `dokploy_compose` owns the whole service. An apply of this resource rewrites the source and the operational " +
 			"configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.",
 		Attributes: attrs,

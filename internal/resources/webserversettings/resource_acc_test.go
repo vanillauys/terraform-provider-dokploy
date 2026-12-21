@@ -200,10 +200,41 @@ resource "dokploy_web_server_settings" "test" {
 	})
 }
 
+// TestAccWebServerSettings_s3EnvAuth grants the host credentials to the
+// organization of the API key, then drops the attribute: the grant must
+// revert to the false default on the server.
+func TestAccWebServerSettings_s3EnvAuth(t *testing.T) {
+	checkGrant := func(want bool) resource.TestCheckFunc {
+		return checkServer(func(s *client.WebServerSettings) error {
+			if (s.S3EnvAuthOrganizationID != nil) != want {
+				return fmt.Errorf("server s3EnvAuthOrganizationId = %q, want set = %t", str(s.S3EnvAuthOrganizationID), want)
+			}
+			return nil
+		})
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config:           `resource "dokploy_web_server_settings" "test" { s3_env_auth = true }`,
+				ConfigPlanChecks: emptyPlan(),
+				Check:            resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(res, "s3_env_auth", "true"), checkGrant(true)),
+			},
+			{
+				Config:           `resource "dokploy_web_server_settings" "test" {}`,
+				ConfigPlanChecks: emptyPlan(),
+				Check:            resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(res, "s3_env_auth", "false"), checkGrant(false)),
+			},
+		},
+	})
+}
+
 // TestAccWebServerSettings_upgradeFromV1_10 applies the settings with
 // v1.10.1, the last release without telemetry_provider_ids, then runs the
 // local build against that state. The plan must be empty: the server reads
-// [], which is also the default.
+// [], which is also the default. The state also lacks s3_env_auth (v1.15.0),
+// which the server reads as false, also its default.
 func TestAccWebServerSettings_upgradeFromV1_10(t *testing.T) {
 	acctest.SkipWithoutTerraformRegistry(t)
 	config := `resource "dokploy_web_server_settings" "test" {}`

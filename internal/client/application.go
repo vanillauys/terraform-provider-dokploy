@@ -56,6 +56,12 @@ type Application struct {
 	GiteaRepository         *string `json:"giteaRepository"`
 	GiteaBranch             *string `json:"giteaBranch"`
 	GiteaBuildPath          *string `json:"giteaBuildPath"`
+	// azure-devops source (v0.31.13).
+	AzureDevopsID         *string `json:"azureDevopsId"`
+	AzureDevopsProject    *string `json:"azureDevopsProject"`
+	AzureDevopsRepository *string `json:"azureDevopsRepository"`
+	AzureDevopsBranch     *string `json:"azureDevopsBranch"`
+	AzureDevopsBuildPath  *string `json:"azureDevopsBuildPath"`
 	// build settings
 	BuildType         string  `json:"buildType"` // nixpacks | dockerfile | heroku_buildpacks | paketo_buildpacks | static | railpack
 	Dockerfile        *string `json:"dockerfile"`
@@ -364,6 +370,22 @@ func (c *Client) SaveBitbucketProvider(ctx context.Context, req SaveBitbucketPro
 
 func (c *Client) SaveGiteaProvider(ctx context.Context, req SaveGiteaProviderRequest) error {
 	return c.Post(ctx, "/application.saveGiteaProvider", req, nil)
+}
+
+// SaveAzureDevopsProviderRequest (v0.31.13) is dialect A like the other
+// saves. Unlike them it takes no watchPaths.
+type SaveAzureDevopsProviderRequest struct {
+	ApplicationID         string `json:"applicationId"`
+	AzureDevopsID         string `json:"azureDevopsId"`
+	AzureDevopsProject    string `json:"azureDevopsProject"`
+	AzureDevopsRepository string `json:"azureDevopsRepository"`
+	AzureDevopsBranch     string `json:"azureDevopsBranch"`
+	AzureDevopsBuildPath  string `json:"azureDevopsBuildPath"`
+	EnableSubmodules      *bool  `json:"enableSubmodules"`
+}
+
+func (c *Client) SaveAzureDevopsProvider(ctx context.Context, req SaveAzureDevopsProviderRequest) error {
+	return c.Post(ctx, "/application.saveAzureDevopsProvider", req, nil)
 }
 
 func (c *Client) SaveBuildType(ctx context.Context, req SaveBuildTypeRequest) error {

@@ -182,6 +182,41 @@
             "computed": true
           },
           {
+            "name": "azure_devops",
+            "nested": {
+              "nesting": "SINGLE",
+              "attributes": [
+                {
+                  "name": "azure_devops_id",
+                  "type": "tftypes.String",
+                  "required": true
+                },
+                {
+                  "name": "branch",
+                  "type": "tftypes.String",
+                  "required": true
+                },
+                {
+                  "name": "build_path",
+                  "type": "tftypes.String",
+                  "optional": true,
+                  "computed": true
+                },
+                {
+                  "name": "project",
+                  "type": "tftypes.String",
+                  "required": true
+                },
+                {
+                  "name": "repository",
+                  "type": "tftypes.String",
+                  "required": true
+                }
+              ]
+            },
+            "optional": true
+          },
+          {
             "name": "bitbucket",
             "nested": {
               "nesting": "SINGLE",
@@ -1128,6 +1163,67 @@
         ]
       }
     },
+    "dokploy_azure_devops_provider": {
+      "version": 0,
+      "block": {
+        "attributes": [
+          {
+            "name": "created_at",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "git_provider_id",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "id",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "name",
+            "type": "tftypes.String",
+            "required": true
+          },
+          {
+            "name": "organization_url",
+            "type": "tftypes.String",
+            "required": true
+          },
+          {
+            "name": "personal_access_token",
+            "type": "tftypes.String",
+            "optional": true,
+            "sensitive": true
+          },
+          {
+            "name": "personal_access_token_wo",
+            "type": "tftypes.String",
+            "optional": true,
+            "sensitive": true,
+            "write_only": true
+          },
+          {
+            "name": "personal_access_token_wo_version",
+            "type": "tftypes.Number",
+            "optional": true
+          },
+          {
+            "name": "shared_with_organization",
+            "type": "tftypes.Bool",
+            "optional": true,
+            "computed": true
+          },
+          {
+            "name": "verify_connection",
+            "type": "tftypes.Bool",
+            "optional": true
+          }
+        ]
+      }
+    },
     "dokploy_backup": {
       "version": 2,
       "block": {
@@ -1423,6 +1519,35 @@
           {
             "name": "auto_deploy",
             "type": "tftypes.Bool",
+            "optional": true
+          },
+          {
+            "name": "azure_devops",
+            "nested": {
+              "nesting": "SINGLE",
+              "attributes": [
+                {
+                  "name": "azure_devops_id",
+                  "type": "tftypes.String",
+                  "required": true
+                },
+                {
+                  "name": "branch",
+                  "type": "tftypes.String",
+                  "required": true
+                },
+                {
+                  "name": "project",
+                  "type": "tftypes.String",
+                  "required": true
+                },
+                {
+                  "name": "repository",
+                  "type": "tftypes.String",
+                  "required": true
+                }
+              ]
+            },
             "optional": true
           },
           {
@@ -8440,6 +8565,12 @@
             "computed": true
           },
           {
+            "name": "s3_env_auth",
+            "type": "tftypes.Bool",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "server_ip",
             "type": "tftypes.String",
             "optional": true,
@@ -8685,6 +8816,45 @@
           {
             "name": "title",
             "type": "tftypes.String",
+            "computed": true
+          }
+        ]
+      }
+    },
+    "dokploy_azure_devops_provider": {
+      "version": 0,
+      "block": {
+        "attributes": [
+          {
+            "name": "created_at",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "git_provider_id",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "id",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
+            "name": "name",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
+            "name": "organization_url",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "shared_with_organization",
+            "type": "tftypes.Bool",
             "computed": true
           }
         ]
