@@ -11,8 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -49,18 +47,8 @@ func (r *azureDevopsResource) Metadata(_ context.Context, req resource.MetadataR
 }
 
 func (r *azureDevopsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	attrs := map[string]schema.Attribute{
-		"shared_with_organization": tfutil.SharedWithOrganizationAttribute(),
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "The `azureDevopsId`. The `azure_devops.azure_devops_id` of an application or a compose references it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"git_provider_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the generic git-provider record that owns this Azure DevOps record.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+	attrs := tfutil.GitProviderAttributes("azureDevopsId", "azure_devops", "Azure DevOps")
+	for name, attr := range map[string]schema.Attribute{
 		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"organization_url": schema.StringAttribute{
 			Required: true,
@@ -76,11 +64,8 @@ func (r *azureDevopsResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"verify_connection": tfutil.VerifyConnectionAttribute("azureDevops.testConnection", true,
 			"The test lists the repositories of the organization, so the Dokploy server must reach `organization_url`."),
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+	} {
+		attrs[name] = attr
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("personal_access_token", tfutil.WriteOnlyOptions{ExactlyOne: true}) {
 		attrs[name] = attr

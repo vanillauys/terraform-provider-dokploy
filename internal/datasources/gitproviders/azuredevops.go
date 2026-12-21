@@ -44,20 +44,9 @@ func (d *azureDevopsDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			"the `azure_devops` source of an application or a compose does not hold a hardcoded id. " +
 			"Dokploy v0.31.13 added this data source.\n\n" +
 			"~> **`id` is the `azureDevopsId`, not the `gitProviderId`.** An application references the Azure DevOps record.",
-		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Optional: true, Computed: true,
-				Description: "The `azureDevopsId`. Set it for a lookup by id, or leave it unset and set `name`.",
-			},
-			"name": schema.StringAttribute{
-				Optional: true, Computed: true,
-				Description: "Provider name as shown in Dokploy. Set exactly one of `id` or `name`.",
-			},
-			"git_provider_id":          schema.StringAttribute{Computed: true, Description: "Id of the generic git-provider record."},
-			"organization_url":         schema.StringAttribute{Computed: true, Description: "URL of the Azure DevOps organization."},
-			"shared_with_organization": schema.BoolAttribute{Computed: true, Description: "Whether the provider is shared with the whole organization."},
-			"created_at":               schema.StringAttribute{Computed: true, Description: "Creation timestamp from the server."},
-		},
+		Attributes: lookupAttributes("azureDevopsId", map[string]schema.Attribute{
+			"organization_url": schema.StringAttribute{Computed: true, Description: "URL of the Azure DevOps organization."},
+		}),
 	}
 }
 

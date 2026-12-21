@@ -66,6 +66,9 @@ func (r *applicationResource) Metadata(_ context.Context, req resource.MetadataR
 	resp.TypeName = req.ProviderTypeName + "_application"
 }
 
+// sourceChoice ends the description of each source block.
+const sourceChoice = "Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`."
+
 func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
 		"id": schema.StringAttribute{
@@ -89,7 +92,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"github": schema.SingleNestedAttribute{
 			Optional:    true,
-			Description: "GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block.",
+			Description: "GitHub App source. " + sourceChoice + " Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block.",
 			Attributes: map[string]schema.Attribute{
 				"owner":      schema.StringAttribute{Required: true, Description: "Repository owner: a user or an organization."},
 				"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
@@ -106,7 +109,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"git": schema.SingleNestedAttribute{
 			Optional:    true,
-			Description: "Plain git source: any repository that the server can reach over HTTPS or SSH. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`.",
+			Description: "Plain git source: any repository that the server can reach over HTTPS or SSH. " + sourceChoice,
 			Attributes: map[string]schema.Attribute{
 				"url":        schema.StringAttribute{Required: true, Description: "Clone URL."},
 				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
@@ -124,61 +127,38 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				"registry_url": schema.StringAttribute{Optional: true, Description: "Registry URL for private registries."},
 			},
 		},
-		"gitlab": schema.SingleNestedAttribute{
-			Optional: true,
-			Description: "GitLab source, through a `dokploy_gitlab_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, " +
-				"`gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
-			Attributes: map[string]schema.Attribute{
-				"gitlab_id":  schema.StringAttribute{Required: true, Description: "Id of the GitLab provider in Dokploy: `dokploy_gitlab_provider.id` or the data source's `id`."},
+		"gitlab": tfutil.ForgeSourceBlock("gitlab", "GitLab",
+			"GitLab source, through a `dokploy_gitlab_provider`. "+sourceChoice+" The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
+			map[string]schema.Attribute{
 				"owner":      schema.StringAttribute{Required: true, Description: "Owner of the project: a user or a group."},
 				"repository": schema.StringAttribute{Required: true, Description: "Project name."},
-				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-				"build_path": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
+				"build_path": tfutil.BuildPathAttribute(),
 				"project_id": schema.Int64Attribute{Required: true, Description: "Numeric GitLab project id, shown on the project's settings page."},
 				"path_namespace": schema.StringAttribute{
 					Required:    true,
 					Description: "Full path of the project, for example `my-group/my-project`. GitLab addresses a project by it.",
 				},
-			},
-		},
-		"bitbucket": schema.SingleNestedAttribute{
-			Optional: true,
-			Description: "Bitbucket source, through a `dokploy_bitbucket_provider`. Set exactly one of `github`, `gitlab`, " +
-				"`bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`.",
-			Attributes: map[string]schema.Attribute{
-				"bitbucket_id":    schema.StringAttribute{Required: true, Description: "Id of the Bitbucket provider in Dokploy: `dokploy_bitbucket_provider.id` or the data source's `id`."},
+			}),
+		"bitbucket": tfutil.ForgeSourceBlock("bitbucket", "Bitbucket",
+			"Bitbucket source, through a `dokploy_bitbucket_provider`. "+sourceChoice,
+			map[string]schema.Attribute{
 				"owner":           schema.StringAttribute{Required: true, Description: "Workspace or user that owns the repository."},
-				"repository":      schema.StringAttribute{Required: true, Description: "Repository name."},
 				"repository_slug": schema.StringAttribute{Required: true, Description: "Repository slug, the last part of the repository URL. It usually equals the repository name in lowercase."},
-				"branch":          schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-				"build_path":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
-			},
-		},
-		"gitea": schema.SingleNestedAttribute{
-			Optional: true,
-			Description: "Gitea source, through a `dokploy_gitea_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, " +
-				"`gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
-			Attributes: map[string]schema.Attribute{
-				"gitea_id":   schema.StringAttribute{Required: true, Description: "Id of the Gitea provider in Dokploy: `dokploy_gitea_provider.id` or the data source's `id`."},
+				"build_path":      tfutil.BuildPathAttribute(),
+			}),
+		"gitea": tfutil.ForgeSourceBlock("gitea", "Gitea",
+			"Gitea source, through a `dokploy_gitea_provider`. "+sourceChoice+" The provider must be authorized in the Dokploy UI before a deploy can clone from it.",
+			map[string]schema.Attribute{
 				"owner":      schema.StringAttribute{Required: true, Description: "Owner of the repository: a user or an organization."},
-				"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
-				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-				"build_path": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
-			},
-		},
-		"azure_devops": schema.SingleNestedAttribute{
-			Optional: true,
-			Description: "Azure DevOps source, through a `dokploy_azure_devops_provider`. Set exactly one of `github`, `gitlab`, " +
-				"`bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Dokploy does not apply `watch_paths` to this source. " +
-				"Dokploy v0.31.13 added this block.",
-			Attributes: map[string]schema.Attribute{
-				"azure_devops_id": schema.StringAttribute{Required: true, Description: "Id of the Azure DevOps provider in Dokploy: `dokploy_azure_devops_provider.id` or the data source's `id`."},
-				"project":         schema.StringAttribute{Required: true, Description: "Azure DevOps project that holds the repository."},
-				"repository":      schema.StringAttribute{Required: true, Description: "Repository name."},
-				"branch":          schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-				"build_path":      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
-			},
-		},
+				"build_path": tfutil.BuildPathAttribute(),
+			}),
+		"azure_devops": tfutil.ForgeSourceBlock("azure_devops", "Azure DevOps",
+			"Azure DevOps source, through a `dokploy_azure_devops_provider`. "+sourceChoice+
+				" Dokploy does not apply `watch_paths` to this source. Dokploy v0.31.13 added this block.",
+			map[string]schema.Attribute{
+				"project":    schema.StringAttribute{Required: true, Description: "Azure DevOps project that holds the repository."},
+				"build_path": tfutil.BuildPathAttribute(),
+			}),
 		"build": schema.SingleNestedAttribute{
 			Optional: true,
 			Computed: true,
