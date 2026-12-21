@@ -4,8 +4,7 @@ page_title: "dokploy_compose Resource - dokploy"
 subcategory: "Applications and compose"
 description: |-
   A Dokploy compose service: a docker-compose project or a Docker Swarm stack.
-  Set exactly one of the github, git, or raw source blocks.
-  ~> Dokploy also supports GitLab, Bitbucket, and Gitea sources. The provider does not model them, for the same reason that the dokploy_github_provider data source covers only GitHub: no test server was available to observe their shapes. The provider does not infer request shapes.
+  Set exactly one of the github, gitlab, bitbucket, gitea, azure_devops, git, or raw source blocks.
   ~> dokploy_compose owns the whole service. An apply of this resource rewrites the source and the operational configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.
 ---
 
@@ -13,9 +12,7 @@ description: |-
 
 A Dokploy compose service: a `docker-compose` project or a Docker Swarm `stack`.
 
-Set exactly one of the `github`, `git`, or `raw` source blocks.
-
-~> Dokploy also supports GitLab, Bitbucket, and Gitea sources. The provider does not model them, for the same reason that the `dokploy_github_provider` data source covers only GitHub: no test server was available to observe their shapes. The provider does not infer request shapes.
+Set exactly one of the `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `raw` source blocks.
 
 ~> `dokploy_compose` owns the whole service. An apply of this resource rewrites the source and the operational configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.
 
@@ -151,6 +148,7 @@ output "compose_deploy_webhook" {
 - `app_name_prefix` (String) Prefix of the Dokploy app name. Dokploy appends `-<suffix>` (six random lowercase characters) at create and never changes the app name afterwards. Defaults to `name`. Use lowercase letters, digits, dots, underscores, and hyphens; 56 characters at most. A change replaces the resource. After an import the provider derives the value from `app_name`.
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
 - `auto_deploy` (Boolean) Redeploy automatically when the source repository changes. The server sets `true` on a new service. An explicit null is a valid stored state.
+- `azure_devops` (Attributes) Source the compose file from an Azure DevOps repository, through a `dokploy_azure_devops_provider`. Dokploy v0.31.13 added this block. (see [below for nested schema](#nestedatt--azure_devops))
 - `bitbucket` (Attributes) Source the compose file from a Bitbucket repository, through a `dokploy_bitbucket_provider`. (see [below for nested schema](#nestedatt--bitbucket))
 - `command` (String) Replaces the command that Dokploy runs to deploy this stack, normally `docker compose up`. It is a substitute, not an addition. If the command does not deploy the stack itself, each deploy fails. Leave it unset unless you must replace the deploy command.
 - `compose_path` (String) Path to the compose file inside the repository. Defaults to `./docker-compose.yml`. An empty string is not valid. The `raw` source ignores it.
@@ -183,6 +181,17 @@ output "compose_deploy_webhook" {
 - `id` (String) Compose service id.
 - `refresh_token` (String, Sensitive) Token of the deploy webhook. Dokploy generates it at create. The webhook URL is `<endpoint>/api/deploy/compose/<refresh_token>`. Dokploy accepts a call only when auto deploy is on. A rotation in the Dokploy UI shows on the next refresh.
 - `status` (String) Service status from Dokploy.
+
+<a id="nestedatt--azure_devops"></a>
+### Nested Schema for `azure_devops`
+
+Required:
+
+- `azure_devops_id` (String) Id of the Azure DevOps provider in Dokploy: `dokploy_azure_devops_provider.id` or the data source's `id`.
+- `branch` (String) Branch to deploy.
+- `project` (String) Azure DevOps project that holds the repository.
+- `repository` (String) Repository name.
+
 
 <a id="nestedatt--bitbucket"></a>
 ### Nested Schema for `bitbucket`

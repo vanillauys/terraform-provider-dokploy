@@ -74,7 +74,7 @@ func (d *composeDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 	attrs["description"] = dsutil.String("Free-form description, or null.")
 	attrs["server_id"] = dsutil.String("Id of the remote server that runs the service, or null for the Dokploy host.")
 	attrs["compose_type"] = dsutil.String("`docker-compose` or `stack`.")
-	attrs["source_type"] = dsutil.String("Configured source type: `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `raw`.")
+	attrs["source_type"] = dsutil.String("Configured source type: `github`, `gitlab`, `bitbucket`, `gitea`, `azure-devops`, `git`, or `raw`.")
 	attrs["compose_path"] = dsutil.String("Path to the compose file inside the repository.")
 	attrs["command"] = dsutil.String("Replacement deploy command, or null.")
 	attrs["suffix"] = dsutil.String("Suffix for the generated resource names, or null.")

@@ -21,6 +21,7 @@ type resourceModel struct {
 	LogCleanupCron      types.String `tfsdk:"log_cleanup_cron"`
 	BuildsConcurrency   types.Int64  `tfsdk:"builds_concurrency"`
 	TelemetryProviders  types.Set    `tfsdk:"telemetry_provider_ids"`
+	S3EnvAuth           types.Bool   `tfsdk:"s3_env_auth"`
 }
 
 // flatten maps the server row to the model. host and letsEncryptEmail read
@@ -45,6 +46,7 @@ func flatten(s *client.WebServerSettings, out *resourceModel) {
 		ids = append(ids, types.StringValue(id))
 	}
 	out.TelemetryProviders = types.SetValueMust(types.StringType, ids)
+	out.S3EnvAuth = types.BoolValue(s.S3EnvAuthOrganizationID != nil)
 }
 
 // telemetryProviderIDs returns the ids of a set in sorted order.

@@ -71,6 +71,14 @@ type giteaSource struct {
 	Branch     types.String `tfsdk:"branch"`
 }
 
+// azureDevopsSource is the v0.31.13 source.
+type azureDevopsSource struct {
+	AzureDevopsID types.String `tfsdk:"azure_devops_id"`
+	Project       types.String `tfsdk:"project"`
+	Repository    types.String `tfsdk:"repository"`
+	Branch        types.String `tfsdk:"branch"`
+}
+
 type resourceModel struct {
 	ID            types.String `tfsdk:"id"`
 	Name          types.String `tfsdk:"name"`
@@ -87,6 +95,8 @@ type resourceModel struct {
 	Gitlab    *gitlabSource    `tfsdk:"gitlab"`
 	Bitbucket *bitbucketSource `tfsdk:"bitbucket"`
 	Gitea     *giteaSource     `tfsdk:"gitea"`
+
+	AzureDevops *azureDevopsSource `tfsdk:"azure_devops"`
 
 	ComposePath types.String `tfsdk:"compose_path"`
 	Command     types.String `tfsdk:"command"`
@@ -176,8 +186,15 @@ func flatten(ctx context.Context, c *client.Compose, m *resourceModel) diag.Diag
 	// record retargeted from git to github keeps its stale customGitUrl,
 	// exactly as the mount, backup and schedule routers keep stale parent
 	// columns. The discriminator is the only trustworthy signal.
-	m.Github, m.Git, m.Raw, m.Gitlab, m.Bitbucket, m.Gitea = nil, nil, nil, nil, nil, nil
+	m.Github, m.Git, m.Raw, m.Gitlab, m.Bitbucket, m.Gitea, m.AzureDevops = nil, nil, nil, nil, nil, nil, nil
 	switch c.SourceType {
+	case "azure-devops":
+		m.AzureDevops = &azureDevopsSource{
+			AzureDevopsID: tfutil.StringOrNull(c.AzureDevopsID),
+			Project:       tfutil.StringOrNull(c.AzureDevopsProject),
+			Repository:    tfutil.StringOrNull(c.AzureDevopsRepository),
+			Branch:        tfutil.StringOrNull(c.AzureDevopsBranch),
+		}
 	case "gitlab":
 		m.Gitlab = &gitlabSource{
 			GitlabID:      tfutil.StringOrNull(c.GitlabID),
@@ -287,6 +304,8 @@ func sourceTypeFor(m *resourceModel) string {
 		return "bitbucket"
 	case m.Gitea != nil:
 		return "gitea"
+	case m.AzureDevops != nil:
+		return "azure-devops"
 	default:
 		return "github"
 	}
@@ -382,6 +401,12 @@ func expandUpdate(ctx context.Context, m *resourceModel) (client.UpdateComposeRe
 		req.GiteaOwner = m.Gitea.Owner.ValueStringPointer()
 		req.GiteaRepository = m.Gitea.Repository.ValueStringPointer()
 		req.GiteaBranch = m.Gitea.Branch.ValueStringPointer()
+	}
+	if m.AzureDevops != nil {
+		req.AzureDevopsID = m.AzureDevops.AzureDevopsID.ValueStringPointer()
+		req.AzureDevopsProject = m.AzureDevops.Project.ValueStringPointer()
+		req.AzureDevopsRepository = m.AzureDevops.Repository.ValueStringPointer()
+		req.AzureDevopsBranch = m.AzureDevops.Branch.ValueStringPointer()
 	}
 
 	if m.WatchPaths.IsNull() || m.WatchPaths.IsUnknown() {

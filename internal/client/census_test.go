@@ -42,8 +42,17 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.11 on 2026-12-11. A fresh v0.31.12
-// rig on 2026-12-15 gives the same bytes. See doc.go "# v0.31.12 census".
+// Snapshot taken against Dokploy v0.31.13 on 2026-12-21. Against the
+// v0.31.12 snapshot it adds the azureDevops endpoints,
+// application.saveAzureDevopsProvider, settings.updateS3EnvAuth and
+// gitProvider.updateRepositoryExclusions, and drops
+// notification.receiveNotification. application.update and compose.update
+// gain the azureDevops columns, destination.create, update and
+// testConnection no longer require the keys, and the two setupMonitoring
+// endpoints take agentConfig. See doc.go "# v0.31.13 census".
+//
+// The v0.31.11 snapshot of 2026-12-11; a fresh v0.31.12
+// rig on 2026-12-15 gave the same bytes. See doc.go "# v0.31.12 census".
 // Against the v0.31.9 snapshot it adds organization.updateSignInRequirement,
 // which UpdateSignInRequirementRequest models. See doc.go "# v0.31.11 census".
 //
@@ -159,6 +168,7 @@ var endpointStructs = map[string]any{
 	"settings.updateLogCleanup":         UpdateLogCleanupRequest{},
 	"settings.updateDockerCleanup":      UpdateWebServerDockerCleanupRequest{},
 	"settings.updateBuildsConcurrency":  UpdateWebServerBuildsConcurrencyRequest{},
+	"settings.updateS3EnvAuth":          UpdateS3EnvAuthRequest{},
 	"compose.deploy":                    DeployComposeRequest{},
 	"certificates.create":               CreateCertificateRequest{},
 	"certificates.update":               UpdateCertificateRequest{},
@@ -174,6 +184,8 @@ var endpointStructs = map[string]any{
 	"bitbucket.update":                  UpdateBitbucketRequest{},
 	"gitea.create":                      CreateGiteaRequest{},
 	"gitea.update":                      UpdateGiteaRequest{},
+	"azureDevops.create":                CreateAzureDevopsRequest{},
+	"azureDevops.update":                UpdateAzureDevopsRequest{},
 	"notification.createSlack":          CreateSlackNotificationRequest{},
 	"notification.updateSlack":          UpdateSlackNotificationRequest{},
 	"notification.createTelegram":       CreateTelegramNotificationRequest{},
@@ -230,6 +242,7 @@ var endpointStructs = map[string]any{
 	"redis.update":       UpdateRedisRequest{},
 
 	"organization.updateSignInRequirement": UpdateSignInRequirementRequest{},
+	"application.saveAzureDevopsProvider":  SaveAzureDevopsProviderRequest{},
 }
 
 // inEndpointStructs reports whether a request struct is registered above.
@@ -468,6 +481,7 @@ var censusExempt = map[string]map[string]string{
 			"gitlabId", "gitlabProjectId", "gitlabRepository", "gitlabOwner", "gitlabBranch", "gitlabBuildPath", "gitlabPathNamespace",
 			"bitbucketId", "bitbucketRepository", "bitbucketOwner", "bitbucketBranch", "bitbucketBuildPath", "bitbucketRepositorySlug",
 			"giteaId", "giteaRepository", "giteaOwner", "giteaBranch", "giteaBuildPath",
+			"azureDevopsId", "azureDevopsProject", "azureDevopsRepository", "azureDevopsBranch", "azureDevopsBuildPath",
 			"customGitUrl", "customGitBranch", "customGitBuildPath", "customGitSSHKeyId",
 			"dockerImage", "username", "password", "registryUrl",
 		),

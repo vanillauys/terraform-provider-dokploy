@@ -42,6 +42,7 @@ resource "dokploy_web_server_settings" "this" {
 - `https` (Boolean) Serve the dashboard domain over HTTPS. Defaults to `false`.
 - `lets_encrypt_email` (String) Email address for the Let's Encrypt account of the dashboard certificate.
 - `log_cleanup_cron` (String) Cron expression of the Traefik access-log cleanup, which keeps the last 1000 lines. Defaults to `0 0 * * *`. Set `""` to stop the cleanup. Dokploy does not validate the expression.
+- `s3_env_auth` (Boolean) Let the backups on the Dokploy host use its IAM role or environment credentials for a `dokploy_destination` without keys. Only the instance owner can change it, and `true` grants it to the organization of the API key, which the owner must own. One organization at a time holds it: `true` moves it from any other organization, and `false` takes it away from every organization. Defaults to `false`. Dokploy v0.31.13 added this attribute.
 - `server_ip` (String) Public IP of the Dokploy host. Dokploy uses it for the generated `traefik.me` domains. If you omit it, the server keeps the IP that the installer detected.
 - `telemetry_provider_ids` (Set of String) Ids of the `dokploy_telemetry_provider` records that the Vector agent on the Dokploy host sends data to. A change starts or updates the agent, which can take a minute while Docker pulls the image. An empty set stops the agent. Defaults to an empty set. Each provider must have `enabled = true`. Dokploy v0.31.0 added this attribute.
 

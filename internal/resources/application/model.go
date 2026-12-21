@@ -29,6 +29,7 @@ type resourceModel struct {
 	Gitlab            types.Object `tfsdk:"gitlab"`
 	Bitbucket         types.Object `tfsdk:"bitbucket"`
 	Gitea             types.Object `tfsdk:"gitea"`
+	AzureDevops       types.Object `tfsdk:"azure_devops"`
 	Build             types.Object `tfsdk:"build"`
 	Env               types.String `tfsdk:"env"`
 	BuildArgs         types.String `tfsdk:"build_args"`
@@ -168,6 +169,20 @@ var giteaAttrTypes = map[string]attr.Type{
 	"branch": types.StringType, "build_path": types.StringType,
 }
 
+// The azure-devops source (v0.31.13) addresses a repository by project.
+type azureDevopsModel struct {
+	AzureDevopsID types.String `tfsdk:"azure_devops_id"`
+	Project       types.String `tfsdk:"project"`
+	Repository    types.String `tfsdk:"repository"`
+	Branch        types.String `tfsdk:"branch"`
+	BuildPath     types.String `tfsdk:"build_path"`
+}
+
+var azureDevopsAttrTypes = map[string]attr.Type{
+	"azure_devops_id": types.StringType, "project": types.StringType, "repository": types.StringType,
+	"branch": types.StringType, "build_path": types.StringType,
+}
+
 var buildAttrTypes = map[string]attr.Type{
 	"type": types.StringType, "dockerfile": types.StringType, "context_path": types.StringType,
 	"build_stage": types.StringType, "publish_directory": types.StringType,
@@ -186,6 +201,7 @@ func deployNeeded(plan, state resourceModel) bool {
 		!plan.Gitlab.Equal(state.Gitlab) ||
 		!plan.Bitbucket.Equal(state.Bitbucket) ||
 		!plan.Gitea.Equal(state.Gitea) ||
+		!plan.AzureDevops.Equal(state.AzureDevops) ||
 		!plan.Build.Equal(state.Build) ||
 		!plan.Env.Equal(state.Env) ||
 		!plan.BuildArgs.Equal(state.BuildArgs) ||
@@ -220,6 +236,7 @@ func unchangedExceptStatus(plan, state resourceModel) bool {
 		plan.Gitlab.Equal(state.Gitlab) &&
 		plan.Bitbucket.Equal(state.Bitbucket) &&
 		plan.Gitea.Equal(state.Gitea) &&
+		plan.AzureDevops.Equal(state.AzureDevops) &&
 		plan.Build.Equal(state.Build) &&
 		plan.Env.Equal(state.Env) &&
 		plan.BuildArgs.Equal(state.BuildArgs) &&
@@ -389,6 +406,20 @@ func giteaRequest(ctx context.Context, id string, m resourceModel) (client.SaveG
 		GiteaBuildPath:   g.BuildPath.ValueString(),
 		WatchPaths:       watchPathsRequest(ctx, m.WatchPaths, &diags),
 		EnableSubmodules: m.EnableSubmodules.ValueBoolPointer(),
+	}, diags
+}
+
+func azureDevopsRequest(ctx context.Context, id string, m resourceModel) (client.SaveAzureDevopsProviderRequest, diag.Diagnostics) {
+	var a azureDevopsModel
+	diags := m.AzureDevops.As(ctx, &a, objectAsOptions)
+	return client.SaveAzureDevopsProviderRequest{
+		ApplicationID:         id,
+		AzureDevopsID:         a.AzureDevopsID.ValueString(),
+		AzureDevopsProject:    a.Project.ValueString(),
+		AzureDevopsRepository: a.Repository.ValueString(),
+		AzureDevopsBranch:     a.Branch.ValueString(),
+		AzureDevopsBuildPath:  a.BuildPath.ValueString(),
+		EnableSubmodules:      m.EnableSubmodules.ValueBoolPointer(),
 	}, diags
 }
 
@@ -591,7 +622,18 @@ func flatten(ctx context.Context, app *client.Application, m *resourceModel) dia
 	m.Gitlab = types.ObjectNull(gitlabAttrTypes)
 	m.Bitbucket = types.ObjectNull(bitbucketAttrTypes)
 	m.Gitea = types.ObjectNull(giteaAttrTypes)
+	m.AzureDevops = types.ObjectNull(azureDevopsAttrTypes)
 	switch app.SourceType {
+	case "azure-devops":
+		obj, d := types.ObjectValueFrom(ctx, azureDevopsAttrTypes, azureDevopsModel{
+			AzureDevopsID: strOrNull(app.AzureDevopsID),
+			Project:       strOrNull(app.AzureDevopsProject),
+			Repository:    strOrNull(app.AzureDevopsRepository),
+			Branch:        strOrNull(app.AzureDevopsBranch),
+			BuildPath:     strOrNull(app.AzureDevopsBuildPath),
+		})
+		diags.Append(d...)
+		m.AzureDevops = obj
 	case "gitlab":
 		obj, d := types.ObjectValueFrom(ctx, gitlabAttrTypes, gitlabModel{
 			GitlabID:      strOrNull(app.GitlabID),

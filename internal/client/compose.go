@@ -64,6 +64,11 @@ type Compose struct {
 	GiteaRepository         *string `json:"giteaRepository"`
 	GiteaOwner              *string `json:"giteaOwner"`
 	GiteaBranch             *string `json:"giteaBranch"`
+	// azure-devops source (v0.31.13).
+	AzureDevopsID         *string `json:"azureDevopsId"`
+	AzureDevopsProject    *string `json:"azureDevopsProject"`
+	AzureDevopsRepository *string `json:"azureDevopsRepository"`
+	AzureDevopsBranch     *string `json:"azureDevopsBranch"`
 
 	// Nullable operational columns. See the struct comment.
 	TriggerType               *string  `json:"triggerType"`
@@ -186,6 +191,10 @@ type UpdateComposeRequest struct {
 	GiteaRepository           *string   `json:"giteaRepository"`
 	GiteaOwner                *string   `json:"giteaOwner"`
 	GiteaBranch               *string   `json:"giteaBranch"`
+	AzureDevopsID             *string   `json:"azureDevopsId"`
+	AzureDevopsProject        *string   `json:"azureDevopsProject"`
+	AzureDevopsRepository     *string   `json:"azureDevopsRepository"`
+	AzureDevopsBranch         *string   `json:"azureDevopsBranch"`
 	TriggerType               *string   `json:"triggerType"`
 	AutoDeploy                *bool     `json:"autoDeploy"`
 	EnableSubmodules          *bool     `json:"enableSubmodules"`

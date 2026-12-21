@@ -1711,6 +1711,49 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.31.13 census (probed 2026-12-21)
+//
+// The pin moved from v0.31.12 to v0.31.13 against a fresh v0.31.13 rig. The
+// census agrees with the upstream v0.31.12...v0.31.13 compare of the db
+// schema and the routers.
+//
+// Changes, checked:
+//
+//   - The azureDevops router (Git > Azure DevOps) authenticates with a
+//     personal access token. azureDevops.create returns no body, so
+//     CreateAzureDevops finds the new id in azureDevops.azureDevopsProviders.
+//     azureDevops.one strips personalAccessToken. azureDevops.update keeps
+//     the stored token when personalAccessToken is "" or absent, and it
+//     ignores sharedWithOrganization (gitProvider.toggleShare sets it). The
+//     server removes a trailing slash from organizationUrl.
+//     gitProvider.getAll gains an azureDevops summary {azureDevopsId,
+//     organizationUrl}.
+//   - application.saveAzureDevopsProvider is dialect A like the other saves:
+//     every key except enableSubmodules is required. It takes no
+//     watchPaths. application.update and compose.update gain the
+//     azureDevops columns; compose.update is dialect B, so the compose
+//     request sends them as null to clear them. sourceType gains
+//     "azure-devops" on both.
+//   - destination.create, update, and testConnection no longer require
+//     accessKey and secretAccessKey. Both or neither must be set. A
+//     destination without keys stores "" for both and uses the IAM role or
+//     the environment credentials (rclone --s3-env-auth). Only an
+//     organization owner can create one, and only on a self-hosted server.
+//     destination.update with "" clears the stored keys.
+//   - settings.updateS3EnvAuth {enabled} (instance owner only) sets
+//     webServerSettings.s3EnvAuthOrganizationId to the active organization
+//     of the API key, or to null. A keyless destination backs up from the
+//     Dokploy host only for that organization.
+//
+// Not modeled:
+//
+//   - gitProvider.updateRepositoryExclusions and repositoryExclusions: they
+//     need an enterprise license.
+//   - admin.setupMonitoring and server.setupMonitoring now take agentConfig
+//     (the monitoring agent) instead of metricsConfig. The provider never
+//     modeled metricsConfig, and it does not model the agent either.
+//   - notification.receiveNotification is gone. The client never called it.
+//
 // # v0.31.12 census (probed 2026-12-15)
 //
 // The pin moved from v0.31.11 to v0.31.12 against a fresh v0.31.12 rig. The

@@ -6,6 +6,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `dokploy_azure_devops_provider` resource and data source: an Azure DevOps
+  connection (Git > Azure DevOps) that authenticates with a personal access
+  token, with a `personal_access_token_wo` companion. Dokploy never returns
+  the token, so the provider keeps it from the configuration. It needs
+  Dokploy v0.31.13 or later.
+- The `azure_devops` source block on `dokploy_application` and
+  `dokploy_compose`: deploy from a repository of an Azure DevOps project. It
+  needs Dokploy v0.31.13 or later.
+- `s3_env_auth` on `dokploy_web_server_settings`: let the backups on the
+  Dokploy host use its IAM role or environment credentials for a destination
+  without keys. Only the instance owner can change it. It needs Dokploy
+  v0.31.13 or later.
+
+### Changed
+
+- `dokploy_destination` accepts a configuration without `access_key` and
+  `secret_access_key` (and their write-only companions). Such a destination
+  uses the IAM role or the environment credentials of the machine that runs
+  the backup. Set both keys or neither. If you remove both keys from the
+  configuration, the provider clears them on the server. It needs Dokploy
+  v0.31.13 or later.
+- The stated compatibility pin moves from Dokploy v0.31.12 to v0.31.13. The
+  census of a fresh v0.31.13 rig is in `internal/client/doc.go`
+  "v0.31.13 census". The monitoring agent of v0.31.13 and the repository
+  exclusions (enterprise license) are not modeled.
+
 ## [1.14.0] - 2026-12-15
 
 ### Added

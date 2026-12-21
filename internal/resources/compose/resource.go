@@ -58,6 +58,7 @@ func (r *composeResource) ConfigValidators(_ context.Context) []resource.ConfigV
 			path.MatchRoot("gitlab"),
 			path.MatchRoot("bitbucket"),
 			path.MatchRoot("gitea"),
+			path.MatchRoot("azure_devops"),
 			path.MatchRoot("git"),
 			path.MatchRoot("raw"),
 		),
@@ -139,44 +140,36 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				},
 			},
 		},
-		"gitlab": schema.SingleNestedAttribute{
-			Optional: true,
-			Description: "Source the compose file from a GitLab project, through a `dokploy_gitlab_provider`. The provider " +
+		"gitlab": tfutil.ForgeSourceBlock("gitlab", "GitLab",
+			"Source the compose file from a GitLab project, through a `dokploy_gitlab_provider`. The provider "+
 				"must be authorized in the Dokploy UI before a deploy can clone from it.",
-			Attributes: map[string]schema.Attribute{
-				"gitlab_id":  schema.StringAttribute{Required: true, Description: "Id of the GitLab provider in Dokploy: `dokploy_gitlab_provider.id` or the data source's `id`."},
+			map[string]schema.Attribute{
 				"owner":      schema.StringAttribute{Required: true, Description: "Owner of the project: a user or a group."},
 				"repository": schema.StringAttribute{Required: true, Description: "Project name."},
-				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
 				"project_id": schema.Int64Attribute{Required: true, Description: "Numeric GitLab project id, shown on the project's settings page."},
 				"path_namespace": schema.StringAttribute{
 					Required:    true,
 					Description: "Full path of the project, for example `my-group/my-project`. GitLab addresses a project by it.",
 				},
-			},
-		},
-		"bitbucket": schema.SingleNestedAttribute{
-			Optional:    true,
-			Description: "Source the compose file from a Bitbucket repository, through a `dokploy_bitbucket_provider`.",
-			Attributes: map[string]schema.Attribute{
-				"bitbucket_id":    schema.StringAttribute{Required: true, Description: "Id of the Bitbucket provider in Dokploy: `dokploy_bitbucket_provider.id` or the data source's `id`."},
+			}),
+		"bitbucket": tfutil.ForgeSourceBlock("bitbucket", "Bitbucket",
+			"Source the compose file from a Bitbucket repository, through a `dokploy_bitbucket_provider`.",
+			map[string]schema.Attribute{
 				"owner":           schema.StringAttribute{Required: true, Description: "Workspace or user that owns the repository."},
-				"repository":      schema.StringAttribute{Required: true, Description: "Repository name."},
 				"repository_slug": schema.StringAttribute{Required: true, Description: "Repository slug, the last part of the repository URL. It usually equals the repository name in lowercase."},
-				"branch":          schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-			},
-		},
-		"gitea": schema.SingleNestedAttribute{
-			Optional: true,
-			Description: "Source the compose file from a Gitea repository, through a `dokploy_gitea_provider`. The provider " +
+			}),
+		"gitea": tfutil.ForgeSourceBlock("gitea", "Gitea",
+			"Source the compose file from a Gitea repository, through a `dokploy_gitea_provider`. The provider "+
 				"must be authorized in the Dokploy UI before a deploy can clone from it.",
-			Attributes: map[string]schema.Attribute{
-				"gitea_id":   schema.StringAttribute{Required: true, Description: "Id of the Gitea provider in Dokploy: `dokploy_gitea_provider.id` or the data source's `id`."},
-				"owner":      schema.StringAttribute{Required: true, Description: "Owner of the repository: a user or an organization."},
-				"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
-				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-			},
-		},
+			map[string]schema.Attribute{
+				"owner": schema.StringAttribute{Required: true, Description: "Owner of the repository: a user or an organization."},
+			}),
+		"azure_devops": tfutil.ForgeSourceBlock("azure_devops", "Azure DevOps",
+			"Source the compose file from an Azure DevOps repository, through a `dokploy_azure_devops_provider`. "+
+				"Dokploy v0.31.13 added this block.",
+			map[string]schema.Attribute{
+				"project": schema.StringAttribute{Required: true, Description: "Azure DevOps project that holds the repository."},
+			}),
 
 		// compose_path is Optional+Computed WITH a Default, not a plain
 		// Optional, because it is the one field in this resource that cannot
@@ -342,10 +335,7 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		// isolated_deployments_volume; see UpgradeState.
 		Version: 1,
 		Description: "A Dokploy compose service: a `docker-compose` project or a Docker Swarm `stack`.\n\n" +
-			"Set exactly one of the `github`, `git`, or `raw` source blocks.\n\n" +
-			"~> Dokploy also supports GitLab, Bitbucket, and Gitea sources. The provider does not model them, for the same " +
-			"reason that the `dokploy_github_provider` data source covers only GitHub: no test server was available " +
-			"to observe their shapes. The provider does not infer request shapes.\n\n" +
+			"Set exactly one of the `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `raw` source blocks.\n\n" +
 			"~> `dokploy_compose` owns the whole service. An apply of this resource rewrites the source and the operational " +
 			"configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.",
 		Attributes: attrs,

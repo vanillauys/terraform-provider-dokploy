@@ -29,7 +29,7 @@ type GithubProvider struct {
 type GitProvider struct {
 	GitProviderID          string `json:"gitProviderId"`
 	Name                   string `json:"name"`
-	ProviderType           string `json:"providerType"` // github | gitlab | bitbucket | gitea
+	ProviderType           string `json:"providerType"` // github | gitlab | bitbucket | gitea | azure-devops
 	CreatedAt              string `json:"createdAt"`
 	OrganizationID         string `json:"organizationId"`
 	SharedWithOrganization bool   `json:"sharedWithOrganization"`
@@ -60,6 +60,13 @@ type GitProviderSummary struct {
 	Gitlab    *GitlabSummary    `json:"gitlab"`
 	Bitbucket *BitbucketSummary `json:"bitbucket"`
 	Gitea     *GiteaSummary     `json:"gitea"`
+	// v0.31.13.
+	AzureDevops *AzureDevopsSummary `json:"azureDevops"`
+}
+
+type AzureDevopsSummary struct {
+	AzureDevopsID   string `json:"azureDevopsId"`
+	OrganizationURL string `json:"organizationUrl"`
 }
 
 type GitlabSummary struct {

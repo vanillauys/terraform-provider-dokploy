@@ -45,6 +45,7 @@ import (
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/apikey"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/appchild"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/application"
+	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/azuredevopsprovider"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/backup"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/bitbucketprovider"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/certificate"
@@ -230,6 +231,7 @@ func (p *DokployProvider) Resources(_ context.Context) []func() resource.Resourc
 		gitlabprovider.NewResource,
 		bitbucketprovider.NewResource,
 		giteaprovider.NewResource,
+		azuredevopsprovider.NewResource,
 		organization.NewResource,
 		signinrequirement.NewResource,
 		user.NewResource,
@@ -290,6 +292,7 @@ func (p *DokployProvider) DataSources(_ context.Context) []func() datasource.Dat
 		dsgitproviders.NewGitlabDataSource,
 		dsgitproviders.NewBitbucketDataSource,
 		dsgitproviders.NewGiteaDataSource,
+		dsgitproviders.NewAzureDevopsDataSource,
 		dsdestination.NewDataSource,
 		dssshkey.NewDataSource,
 		dsserver.NewDataSource,

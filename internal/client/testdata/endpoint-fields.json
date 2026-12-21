@@ -1,11 +1,9 @@
 {
  "admin.setupMonitoring": {
   "fields": [
-   "metricsConfig"
+   "agentConfig"
   ],
-  "required": [
-   "metricsConfig"
-  ]
+  "required": []
  },
  "ai.analyzeLogs": {
   "fields": [
@@ -245,6 +243,25 @@
    "applicationId"
   ]
  },
+ "application.saveAzureDevopsProvider": {
+  "fields": [
+   "applicationId",
+   "azureDevopsBranch",
+   "azureDevopsBuildPath",
+   "azureDevopsId",
+   "azureDevopsProject",
+   "azureDevopsRepository",
+   "enableSubmodules"
+  ],
+  "required": [
+   "applicationId",
+   "azureDevopsBranch",
+   "azureDevopsBuildPath",
+   "azureDevopsId",
+   "azureDevopsProject",
+   "azureDevopsRepository"
+  ]
+ },
  "application.saveBitbucketProvider": {
   "fields": [
    "applicationId",
@@ -439,6 +456,11 @@
    "applicationStatus",
    "args",
    "autoDeploy",
+   "azureDevopsBranch",
+   "azureDevopsBuildPath",
+   "azureDevopsId",
+   "azureDevopsProject",
+   "azureDevopsRepository",
    "bitbucketBranch",
    "bitbucketBuildPath",
    "bitbucketId",
@@ -548,6 +570,41 @@
   "required": [
    "applicationId",
    "traefikConfig"
+  ]
+ },
+ "azureDevops.create": {
+  "fields": [
+   "name",
+   "organizationUrl",
+   "personalAccessToken"
+  ],
+  "required": [
+   "name",
+   "organizationUrl",
+   "personalAccessToken"
+  ]
+ },
+ "azureDevops.testConnection": {
+  "fields": [
+   "azureDevopsId",
+   "organizationUrl",
+   "personalAccessToken"
+  ],
+  "required": [
+   "organizationUrl"
+  ]
+ },
+ "azureDevops.update": {
+  "fields": [
+   "azureDevopsId",
+   "name",
+   "organizationUrl",
+   "personalAccessToken"
+  ],
+  "required": [
+   "azureDevopsId",
+   "name",
+   "organizationUrl"
   ]
  },
  "backup.create": {
@@ -1047,6 +1104,10 @@
   "fields": [
    "appName",
    "autoDeploy",
+   "azureDevopsBranch",
+   "azureDevopsId",
+   "azureDevopsProject",
+   "azureDevopsRepository",
    "bitbucketBranch",
    "bitbucketId",
    "bitbucketOwner",
@@ -1161,14 +1222,12 @@
    "serverId"
   ],
   "required": [
-   "accessKey",
    "additionalFlags",
    "bucket",
    "endpoint",
    "name",
    "provider",
-   "region",
-   "secretAccessKey"
+   "region"
   ]
  },
  "destination.remove": {
@@ -1194,14 +1253,12 @@
    "serverId"
   ],
   "required": [
-   "accessKey",
    "additionalFlags",
    "bucket",
    "endpoint",
    "name",
    "provider",
-   "region",
-   "secretAccessKey"
+   "region"
   ]
  },
  "destination.update": {
@@ -1220,15 +1277,13 @@
    "serverId"
   ],
   "required": [
-   "accessKey",
    "additionalFlags",
    "bucket",
    "destinationId",
    "endpoint",
    "name",
    "provider",
-   "region",
-   "secretAccessKey"
+   "region"
   ]
  },
  "dnsProvider.create": {
@@ -1656,6 +1711,16 @@
   "required": [
    "gitProviderId",
    "sharedWithOrganization"
+  ]
+ },
+ "gitProvider.updateRepositoryExclusions": {
+  "fields": [
+   "excludedRepositories",
+   "gitProviderId"
+  ],
+  "required": [
+   "excludedRepositories",
+   "gitProviderId"
   ]
  },
  "gitea.create": {
@@ -2869,25 +2934,6 @@
    "name",
    "serverThreshold",
    "volumeBackup"
-  ]
- },
- "notification.receiveNotification": {
-  "fields": [
-   "Message",
-   "ServerType",
-   "Threshold",
-   "Timestamp",
-   "Token",
-   "Type",
-   "Value"
-  ],
-  "required": [
-   "Message",
-   "Threshold",
-   "Timestamp",
-   "Token",
-   "Type",
-   "Value"
   ]
  },
  "notification.remove": {
@@ -4324,11 +4370,10 @@
  },
  "server.setupMonitoring": {
   "fields": [
-   "metricsConfig",
+   "agentConfig",
    "serverId"
   ],
   "required": [
-   "metricsConfig",
    "serverId"
   ]
  },
@@ -4596,6 +4641,14 @@
   ],
   "required": [
    "remoteServersOnly"
+  ]
+ },
+ "settings.updateS3EnvAuth": {
+  "fields": [
+   "enabled"
+  ],
+  "required": [
+   "enabled"
   ]
  },
  "settings.updateServerIp": {

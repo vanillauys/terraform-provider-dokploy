@@ -48,7 +48,7 @@ data "dokploy_application" "by_name" {
 - `preview_deployments` (Attributes) Preview deployment settings. The build secrets are not part of the data source. (see [below for nested schema](#nestedatt--preview_deployments))
 - `refresh_token` (String, Sensitive) Token of the deploy webhook. Dokploy generates it at create. The webhook URL is `<endpoint>/api/deploy/<refresh_token>`. Dokploy accepts a call only when auto deploy is on. A rotation in the Dokploy UI shows on the next refresh.
 - `rollback` (Attributes) Rollback settings. (see [below for nested schema](#nestedatt--rollback))
-- `source_type` (String) Configured source type: `github`, `git`, or `docker`.
+- `source_type` (String) Configured source type: `github`, `gitlab`, `bitbucket`, `gitea`, `azure-devops`, `git`, `docker`, or `drop`.
 - `status` (String) Application status.
 - `subtitle` (String) Display subtitle in the Dokploy UI, or null.
 - `title` (String) Display title in the Dokploy UI, or null.

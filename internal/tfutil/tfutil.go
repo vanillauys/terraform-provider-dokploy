@@ -391,6 +391,53 @@ func SharedWithOrganizationAttribute() schema.BoolAttribute {
 	}
 }
 
+// GitProviderAttributes returns the attributes that every git provider
+// resource shares: shared_with_organization, id, git_provider_id and
+// created_at. idKey is the API name of the type-specific id (giteaId),
+// block the source block that references it (gitea), and label the
+// display name (Gitea).
+func GitProviderAttributes(idKey, block, label string) map[string]schema.Attribute {
+	computed := func(description string) schema.StringAttribute {
+		return schema.StringAttribute{
+			Computed:      true,
+			Description:   description,
+			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+		}
+	}
+	return map[string]schema.Attribute{
+		"shared_with_organization": SharedWithOrganizationAttribute(),
+		"id":                       computed("The `" + idKey + "`. The `" + block + "." + block + "_id` of an application or a compose references it."),
+		"git_provider_id":          computed("Id of the generic git-provider record that owns this " + label + " record."),
+		"created_at":               computed("Creation timestamp from the server."),
+	}
+}
+
+// ForgeSourceBlock returns the optional source block of a git provider on an
+// application or a compose: `<block>_id`, repository and branch, plus attrs,
+// which can replace them. label is the display name (Gitea).
+func ForgeSourceBlock(block, label, description string, attrs map[string]schema.Attribute) schema.SingleNestedAttribute {
+	all := map[string]schema.Attribute{
+		block + "_id": schema.StringAttribute{
+			Required:    true,
+			Description: "Id of the " + label + " provider in Dokploy: `dokploy_" + block + "_provider.id` or the data source's `id`.",
+		},
+		"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
+		"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
+	}
+	for k, v := range attrs {
+		all[k] = v
+	}
+	return schema.SingleNestedAttribute{Optional: true, Description: description, Attributes: all}
+}
+
+// BuildPathAttribute is the build_path of an application source block.
+func BuildPathAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional: true, Computed: true, Default: stringdefault.StaticString("/"),
+		Description: "Path inside the repository to build from.",
+	}
+}
+
 // AssignedToDescription describes the `assigned_to` attribute. The
 // resources and the data sources share it.
 const AssignedToDescription = "ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the " +

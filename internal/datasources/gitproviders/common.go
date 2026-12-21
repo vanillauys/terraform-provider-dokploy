@@ -15,6 +15,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
@@ -24,6 +25,29 @@ func exactlyOneOfIDOrName() []datasource.ConfigValidator {
 	return []datasource.ConfigValidator{
 		datasourcevalidator.ExactlyOneOf(path.MatchRoot("id"), path.MatchRoot("name")),
 	}
+}
+
+// lookupAttributes returns the id and name of the lookup and the computed
+// attributes of the generic record, plus extra. idKey is the API name of the
+// type-specific id, for example azureDevopsId.
+func lookupAttributes(idKey string, extra map[string]schema.Attribute) map[string]schema.Attribute {
+	attrs := map[string]schema.Attribute{
+		"id": schema.StringAttribute{
+			Optional: true, Computed: true,
+			Description: "The `" + idKey + "`. Set it for a lookup by id, or leave it unset and set `name`.",
+		},
+		"name": schema.StringAttribute{
+			Optional: true, Computed: true,
+			Description: "Provider name as shown in Dokploy. Set exactly one of `id` or `name`.",
+		},
+		"git_provider_id":          schema.StringAttribute{Computed: true, Description: "Id of the generic git-provider record."},
+		"shared_with_organization": schema.BoolAttribute{Computed: true, Description: "Whether the provider is shared with the whole organization."},
+		"created_at":               schema.StringAttribute{Computed: true, Description: "Creation timestamp from the server."},
+	}
+	for k, v := range extra {
+		attrs[k] = v
+	}
+	return attrs
 }
 
 // find resolves one provider of providerType by its type-specific id or by

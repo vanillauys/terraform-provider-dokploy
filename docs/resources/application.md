@@ -201,7 +201,8 @@ resource "dokploy_application" "ha" {
 - `args` (List of String) Arguments for the container command.
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
 - `auto_deploy` (Boolean) Redeploy automatically when Dokploy receives a webhook for the configured branch or tag.
-- `bitbucket` (Attributes) Bitbucket source, through a `dokploy_bitbucket_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `docker`. (see [below for nested schema](#nestedatt--bitbucket))
+- `azure_devops` (Attributes) Azure DevOps source, through a `dokploy_azure_devops_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Dokploy does not apply `watch_paths` to this source. Dokploy v0.31.13 added this block. (see [below for nested schema](#nestedatt--azure_devops))
+- `bitbucket` (Attributes) Bitbucket source, through a `dokploy_bitbucket_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. (see [below for nested schema](#nestedatt--bitbucket))
 - `build` (Attributes) Build settings. The server default is `nixpacks`. (see [below for nested schema](#nestedatt--build))
 - `build_args` (String) Build-time arguments in the same multiline format.
 - `build_registry_id` (String) Id of the `dokploy_registry` through which a build server hands the image to the application server. Omit it for the local Docker image store.
@@ -220,10 +221,10 @@ resource "dokploy_application" "ha" {
 - `drop_build_path` (String) Path inside the container where Dokploy drops the uploaded build archive, for the drag-and-drop source of the UI. Omit it for the Dokploy default.
 - `enable_submodules` (Boolean) Check out git submodules with the clone. Applies to the `github` and `git` sources. Dokploy ignores it for `docker`.
 - `env` (String) Environment variables in the native Dokploy multiline `KEY=value` format. Use Terraform sensitive variables for secret values. The provider writes `build_secrets` in the same request, so an omitted `build_secrets` clears the value on the server. Set `build_secrets` explicitly to keep it.
-- `git` (Attributes) Plain git source: any repository that the server can reach over HTTPS or SSH. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `docker`. (see [below for nested schema](#nestedatt--git))
-- `gitea` (Attributes) Gitea source, through a `dokploy_gitea_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitea))
-- `github` (Attributes) GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block. (see [below for nested schema](#nestedatt--github))
-- `gitlab` (Attributes) GitLab source, through a `dokploy_gitlab_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitlab))
+- `git` (Attributes) Plain git source: any repository that the server can reach over HTTPS or SSH. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. (see [below for nested schema](#nestedatt--git))
+- `gitea` (Attributes) Gitea source, through a `dokploy_gitea_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitea))
+- `github` (Attributes) GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block. (see [below for nested schema](#nestedatt--github))
+- `gitlab` (Attributes) GitLab source, through a `dokploy_gitlab_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitlab))
 - `icon` (String) Service icon for the Dokploy UI: an icon name or a data URI, up to 2 MB.
 - `memory_limit` (String) Hard memory limit in bytes, as a whole number in a string: `"536870912"` is 512 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
 - `memory_reservation` (String) Reserved memory in bytes, as a whole number in a string: `"268435456"` is 256 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
@@ -244,6 +245,21 @@ resource "dokploy_application" "ha" {
 - `id` (String) Application id.
 - `refresh_token` (String, Sensitive) Token of the deploy webhook. Dokploy generates it at create. The webhook URL is `<endpoint>/api/deploy/<refresh_token>`. Dokploy accepts a call only when auto deploy is on. A rotation in the Dokploy UI shows on the next refresh.
 - `status` (String) Application status from Dokploy.
+
+<a id="nestedatt--azure_devops"></a>
+### Nested Schema for `azure_devops`
+
+Required:
+
+- `azure_devops_id` (String) Id of the Azure DevOps provider in Dokploy: `dokploy_azure_devops_provider.id` or the data source's `id`.
+- `branch` (String) Branch to deploy.
+- `project` (String) Azure DevOps project that holds the repository.
+- `repository` (String) Repository name.
+
+Optional:
+
+- `build_path` (String) Path inside the repository to build from.
+
 
 <a id="nestedatt--bitbucket"></a>
 ### Nested Schema for `bitbucket`
