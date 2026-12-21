@@ -406,9 +406,9 @@ func GitProviderAttributes(idKey, block, label string) map[string]schema.Attribu
 	}
 	return map[string]schema.Attribute{
 		"shared_with_organization": SharedWithOrganizationAttribute(),
-		"id": computed("The `" + idKey + "`. The `" + block + "." + block + "_id` of an application or a compose references it."),
-		"git_provider_id": computed("Id of the generic git-provider record that owns this " + label + " record."),
-		"created_at":      computed("Creation timestamp from the server."),
+		"id":                       computed("The `" + idKey + "`. The `" + block + "." + block + "_id` of an application or a compose references it."),
+		"git_provider_id":          computed("Id of the generic git-provider record that owns this " + label + " record."),
+		"created_at":               computed("Creation timestamp from the server."),
 	}
 }
 
