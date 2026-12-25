@@ -53,6 +53,7 @@ resource "dokploy_custom_notification" "pipeline" {
 - `dokploy_backup` (Boolean) Send a message when the Dokploy server backup runs. Defaults to `false`.
 - `dokploy_restart` (Boolean) Send a message when Dokploy restarts. Defaults to `false`.
 - `headers` (Map of String, Sensitive) HTTP headers that each request carries, for example an authorization header. The map is sensitive because it usually holds a credential. If you remove it from the configuration, the provider clears it.
+- `project_ids` (Set of String) Ids of the projects that this channel reports on. The set limits the `app_deploy`, `app_build_error`, `database_backup`, and `volume_backup` messages. The other events are not part of a project, so the channel always gets them. Omit it to report on every project. An empty set is not valid. Dokploy v0.32.0 added this attribute.
 - `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. Defaults to `false`.
 - `verify_connection` (Boolean) Test the connection with `notification.testCustomConnection` before the provider creates or updates the record. If the test fails, the apply fails with the server message, and the provider writes nothing. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. The test sends a real test message to the channel.
 - `volume_backup` (Boolean) Send a message when a volume backup runs. Defaults to `false`.

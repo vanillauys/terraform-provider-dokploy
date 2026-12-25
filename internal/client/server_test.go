@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -69,6 +70,27 @@ func TestCreateGetListServer(t *testing.T) {
 	}
 	if err := c.DeleteServer(ctx, "s1"); err != nil {
 		t.Errorf("DeleteServer: %v", err)
+	}
+}
+
+func TestCheckServerConnection(t *testing.T) {
+	status, body := http.StatusOK, "true"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/api/server.checkConnection" || r.URL.Query().Get("serverId") != "s1" {
+			t.Errorf("request = %s %s", r.Method, r.URL)
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+	c := testClient(t, srv)
+	if err := c.CheckServerConnection(context.Background(), "s1"); err != nil {
+		t.Errorf("CheckServerConnection: %v", err)
+	}
+	status, body = http.StatusInternalServerError, `{"message":"No SSH key available for this server","code":"INTERNAL_SERVER_ERROR"}`
+	err := c.CheckServerConnection(context.Background(), "s1")
+	if err == nil || !strings.Contains(err.Error(), "No SSH key available for this server") {
+		t.Errorf("err = %v, want the server message", err)
 	}
 }
 

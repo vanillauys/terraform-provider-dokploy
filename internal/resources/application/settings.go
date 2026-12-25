@@ -54,6 +54,7 @@ type previewModel struct {
 	Port                           types.Int64  `tfsdk:"port"`
 	RequireCollaboratorPermissions types.Bool   `tfsdk:"require_collaborator_permissions"`
 	Wildcard                       types.String `tfsdk:"wildcard"`
+	IsolatedVolumes                types.Bool   `tfsdk:"isolated_volumes"`
 }
 
 var previewAttrTypes = map[string]attr.Type{
@@ -62,6 +63,7 @@ var previewAttrTypes = map[string]attr.Type{
 	"certificate_type": types.StringType, "custom_cert_resolver": types.StringType, "https": types.BoolType,
 	"labels": types.ListType{ElemType: types.StringType}, "limit": types.Int64Type, "path": types.StringType,
 	"port": types.Int64Type, "require_collaborator_permissions": types.BoolType, "wildcard": types.StringType,
+	"isolated_volumes": types.BoolType,
 }
 
 type rollbackModel struct {
@@ -119,7 +121,20 @@ func previewRequest(ctx context.Context, plan, cfg types.Object, diags *diag.Dia
 		PreviewPort:                           p.Port.ValueInt64(),
 		PreviewRequireCollaboratorPermissions: p.RequireCollaboratorPermissions.ValueBool(),
 		PreviewWildcard:                       p.Wildcard.ValueStringPointer(),
+		PreviewIsolatedVolumes:                p.IsolatedVolumes.ValueBoolPointer(),
 	}
+}
+
+// isolatedVolumesRemoved reports whether the configuration dropped
+// isolated_volumes after it set a value. The attribute has no default: the
+// v0.32.0 migration set false on each application that existed, and a new
+// application has true. A null value thus stays off the body and keeps the
+// stored one, and only a removal writes true, the value of a new application.
+func isolatedVolumesRemoved(ctx context.Context, plan, state types.Object, diags *diag.Diagnostics) bool {
+	var p, prior previewModel
+	decodeObject(ctx, plan, &p, diags)
+	decodeObject(ctx, state, &prior, diags)
+	return p.IsolatedVolumes.IsNull() && !prior.IsolatedVolumes.IsNull()
 }
 
 func rollbackRequest(ctx context.Context, plan types.Object, diags *diag.Diagnostics) client.ApplicationRollback {
@@ -171,7 +186,13 @@ func flattenPreview(ctx context.Context, app *client.Application, prior types.Ob
 	}
 	var p previewModel
 	decodeObject(ctx, prior, &p, diags)
+	// A null isolated_volumes means that Terraform does not manage the value.
+	isolated := types.BoolNull()
+	if !p.IsolatedVolumes.IsNull() {
+		isolated = types.BoolPointerValue(app.PreviewIsolatedVolumes)
+	}
 	obj, d := types.ObjectValueFrom(ctx, previewAttrTypes, previewModel{
+		IsolatedVolumes:                isolated,
 		Enabled:                        types.BoolValue(app.IsPreviewDeploymentsActive),
 		Env:                            strOrNull(app.PreviewEnv),
 		BuildArgs:                      strOrNull(app.PreviewBuildArgs),

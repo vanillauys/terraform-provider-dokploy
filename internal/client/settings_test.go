@@ -11,7 +11,7 @@ import (
 
 // webServerSettingsJSON is the exact shape settings.getWebServerSettings
 // returns, captured live (v0.30.8, 2026-10-02) after a domain assignment.
-const webServerSettingsJSON = `{"id":"wss1","serverIp":"102.208.237.241","certificateType":"letsencrypt","https":true,"host":"acc.example.com","letsEncryptEmail":"a@example.com","sshPrivateKey":null,"enableDockerCleanup":false,"logCleanupCron":"*/5 * * * *","metricsConfig":{"server":{"port":4500,"type":"Dokploy","token":"","cronJob":"","thresholds":{"cpu":0,"memory":0},"refreshRate":60,"urlCallback":"","retentionDays":2},"containers":{"services":{"exclude":[],"include":[]},"refreshRate":60}},"whitelabelingConfig":{"appName":null},"remoteServersOnly":false,"buildsConcurrency":3,"enforceSSO":false,"cleanupCacheApplications":false,"cleanupCacheOnPreviews":false,"cleanupCacheOnCompose":false,"createdAt":"2026-09-30T18:28:17.216Z","updatedAt":"2026-09-30T18:28:50.397Z"}`
+const webServerSettingsJSON = `{"id":"wss1","serverIp":"102.208.237.241","certificateType":"letsencrypt","https":true,"host":"acc.example.com","letsEncryptEmail":"a@example.com","sshPrivateKey":null,"enableDockerCleanup":false,"logCleanupCron":"*/5 * * * *","metricsConfig":{"server":{"port":4500,"type":"Dokploy","token":"","cronJob":"","thresholds":{"cpu":0,"memory":0},"refreshRate":60,"urlCallback":"","retentionDays":2},"containers":{"services":{"exclude":[],"include":[]},"refreshRate":60}},"whitelabelingConfig":{"appName":null},"remoteServersOnly":false,"buildsConcurrency":3,"enforceSSO":false,"cleanupCacheApplications":false,"cleanupCacheOnPreviews":false,"cleanupCacheOnCompose":false,"mcpEnabled":true,"createdAt":"2026-09-30T18:28:17.216Z","updatedAt":"2026-09-30T18:28:50.397Z"}`
 
 func TestGetWebServerSettings(t *testing.T) {
 	srv := testRoutes(t,
@@ -29,7 +29,7 @@ func TestGetWebServerSettings(t *testing.T) {
 		s.Host == nil || *s.Host != "acc.example.com" ||
 		s.LetsEncryptEmail == nil || *s.LetsEncryptEmail != "a@example.com" ||
 		s.EnableDockerCleanup || s.LogCleanupCron == nil || *s.LogCleanupCron != "*/5 * * * *" ||
-		s.BuildsConcurrency != 3 {
+		s.BuildsConcurrency != 3 || !s.MCPEnabled {
 		t.Errorf("settings = %+v", s)
 	}
 }
@@ -66,6 +66,9 @@ func TestWebServerSettingsWrites(t *testing.T) {
 	if err := c.UpdateWebServerBuildsConcurrency(ctx, UpdateWebServerBuildsConcurrencyRequest{BuildsConcurrency: 2}); err != nil {
 		t.Fatalf("UpdateWebServerBuildsConcurrency: %v", err)
 	}
+	if err := c.UpdateMCPSettings(ctx, UpdateMCPSettingsRequest{}); err != nil {
+		t.Fatalf("UpdateMCPSettings: %v", err)
+	}
 
 	want := map[string]string{
 		"/api/settings.assignDomainServer":      `{"host":"","certificateType":"none","letsEncryptEmail":null,"https":false}`,
@@ -73,6 +76,7 @@ func TestWebServerSettingsWrites(t *testing.T) {
 		"/api/settings.updateLogCleanup":        `{"cronExpression":null}`,
 		"/api/settings.updateDockerCleanup":     `{"enableDockerCleanup":false}`,
 		"/api/settings.updateBuildsConcurrency": `{"buildsConcurrency":2}`,
+		"/api/mcp.updateSettings":               `{"enabled":false}`,
 	}
 	for path, w := range want {
 		var got, exp any

@@ -57,6 +57,7 @@ data "dokploy_ntfy_notification" "ops" {
 - `dokploy_backup` (Boolean) Whether the channel gets a message when the Dokploy server backup runs.
 - `dokploy_restart` (Boolean) Whether the channel gets a message when Dokploy restarts.
 - `priority` (Number) Message priority from 1 (min) to 5 (max).
+- `project_ids` (List of String) Ids of the projects that the channel reports on, or null for every project.
 - `server_threshold` (Boolean) Whether the channel gets a message when a server crosses a resource threshold.
 - `server_url` (String) URL of the ntfy server.
 - `topic` (String) Topic that receives the message.

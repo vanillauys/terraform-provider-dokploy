@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -230,11 +231,52 @@ func TestAccWebServerSettings_s3EnvAuth(t *testing.T) {
 	})
 }
 
+// TestAccWebServerSettings_mcpEnabled sets the domain and the MCP server in
+// one apply, which works only when the domain goes first. The last step drops
+// both attributes, and the MCP server must turn off.
+func TestAccWebServerSettings_mcpEnabled(t *testing.T) {
+	checkMCP := func(want bool) resource.TestCheckFunc {
+		return checkServer(func(s *client.WebServerSettings) error {
+			if s.MCPEnabled != want {
+				return fmt.Errorf("server mcpEnabled = %t, want %t", s.MCPEnabled, want)
+			}
+			return nil
+		})
+	}
+	host := acctest.RandomName("mcp") + ".example.com"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config:      `resource "dokploy_web_server_settings" "test" { mcp_enabled = true }`,
+				ExpectError: regexp.MustCompile("Set a domain with HTTPS"),
+			},
+			{
+				Config: fmt.Sprintf(`
+resource "dokploy_web_server_settings" "test" {
+  host        = %q
+  https       = true
+  mcp_enabled = true
+}
+`, host),
+				ConfigPlanChecks: emptyPlan(),
+				Check:            resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(res, "mcp_enabled", "true"), checkMCP(true)),
+			},
+			{
+				Config:           `resource "dokploy_web_server_settings" "test" {}`,
+				ConfigPlanChecks: emptyPlan(),
+				Check:            resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(res, "mcp_enabled", "false"), checkMCP(false)),
+			},
+		},
+	})
+}
+
 // TestAccWebServerSettings_upgradeFromV1_10 applies the settings with
 // v1.10.1, the last release without telemetry_provider_ids, then runs the
 // local build against that state. The plan must be empty: the server reads
 // [], which is also the default. The state also lacks s3_env_auth (v1.15.0),
-// which the server reads as false, also its default.
+// and mcp_enabled (v1.16.0), which the server reads as false, also their default.
 func TestAccWebServerSettings_upgradeFromV1_10(t *testing.T) {
 	acctest.SkipWithoutTerraformRegistry(t)
 	config := `resource "dokploy_web_server_settings" "test" {}`

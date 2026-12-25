@@ -42,6 +42,51 @@ func fullPreview(secret, wo types.String) previewModel {
 		// TestUpdateRequestReadsEveryFieldFromTheModel sees a set value.
 		RequireCollaboratorPermissions: types.BoolValue(true),
 		Wildcard:                       types.StringValue("*.p.example.com"),
+		IsolatedVolumes:                types.BoolValue(true),
+	}
+}
+
+// isolated_volumes has no default. A null value stays off the request and
+// out of the state, and only a removal after a set value writes a value.
+func TestIsolatedVolumesIsUnmanagedWhenNull(t *testing.T) {
+	ctx := context.Background()
+	block := func(v types.Bool) types.Object {
+		return previewObject(t, previewModel{IsolatedVolumes: v, Labels: types.ListNull(types.StringType)})
+	}
+	noBlock := types.ObjectNull(previewAttrTypes)
+	isolated := false
+	app := defaultApp()
+	app.PreviewIsolatedVolumes = &isolated
+
+	for _, tc := range []struct {
+		name        string
+		plan, prior types.Object
+		wantSent    *bool
+		wantRemoved bool
+		wantState   types.Bool
+	}{
+		{"never set", block(types.BoolNull()), block(types.BoolNull()), nil, false, types.BoolNull()},
+		{"set", block(types.BoolValue(false)), block(types.BoolNull()), &isolated, false, types.BoolValue(false)},
+		{"attribute removed", block(types.BoolNull()), block(types.BoolValue(false)), nil, true, types.BoolNull()},
+		{"block removed", noBlock, block(types.BoolValue(false)), nil, true, types.BoolNull()},
+		{"no block", noBlock, noBlock, nil, false, types.BoolNull()},
+	} {
+		var diags diag.Diagnostics
+		sent := previewRequest(ctx, tc.plan, tc.plan, &diags).PreviewIsolatedVolumes
+		if !reflect.DeepEqual(sent, tc.wantSent) {
+			t.Errorf("%s: sent = %v, want %v", tc.name, sent, tc.wantSent)
+		}
+		if got := isolatedVolumesRemoved(ctx, tc.plan, tc.prior, &diags); got != tc.wantRemoved {
+			t.Errorf("%s: removed = %v, want %v", tc.name, got, tc.wantRemoved)
+		}
+		var p previewModel
+		decodeObject(ctx, flattenPreview(ctx, app, tc.plan, &diags), &p, &diags)
+		if !p.IsolatedVolumes.Equal(tc.wantState) {
+			t.Errorf("%s: state = %v, want %v", tc.name, p.IsolatedVolumes, tc.wantState)
+		}
+		if diags.HasError() {
+			t.Errorf("%s: %v", tc.name, diags)
+		}
 	}
 }
 

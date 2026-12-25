@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -332,15 +333,17 @@ func TestAccNotification_channels(t *testing.T) {
 				CheckDestroy:             checkDestroy,
 				Steps: []resource.TestStep{
 					{
-						Config: channelConfig(tc.kind, name, tc.full, "  app_deploy      = true\n  database_backup = true"),
+						Config: channelConfig(tc.kind, name, tc.full, "  app_deploy      = true\n  database_backup = true\n  project_ids     = [dokploy_project.test.id]") + projectConfig(name),
 						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(addr, "project_ids.#", "1"),
+							resource.TestCheckTypeSetElemAttrPair(addr, "project_ids.*", "dokploy_project.test", "id"),
 							resource.TestCheckResourceAttr(addr, "name", name),
 							resource.TestCheckResourceAttr(addr, "app_deploy", "true"),
 							resource.TestCheckResourceAttr(addr, "app_build_error", "false"),
 							resource.TestCheckResourceAttrSet(addr, "created_at"),
 							checkServer(addr, func(n *client.Notification) error {
-								if n.NotificationType != tc.kind || !n.AppDeploy || !n.DatabaseBackup || n.AppBuildError {
-									return fmt.Errorf("record = type %q events %+v", n.NotificationType, n.NotificationEvents)
+								if n.NotificationType != tc.kind || !n.AppDeploy || !n.DatabaseBackup || n.AppBuildError || len(n.ProjectIDs) != 1 {
+									return fmt.Errorf("record = type %q events %+v projects %v", n.NotificationType, n.NotificationEvents, n.ProjectIDs)
 								}
 								return tc.checkFull(n)
 							}),
@@ -355,8 +358,8 @@ func TestAccNotification_channels(t *testing.T) {
 							resource.TestCheckResourceAttr(addr, "app_deploy", "false"),
 							resource.TestCheckResourceAttr(addr, "database_backup", "false"),
 							checkServer(addr, func(n *client.Notification) error {
-								if n.Name != name+"-renamed" || n.AppDeploy || n.DatabaseBackup {
-									return fmt.Errorf("record = name %q events %+v", n.Name, n.NotificationEvents)
+								if n.Name != name+"-renamed" || n.AppDeploy || n.DatabaseBackup || n.ProjectIDs != nil {
+									return fmt.Errorf("record = name %q events %+v projects %v", n.Name, n.NotificationEvents, n.ProjectIDs)
 								}
 								return tc.checkReduced(n)
 							}),
@@ -375,6 +378,56 @@ func TestAccNotification_channels(t *testing.T) {
 			})
 		})
 	}
+}
+
+func projectConfig(name string) string {
+	return fmt.Sprintf("\nresource \"dokploy_project\" \"test\" {\n  name = %q\n}\n", name)
+}
+
+// TestAccNotification_unknownProject: Dokploy stores the known ids of a list
+// and drops an unknown one without an error, so the provider must report it.
+func TestAccNotification_unknownProject(t *testing.T) {
+	name := acctest.RandomName("notif-proj")
+	const addr = "dokploy_slack_notification.test"
+	cfg := func(ids string) string {
+		return channelConfig("slack", name, `  webhook_url = "https://hooks.slack.com/services/T/B/x"`, "  project_ids = ["+ids+"]") + projectConfig(name)
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config:      cfg(""),
+				ExpectError: regexp.MustCompile("at least 1 elements"),
+			},
+			{
+				Config: cfg("dokploy_project.test.id"),
+				Check:  resource.TestCheckResourceAttr(addr, "project_ids.#", "1"),
+			},
+			{
+				Config:      cfg(`dokploy_project.test.id, "unknown-project"`),
+				ExpectError: regexp.MustCompile("Dokploy did not store all the projects"),
+			},
+			{
+				Config: cfg("dokploy_project.test.id"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+		},
+	})
+}
+
+// A v1.15.0 state has no project_ids, and the server reads null.
+func TestAccNotification_upgradeFromV1_15(t *testing.T) {
+	acctest.SkipWithoutTerraformRegistry(t)
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkDestroy,
+		Steps: acctest.UpgradeSteps("1.15.0", channelConfig("slack", acctest.RandomName("notif-up"),
+			`  webhook_url = "https://hooks.slack.com/services/T/B/x"`, "  app_deploy = true")),
+	})
 }
 
 // TestAccNotification_writeOnlyToken pins the engine's secret path on one

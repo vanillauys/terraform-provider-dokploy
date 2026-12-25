@@ -2,8 +2,10 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 	"testing"
 )
 
@@ -13,7 +15,49 @@ const memberJSON = `{"id":"m1","organizationId":"org1","userId":"u1","role":"mem
 	"canDeleteEnvironments":false,"canCreateEnvironments":true,
 	"accessedProjects":["p1"],"accessedEnvironments":[],"accessedServices":["s1","s2"],"accessedGitProviders":[],"accessedServers":[],
 	"user":{"id":"u1","email":"a@example.com","firstName":"A","lastName":"B","isRegistered":false,
-	"apiKeys":[{"id":"k1","name":"ci","prefix":"tf","enabled":true,"expiresAt":null,"createdAt":"t"}]}}`
+	"apiKeys":[{"id":"k1","name":"ci","prefix":"tf","enabled":true,"expiresAt":null,"createdAt":"t","access":null},
+	{"id":"k2","name":"limited","prefix":"tf","enabled":true,"expiresAt":null,"createdAt":"t","access":{"type":"custom",
+	"capabilities":{"canCreateProjects":true,"canDeleteProjects":true,"canCreateEnvironments":true,"canDeleteEnvironments":true,
+	"canCreateServices":true,"canDeleteServices":true,"canAccessToDocker":true,"canAccessToTraefikFiles":true,"canAccessToSSHKeys":true,
+	"canAccessToGitProviders":true},"resources":{"accessedProjects":["p1"],"accessedEnvironments":["e1"],"accessedServices":["s1"]}}}]}}`
+
+// The access union (v0.32.0): a full-access key leaves the whole object off,
+// because the server rejects null, and a read-only key must not name the
+// capabilities. A nil Resources goes out as null, which selects everything.
+func TestAPIKeyAccess(t *testing.T) {
+	var m Member
+	if err := json.Unmarshal([]byte(memberJSON), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.User.APIKeys[0].Access != nil {
+		t.Errorf("full access = %+v, want nil", m.User.APIKeys[0].Access)
+	}
+	want := &APIKeyAccess{Type: "custom",
+		Capabilities: &APIKeyCapabilities{true, true, true, true, true, true, true, true, true, true},
+		Resources:    &APIKeyResources{[]string{"p1"}, []string{"e1"}, []string{"s1"}}}
+	if got := m.User.APIKeys[1].Access; !reflect.DeepEqual(got, want) {
+		t.Errorf("custom access = %+v, want %+v", got, want)
+	}
+	for _, tc := range []struct {
+		access *APIKeyAccess
+		want   string
+	}{
+		{nil, ""},
+		{&APIKeyAccess{Type: "readOnly"}, `{"type":"readOnly","resources":null}`},
+	} {
+		raw, err := json.Marshal(CreateAPIKeyRequest{Name: "ci", Access: tc.access})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var body map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &body); err != nil {
+			t.Fatal(err)
+		}
+		if got := string(body["access"]); got != tc.want {
+			t.Errorf("access = %s, want %s", got, tc.want)
+		}
+	}
+}
 
 func TestUserAndMemberEndpoints(t *testing.T) {
 	srv := testRoutes(t,
@@ -38,7 +82,7 @@ func TestUserAndMemberEndpoints(t *testing.T) {
 	m, err := c.GetMember(ctx, "u1")
 	if err != nil || m.ID != "m1" || m.UserID != "u1" || m.Role != "member" || !m.CanCreateProjects || !m.CanAccessToAPI ||
 		!m.CanCreateEnvironments || len(m.AccessedProjects) != 1 || len(m.AccessedServices) != 2 || m.User.Email != "a@example.com" ||
-		m.User.FirstName != "A" || m.User.IsRegistered == nil || *m.User.IsRegistered || len(m.User.APIKeys) != 1 || m.User.APIKeys[0].Prefix != "tf" {
+		m.User.FirstName != "A" || m.User.IsRegistered == nil || *m.User.IsRegistered || len(m.User.APIKeys) != 2 || m.User.APIKeys[0].Prefix != "tf" {
 		t.Errorf("GetMember = %+v, %v", m, err)
 	}
 	if list, err := c.ListMembers(ctx); err != nil || len(list) != 1 {
@@ -58,7 +102,7 @@ func TestUserAndMemberEndpoints(t *testing.T) {
 		k.CreatedAt != "t" || k.RateLimitEnabled || k.RateLimitMax != nil {
 		t.Errorf("CreateAPIKey = %+v, %v", k, err)
 	}
-	if keys, err := c.ListAPIKeys(ctx); err != nil || len(keys) != 1 || keys[0].ID != "k1" || keys[0].Name != "ci" || !keys[0].Enabled {
+	if keys, err := c.ListAPIKeys(ctx); err != nil || len(keys) != 2 || keys[0].ID != "k1" || keys[0].Name != "ci" || !keys[0].Enabled {
 		t.Errorf("ListAPIKeys = %+v, %v", keys, err)
 	}
 	if err := c.DeleteAPIKey(ctx, "k1"); err != nil {

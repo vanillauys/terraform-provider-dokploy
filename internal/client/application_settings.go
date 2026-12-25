@@ -36,6 +36,9 @@ type ApplicationPreview struct {
 	PreviewPort                           int64    `json:"previewPort"`
 	PreviewRequireCollaboratorPermissions bool     `json:"previewRequireCollaboratorPermissions"`
 	PreviewWildcard                       *string  `json:"previewWildcard"`
+	// PreviewIsolatedVolumes (v0.32.0) reads true on a new record and false
+	// on a record from before v0.32.0. nil means an older server.
+	PreviewIsolatedVolumes *bool `json:"previewIsolatedVolumes"`
 }
 
 // ApplicationPreviewUpdate is the update-side twin of ApplicationPreview.
@@ -55,6 +58,10 @@ type ApplicationPreviewUpdate struct {
 	PreviewPort                           int64     `json:"previewPort"`
 	PreviewRequireCollaboratorPermissions bool      `json:"previewRequireCollaboratorPermissions"`
 	PreviewWildcard                       *string   `json:"previewWildcard"`
+	// PreviewIsolatedVolumes is the one optional key here: nil stays off the
+	// body and keeps the stored value, because a record from before v0.32.0
+	// holds false and a new one holds true.
+	PreviewIsolatedVolumes *bool `json:"previewIsolatedVolumes,omitempty"`
 }
 
 // ApplicationRollback is the rollback block, the same shape on read and

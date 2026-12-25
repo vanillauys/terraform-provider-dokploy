@@ -65,6 +65,7 @@ resource "dokploy_pushover_notification" "oncall" {
 - `dokploy_restart` (Boolean) Send a message when Dokploy restarts. Defaults to `false`.
 - `expire` (Number) Seconds after which an emergency message stops repeating, 1 to 10800. Only for priority `2`.
 - `priority` (Number) Message priority from `-2` (lowest) to `2` (emergency). Defaults to `0`. Priority `2` needs `retry` and `expire`.
+- `project_ids` (Set of String) Ids of the projects that this channel reports on. The set limits the `app_deploy`, `app_build_error`, `database_backup`, and `volume_backup` messages. The other events are not part of a project, so the channel always gets them. Omit it to report on every project. An empty set is not valid. Dokploy v0.32.0 added this attribute.
 - `retry` (Number) Seconds between repeats of an emergency message, 30 or more. Only for priority `2`.
 - `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. Defaults to `false`.
 - `user_key` (String, Sensitive) User or group key from the Pushover dashboard. Set this attribute or `user_key_wo`.

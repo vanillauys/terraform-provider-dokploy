@@ -69,7 +69,7 @@ func NewDataSource() datasource.DataSource {
 			"command":         dsutil.String("Command that the job runs."),
 			"shell_type":      dsutil.String("Shell that runs the command: `bash` or `sh`."),
 			"enabled":         dsutil.Bool("Whether the job runs."),
-			"description":     dsutil.String("Description of the job, or null. Always null on Dokploy v0.32.0 or later, which removed this field."),
+			"description":     schema.StringAttribute{Computed: true, DeprecationMessage: tfutil.RemovedInDokployV032, Description: "Description of the job, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
 			"script":          dsutil.String("Script of the job, or null."),
 			"timezone":        dsutil.String("Time zone of the cron expression, or null."),
 			"service_name":    dsutil.String("Compose service name, or null."),

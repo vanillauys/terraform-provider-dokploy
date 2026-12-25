@@ -58,7 +58,7 @@ resource "dokploy_domain" "app" {
 
 ### Read-Only
 
-- `auto_renew` (Boolean) Whether Dokploy renews the certificate. Null on Dokploy v0.32.0 or later, which removed this field.
+- `auto_renew` (Boolean, Deprecated) Whether Dokploy renews the certificate. Null on Dokploy v0.32.0 or later, which removed this field.
 - `certificate_data` (String) The certificate chain in PEM format.
 - `certificate_path` (String) Name of the Traefik certificate file that Dokploy generates.
 - `organization_id` (String) Id of the organization that owns the certificate.

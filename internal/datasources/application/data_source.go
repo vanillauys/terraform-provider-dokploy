@@ -55,6 +55,7 @@ var previewAttrTypes = map[string]attr.Type{
 	"certificate_type": types.StringType, "custom_cert_resolver": types.StringType, "https": types.BoolType,
 	"labels": types.ListType{ElemType: types.StringType}, "limit": types.Int64Type, "path": types.StringType,
 	"port": types.Int64Type, "require_collaborator_permissions": types.BoolType, "wildcard": types.StringType,
+	"isolated_volumes": types.BoolType,
 }
 
 var rollbackAttrTypes = map[string]attr.Type{
@@ -112,8 +113,8 @@ func (d *applicationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Description: "Environment variables as multiline `KEY=value` lines, exactly as Dokploy stores them. " +
 					"The attribute is sensitive because it usually holds credentials that this provider did not write. The plan output redacts it, but the state stores it in plain text, like all Terraform data.",
 			},
-			"title":    schema.StringAttribute{Computed: true, Description: "Display title in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
-			"subtitle": schema.StringAttribute{Computed: true, Description: "Display subtitle in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
+			"title":    schema.StringAttribute{Computed: true, DeprecationMessage: tfutil.RemovedInDokployV032, Description: "Display title in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
+			"subtitle": schema.StringAttribute{Computed: true, DeprecationMessage: tfutil.RemovedInDokployV032, Description: "Display subtitle in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
 			"icon":     schema.StringAttribute{Computed: true, Description: "Service icon for the Dokploy UI, or null."},
 			"preview_deployments": schema.SingleNestedAttribute{
 				Computed:    true,
@@ -131,6 +132,7 @@ func (d *applicationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 					"port":                             schema.Int64Attribute{Computed: true, Description: "Container port that the preview domains forward to."},
 					"require_collaborator_permissions": schema.BoolAttribute{Computed: true, Description: "Whether only pull requests from collaborators get a preview."},
 					"wildcard":                         schema.StringAttribute{Computed: true, Description: "Wildcard host for the preview domains, or null."},
+					"isolated_volumes":                 schema.BoolAttribute{Computed: true, Description: "Whether each preview gets its own empty volumes, or null on a server before Dokploy v0.32.0."},
 				},
 			},
 			"rollback": schema.SingleNestedAttribute{
@@ -223,6 +225,7 @@ func (d *applicationDataSource) Read(ctx context.Context, req datasource.ReadReq
 		"port":                             types.Int64Value(app.PreviewPort),
 		"require_collaborator_permissions": types.BoolValue(app.PreviewRequireCollaboratorPermissions),
 		"wildcard":                         tfutil.StringOrNull(app.PreviewWildcard),
+		"isolated_volumes":                 types.BoolPointerValue(app.PreviewIsolatedVolumes),
 	})
 	resp.Diagnostics.Append(diags...)
 	config.PreviewDeployments = preview

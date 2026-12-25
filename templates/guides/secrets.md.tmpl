@@ -231,13 +231,14 @@ resource "dokploy_backup" "nextcloud_db" {
 
 ## Verify a connection before the write
 
-The resources that hold a credential for an outside service take the optional
-`verify_connection` attribute:
+The resources that connect Dokploy to an outside service or machine take the
+optional `verify_connection` attribute:
 
 - `dokploy_registry`, `dokploy_destination`, and `dokploy_ai`.
 - `dokploy_gitlab_provider`, `dokploy_bitbucket_provider`, and
   `dokploy_gitea_provider`.
 - The twelve `dokploy_<channel>_notification` resources.
+- `dokploy_server` (Dokploy v0.32.0 or later).
 
 Set `verify_connection = true` to run the Dokploy test endpoint of the
 resource. The attribute exists only in Terraform. `null` and `false` both
@@ -250,8 +251,8 @@ What the provider sends depends on the resource:
   write and carries the credentials of the configuration, which includes the
   value of a write-only companion. A failed test fails the apply with the
   message of the server, and the provider writes nothing.
-- **GitLab, Bitbucket, and Gitea:** the test sends only the id of the stored
-  record, so it runs after the write. A failed create taints the resource, and
+- **GitLab, Bitbucket, Gitea, and server:** the test sends only the id of the
+  stored record, so it runs after the write. A failed create taints the resource, and
   the record stays on the server. A failed update keeps the new values in the
   state.
 
@@ -259,12 +260,15 @@ The provider removes the credentials from each error message. The test of a
 destination lists the bucket with `rclone`, and Dokploy puts the command line
 with both keys in its error message. The provider redacts both keys.
 
-Four cases need care:
+Five cases need care:
 
 - **Gitea:** the test needs an OAuth access token. The token exists only after
   a person authorizes the application in the Dokploy UI. A test on the first
   apply always fails, so do not set `verify_connection` on a new
   `dokploy_gitea_provider`.
+- **Server:** the test needs `ssh_key_id`, and the machine must already accept
+  the key. If the same apply creates the machine, the test can run before SSH
+  is ready.
 - **Notifications:** every test **sends a real message** to the channel.
   Each apply with `verify_connection = true` that changes the resource sends
   it again.

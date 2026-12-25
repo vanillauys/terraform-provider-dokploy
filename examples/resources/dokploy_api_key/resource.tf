@@ -20,3 +20,30 @@ resource "dokploy_api_key" "review" {
   rate_limit_max         = 600
   rate_limit_time_window = 60 * 1000
 }
+
+# A key that only reads. Dokploy v0.32.0 added access.
+resource "dokploy_api_key" "dashboard" {
+  name = "dashboard"
+
+  access = {
+    type = "readOnly"
+  }
+}
+
+# A key that creates and deletes services in one environment of one project.
+# Each set is exact: the project id does not select its environments.
+resource "dokploy_api_key" "shop_ci" {
+  name = "shop-ci"
+
+  access = {
+    type = "custom"
+    capabilities = {
+      can_create_services = true
+      can_delete_services = true
+    }
+    resources = {
+      accessed_projects     = [dokploy_project.shop.id]
+      accessed_environments = [dokploy_project.shop.production_environment_id]
+    }
+  }
+}

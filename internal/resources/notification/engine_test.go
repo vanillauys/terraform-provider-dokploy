@@ -3,9 +3,12 @@ package notification
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -43,7 +46,7 @@ func TestEverySchemaValidates(t *testing.T) {
 		if diags := resp.Schema.ValidateImplementation(ctx); diags.HasError() {
 			t.Errorf("%s ValidateImplementation(): %v", name, diags)
 		}
-		for _, attr := range []string{"id", "name", "app_deploy", "server_threshold", "created_at"} {
+		for _, attr := range []string{"id", "name", "app_deploy", "server_threshold", "project_ids", "created_at"} {
 			if _, ok := resp.Schema.Attributes[attr]; !ok {
 				t.Errorf("%s: shared attribute %q missing", name, attr)
 			}
@@ -81,15 +84,56 @@ func TestSecretsCarryCompanions(t *testing.T) {
 
 func TestCommonFlattenAndBase(t *testing.T) {
 	var c Common
-	c.flatten(&client.Notification{NotificationID: "n1", Name: "ops", CreatedAt: "t",
-		NotificationEvents: client.NotificationEvents{AppDeploy: true, ServerThreshold: true}})
+	var diags diag.Diagnostics
+	c.flatten(context.Background(), &client.Notification{NotificationID: "n1", Name: "ops", CreatedAt: "t",
+		NotificationEvents: client.NotificationEvents{AppDeploy: true, ServerThreshold: true}}, &diags)
 	if c.ID.ValueString() != "n1" || c.Name.ValueString() != "ops" || !c.AppDeploy.ValueBool() || c.AppBuildError.ValueBool() ||
-		!c.ServerThreshold.ValueBool() || c.CreatedAt.ValueString() != "t" {
+		!c.ServerThreshold.ValueBool() || c.CreatedAt.ValueString() != "t" || !c.ProjectIDs.IsNull() {
 		t.Errorf("flatten() = %+v", c)
 	}
 	b := c.base()
-	if b.Name != "ops" || !b.AppDeploy || b.DokployBackup || !b.ServerThreshold {
+	if b.Name != "ops" || !b.AppDeploy || b.DokployBackup || !b.ServerThreshold || b.ProjectIDs != nil {
 		t.Errorf("base() = %+v", b)
+	}
+	c.flatten(context.Background(), &client.Notification{ProjectIDs: []string{"p2", "p1"}}, &diags)
+	if ids := c.base().ProjectIDs; ids == nil || !slices.Equal(*ids, []string{"p1", "p2"}) {
+		t.Errorf("base().ProjectIDs = %v, want p1 and p2", ids)
+	}
+	if diags.HasError() {
+		t.Error(diags)
+	}
+}
+
+// The server drops an unknown project id without an error, so the provider
+// must report it. An unset attribute asks for nothing.
+func TestCheckProjectsReportsDroppedIDs(t *testing.T) {
+	set := func(ids ...string) types.Set {
+		values := make([]attr.Value, 0, len(ids))
+		for _, id := range ids {
+			values = append(values, types.StringValue(id))
+		}
+		return types.SetValueMust(types.StringType, values)
+	}
+	null := types.SetNull(types.StringType)
+	for _, tc := range []struct {
+		name            string
+		planned, stored types.Set
+		want            string
+	}{
+		{"unset", null, null, ""},
+		{"all stored", set("p1", "p2"), set("p2", "p1"), ""},
+		{"one dropped", set("p1", "gone"), set("p1"), "ids: gone."},
+		{"older server", set("p1", "p2"), null, "ids: p1, p2."},
+	} {
+		var diags diag.Diagnostics
+		checkProjects(tc.planned, tc.stored, &diags)
+		if diags.HasError() != (tc.want != "") {
+			t.Errorf("%s: diagnostics = %v", tc.name, diags)
+			continue
+		}
+		if tc.want != "" && !strings.Contains(diags[0].Detail(), tc.want) {
+			t.Errorf("%s: detail = %q, want it to contain %q", tc.name, diags[0].Detail(), tc.want)
+		}
 	}
 }
 

@@ -27,6 +27,7 @@ const notificationJSON = `{
 	"slackId": "s1",
 	"telegramId": null,
 	"organizationId": "org1",
+	"projectIds": ["p1"],
 	"slack": {"slackId": "s1", "webhookUrl": "https://hooks.slack.com/services/x", "channel": "#ops"},
 	"telegram": null,
 	"discord": null,
@@ -55,7 +56,7 @@ func TestCreateSlackNotificationLocatesTheRecord(t *testing.T) {
 	}
 	if n.NotificationID != "n1" || n.Name != "ops" || !n.AppDeploy || n.AppBuildError || !n.DatabaseBackup || n.VolumeBackup ||
 		n.DokployRestart || !n.DokployBackup || n.DockerCleanup || !n.ServerThreshold || n.NotificationType != "slack" ||
-		n.CreatedAt != "2026-09-05T15:49:09.836Z" || n.OrganizationID != "org1" {
+		n.CreatedAt != "2026-09-05T15:49:09.836Z" || n.OrganizationID != "org1" || len(n.ProjectIDs) != 1 || n.ProjectIDs[0] != "p1" {
 		t.Errorf("notification = %+v", n)
 	}
 	if n.Slack == nil || n.Slack.SlackID != "s1" || n.Slack.WebhookURL != "https://hooks.slack.com/services/x" || n.Slack.Channel != "#ops" {
@@ -143,6 +144,9 @@ func TestNotificationRequestsFlattenTheBase(t *testing.T) {
 		if _, ok := m[k]; !ok {
 			t.Errorf("update body lacks %q: %s", k, raw)
 		}
+	}
+	if ids, ok := m["projectIds"]; !ok || ids != nil {
+		t.Errorf("projectIds = %v (present %v), want an explicit null, which clears the list", ids, ok)
 	}
 	if _, ok := m["NotificationBase"]; ok {
 		t.Errorf("update body nests the base instead of flattening it: %s", raw)

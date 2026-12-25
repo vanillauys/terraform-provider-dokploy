@@ -27,6 +27,10 @@ func TestSchemaValidatesAndEveryInputReplaces(t *testing.T) {
 			configurable, replaces = v.Required || v.Optional, len(v.PlanModifiers) > 0
 		case schema.BoolAttribute:
 			configurable, replaces = v.Required || v.Optional, len(v.PlanModifiers) > 0
+		case schema.SingleNestedAttribute:
+			configurable, replaces = v.Required || v.Optional, len(v.PlanModifiers) > 0
+		default:
+			t.Errorf("%s: this test does not know the attribute type %T", name, a)
 		}
 		if configurable && !replaces {
 			t.Errorf("%s is configurable but carries no plan modifier; Dokploy has no update path for API keys", name)

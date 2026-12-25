@@ -1711,6 +1711,61 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.32.0 census (probed 2026-12-24)
+//
+// The pin moved from v0.31.13 to v0.32.0 against a fresh v0.32.0 rig. The
+// census agrees with the upstream v0.31.13...v0.32.0 compare of the db
+// schema and the routers.
+//
+// Migration 0222 dropped columns. The server strips the key from a request
+// (HTTP 200) and leaves it out of each read:
+//
+//   - certificates autoRenew; server and schedule description; application
+//     title, subtitle, and enabled; gitea lastAuthenticatedAt; user
+//     isRegistered. The client still sends the first group, because an older
+//     server.update requires description. The resources keep the configured
+//     value in the state (tfutil.StringOrKept).
+//
+// Changes, checked:
+//
+//   - The 24 notification create and update endpoints take projectIds. null
+//     selects every project and clears a stored list; an absent key on an
+//     update keeps the list. [] is an HTTP 400. Unknown ids alone are an
+//     HTTP 400 "None of the selected projects exist in this organization",
+//     but next to a known id the server drops them without an error. A
+//     deleted project stays in the list, so that a channel never widens to
+//     every project. Only appDeploy, appBuildError, databaseBackup, and
+//     volumeBackup read the list.
+//   - user.createApiKey takes access, a union on type: readOnly {resources},
+//     custom {capabilities, resources}, and role (enterprise license, HTTP
+//     403 without it). An explicit null is an HTTP 400. resources null
+//     selects everything that the owner reaches; an id out of reach is an
+//     HTTP 403. The server adds each id that the key creates to a stored
+//     resources list. No endpoint updates access.
+//   - An API key with access gets HTTP 403 from user.get, and 401 from the
+//     lists of server, destination, registry, sshKey, and notification.
+//     user.session, organization.active, and project.all work. A readOnly
+//     key reads an env column as "[redacted]". CurrentUserID thus reads
+//     user.session, and ListAPIKeys needs a key without access.
+//   - application.update takes previewIsolatedVolumes. The migration stored
+//     false on each existing application; a new one reads true.
+//   - mcp.updateSettings {enabled} (instance owner only) sets
+//     webServerSettings.mcpEnabled. true without an HTTPS domain is an HTTP
+//     400. The value stays when the domain goes away.
+//   - server.checkConnection (GET, serverId) runs `echo ok` over SSH. A
+//     server without a key is an HTTP 500 "No SSH key available for this
+//     server".
+//   - schedule, backup, volumeBackups, and settings.updateLogCleanup reject
+//     an invalid cron expression (HTTP 400). 5 fields, 6 fields, and an alias
+//     such as "@daily" pass.
+//
+// Not modeled:
+//
+//   - resourceLimitProfile.*, custom roles, and the audit log: they need an
+//     enterprise license.
+//   - mcp.revokeConnection: the connections belong to a user who signs in
+//     from an AI client.
+//
 // # v0.31.13 census (probed 2026-12-21)
 //
 // The pin moved from v0.31.12 to v0.31.13 against a fresh v0.31.13 rig. The

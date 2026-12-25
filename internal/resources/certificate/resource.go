@@ -70,6 +70,7 @@ func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest
 			Description: "The private key in PEM format. Set this attribute or `private_key_wo`.",
 		},
 		"auto_renew": schema.BoolAttribute{
+			DeprecationMessage: tfutil.RemovedInDokployV032,
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 			Description: "Whether Dokploy renews the certificate. Defaults to `false`. Dokploy v0.32.0 removed this field, " +
 				"and no version can change it on a stored certificate, so a change updates the Terraform state only.",

@@ -64,7 +64,7 @@ resource "dokploy_user_permissions" "dev" {
 
 - `created_at` (String) Creation timestamp of the membership from the server.
 - `first_name` (String) First name, or null.
-- `is_registered` (Boolean) Whether the person completed the sign-up. Null on Dokploy v0.32.0 or later, which removed this field.
+- `is_registered` (Boolean, Deprecated) Whether the person completed the sign-up. Null on Dokploy v0.32.0 or later, which removed this field.
 - `last_name` (String) Last name, or null.
 - `member_id` (String) Id of the membership record in the active organization.
 - `role` (String) Member role: `owner`, `admin`, `member`, or a custom role.

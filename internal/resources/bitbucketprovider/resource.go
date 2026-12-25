@@ -191,13 +191,13 @@ func (r *bitbucketResource) Create(ctx context.Context, req resource.CreateReque
 	}
 	inUse := map[string]bool{"app_password": !cfg.AppPasswordWo.IsNull(), "api_token": !cfg.APITokenWo.IsNull()}
 	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
-	member, err := r.client.GetCurrentMember(ctx)
+	userID, err := r.client.CurrentUserID(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError("Reading the current user", err.Error())
 		return
 	}
 	created, err := r.client.CreateBitbucket(ctx, client.CreateBitbucketRequest{
-		AuthID:                 member.UserID,
+		AuthID:                 userID,
 		Name:                   plan.Name.ValueString(),
 		BitbucketUsername:      plan.Username.ValueString(),
 		AppPassword:            tfutil.SecretToCreate(plan.AppPassword, cfg.AppPasswordWo),

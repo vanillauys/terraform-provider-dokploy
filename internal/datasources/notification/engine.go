@@ -31,6 +31,7 @@ type Common struct {
 	DokployBackup   types.Bool   `tfsdk:"dokploy_backup"`
 	VolumeBackup    types.Bool   `tfsdk:"volume_backup"`
 	ServerThreshold types.Bool   `tfsdk:"server_threshold"`
+	ProjectIDs      types.List   `tfsdk:"project_ids"`
 	CreatedAt       types.String `tfsdk:"created_at"`
 }
 
@@ -45,6 +46,10 @@ func (c *Common) flatten(n *client.Notification) {
 	c.DokployBackup = types.BoolValue(n.DokployBackup)
 	c.VolumeBackup = types.BoolValue(n.VolumeBackup)
 	c.ServerThreshold = types.BoolValue(n.ServerThreshold)
+	c.ProjectIDs = types.ListNull(types.StringType)
+	if len(n.ProjectIDs) > 0 {
+		c.ProjectIDs = listOf(n.ProjectIDs)
+	}
 	c.CreatedAt = types.StringValue(n.CreatedAt)
 }
 
@@ -90,6 +95,7 @@ func NewDataSource[M any](k Kind[M]) func() datasource.DataSource {
 	for name, description := range boolAttributes {
 		attributes[name] = dsutil.Bool(description)
 	}
+	attributes["project_ids"] = dsutil.StringList("Ids of the projects that the channel reports on, or null for every project.")
 	attributes["created_at"] = dsutil.String("Creation timestamp from the server.")
 	maps.Copy(attributes, k.Attributes)
 	return dsutil.NewDataSource(dsutil.Record[M, client.Notification]{

@@ -49,9 +49,9 @@ type User struct {
 	APIKeys []APIKeySummary `json:"apiKeys"`
 }
 
-// GetCurrentMember returns the caller's own membership. gitlab.create and
-// bitbucket.create demand the caller's user id as authId; the resources
-// take it from here.
+// GetCurrentMember returns the caller's own membership. Since v0.32.0 it
+// answers 403 to an API key with restricted access. A caller that needs only
+// the user id uses CurrentUserID, which works for every key.
 func (c *Client) GetCurrentMember(ctx context.Context) (*Member, error) {
 	var m Member
 	if err := c.Get(ctx, "/user.get", nil, &m); err != nil {
@@ -70,6 +70,48 @@ type APIKeySummary struct {
 	Enabled   bool   `json:"enabled"`
 	ExpiresAt string `json:"expiresAt"`
 	CreatedAt string `json:"createdAt"`
+	// Access (v0.32.0) is nil on a key with full access, and on every key of
+	// an older server.
+	Access *APIKeyAccess `json:"access"`
+}
+
+// APIKeyAccess (v0.32.0) narrows what a key can do. It never adds to the
+// permissions of the key's owner. Type is "readOnly" or "custom"; the third
+// upstream type, "role", needs an enterprise license.
+//
+// Resources nil means every project that the owner can reach. The server adds
+// each id that the key creates to a non-nil Resources, so a read returns more
+// than the create sent.
+type APIKeyAccess struct {
+	Type         string              `json:"type"`
+	Capabilities *APIKeyCapabilities `json:"capabilities,omitempty"`
+	Resources    *APIKeyResources    `json:"resources"`
+}
+
+// APIKeyAccessTypes are the access types that need no license.
+var APIKeyAccessTypes = []string{"readOnly", "custom"}
+
+// APIKeyCapabilities is required for the type "custom" and unknown to the
+// type "readOnly".
+type APIKeyCapabilities struct {
+	CanCreateProjects       bool `json:"canCreateProjects"`
+	CanDeleteProjects       bool `json:"canDeleteProjects"`
+	CanCreateEnvironments   bool `json:"canCreateEnvironments"`
+	CanDeleteEnvironments   bool `json:"canDeleteEnvironments"`
+	CanCreateServices       bool `json:"canCreateServices"`
+	CanDeleteServices       bool `json:"canDeleteServices"`
+	CanAccessToDocker       bool `json:"canAccessToDocker"`
+	CanAccessToTraefikFiles bool `json:"canAccessToTraefikFiles"`
+	CanAccessToSSHKeys      bool `json:"canAccessToSSHKeys"`
+	CanAccessToGitProviders bool `json:"canAccessToGitProviders"`
+}
+
+// APIKeyResources needs all three lists; an empty one selects nothing. An id
+// that the owner cannot reach is an HTTP 403.
+type APIKeyResources struct {
+	AccessedProjects     []string `json:"accessedProjects"`
+	AccessedEnvironments []string `json:"accessedEnvironments"`
+	AccessedServices     []string `json:"accessedServices"`
 }
 
 // CreatedUser is what user.createUserWithCredentials returns.
@@ -176,7 +218,10 @@ type APIKeyMetadata struct {
 
 // CreateAPIKeyRequest. rateLimitEnabled defaults to TRUE on the server,
 // with a budget of 10 requests per 24 hours, so the resource always sends
-// it. expiresIn is in seconds and has a server-side minimum.
+// it. expiresIn is in seconds and has a server-side minimum. access rejects
+// null (HTTP 400), so a key with full access leaves it off. An older server
+// ignores access and creates a key with full access, and the response does not
+// show the difference: read the key back with ListAPIKeys.
 type CreateAPIKeyRequest struct {
 	Name                string         `json:"name"`
 	Prefix              *string        `json:"prefix,omitempty"`
@@ -185,6 +230,7 @@ type CreateAPIKeyRequest struct {
 	RateLimitEnabled    bool           `json:"rateLimitEnabled"`
 	RateLimitMax        *int64         `json:"rateLimitMax,omitempty"`
 	RateLimitTimeWindow *int64         `json:"rateLimitTimeWindow,omitempty"`
+	Access              *APIKeyAccess  `json:"access,omitempty"`
 }
 
 func (c *Client) CreateAPIKey(ctx context.Context, req CreateAPIKeyRequest) (*APIKey, error) {

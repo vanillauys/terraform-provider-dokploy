@@ -294,11 +294,13 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				"It has an effect only together with `network_ids`, and it applies on the next deploy.",
 		},
 		"title": schema.StringAttribute{
+			DeprecationMessage: tfutil.RemovedInDokployV032,
 			Optional: true,
 			Description: "Display title in the Dokploy UI. Omit it to show the name. Dokploy v0.32.0 removed this field: " +
 				"on v0.32.0 or later the value stays in the Terraform state only.",
 		},
 		"subtitle": schema.StringAttribute{
+			DeprecationMessage: tfutil.RemovedInDokployV032,
 			Optional: true,
 			Description: "Display subtitle in the Dokploy UI. Dokploy v0.32.0 removed this field: on v0.32.0 or later the " +
 				"value stays in the Terraform state only.",
@@ -376,6 +378,13 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				"wildcard": schema.StringAttribute{
 					Optional:    true,
 					Description: "Wildcard host for the preview domains, for example `*.preview.example.com`. Dokploy generates one host per pull request under it.",
+				},
+				"isolated_volumes": schema.BoolAttribute{
+					Optional: true,
+					Description: "`true` gives each preview its own empty volumes and skips the bind mounts. `false` lets the previews " +
+						"share the data of the application. If you omit it, the application keeps its current value: `true` for an " +
+						"application that Dokploy v0.32.0 or later created, and `false` for an older one. If you remove it from the " +
+						"configuration, the provider writes `true`. Dokploy v0.32.0 added this attribute.",
 				},
 			},
 		},
@@ -817,6 +826,10 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 		operationalChanged(plan, state) {
 		req, d := updateRequest(ctx, id, plan, cfg)
 		resp.Diagnostics.Append(d...)
+		if isolatedVolumesRemoved(ctx, plan.PreviewDeployments, state.PreviewDeployments, &resp.Diagnostics) {
+			isolated := true
+			req.PreviewIsolatedVolumes = &isolated
+		}
 		if resp.Diagnostics.HasError() {
 			return
 		}

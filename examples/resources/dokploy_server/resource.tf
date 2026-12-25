@@ -40,4 +40,8 @@ resource "dokploy_server" "builder" {
   # Builds that run at once on this server. Omit it to keep the Dokploy
   # default of 1.
   builds_concurrency = 2
+
+  # Run a command on the machine over SSH after the write. The apply fails if
+  # Dokploy cannot connect.
+  verify_connection = true
 }

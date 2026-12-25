@@ -6,6 +6,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `project_ids` on the twelve notification resources and data sources: limit
+  the deploy, build error, database backup, and volume backup messages of a
+  channel to some projects. Dokploy drops an unknown id without an error when
+  the set also has a known one, so the provider reports each dropped id. It
+  needs Dokploy v0.32.0 or later.
+- `access` on `dokploy_api_key`: a `readOnly` key, or a `custom` key with a
+  list of capabilities, for all or for some projects, environments, and
+  services. An older server ignores the limits and creates a key with full
+  access, so the provider reads the key back, deletes it, and fails. It needs
+  Dokploy v0.32.0 or later.
+- `preview_deployments.isolated_volumes` on `dokploy_application`: give each
+  preview its own empty volumes, or let the previews share the data of the
+  application. It needs Dokploy v0.32.0 or later.
+- `mcp_enabled` on `dokploy_web_server_settings`: serve the Dokploy MCP
+  server on the dashboard domain. It needs an HTTPS domain and Dokploy
+  v0.32.0 or later.
+- `verify_connection` on `dokploy_server`: test the SSH connection after the
+  write. It needs Dokploy v0.32.0 or later.
+
+### Deprecated
+
+- `auto_renew` on `dokploy_certificate`, `description` on `dokploy_server` and
+  `dokploy_schedule`, `title` and `subtitle` on `dokploy_application`, the same
+  attributes on the data sources, and `is_registered` on the `dokploy_user`
+  data source. Dokploy v0.32.0 removed the fields. v2.0.0 removes the
+  attributes.
+
 ### Fixed
 
 - Dokploy v0.32.0 removed the columns behind `description` on
@@ -24,6 +53,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `dokploy_gitlab_provider` and `dokploy_bitbucket_provider` read the user id
+  of the API key from an endpoint that also accepts a key with `access`.
+- The stated compatibility pin moves from Dokploy v0.31.13 to v0.32.0. The
+  census of a fresh v0.32.0 rig is in `internal/client/doc.go`
+  "v0.32.0 census". Resource limit profiles, custom roles, and the audit log
+  (enterprise license) are not modeled.
 - The descriptions of the cron attributes state that Dokploy v0.32.0 or later
   rejects an invalid cron expression, and that it accepts 5 fields, 6 fields,
   or an alias such as `@daily`.

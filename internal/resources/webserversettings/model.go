@@ -1,8 +1,6 @@
 package webserversettings
 
 import (
-	"sort"
-
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -22,6 +20,7 @@ type resourceModel struct {
 	BuildsConcurrency   types.Int64  `tfsdk:"builds_concurrency"`
 	TelemetryProviders  types.Set    `tfsdk:"telemetry_provider_ids"`
 	S3EnvAuth           types.Bool   `tfsdk:"s3_env_auth"`
+	MCPEnabled          types.Bool   `tfsdk:"mcp_enabled"`
 }
 
 // flatten maps the server row to the model. host and letsEncryptEmail read
@@ -47,18 +46,7 @@ func flatten(s *client.WebServerSettings, out *resourceModel) {
 	}
 	out.TelemetryProviders = types.SetValueMust(types.StringType, ids)
 	out.S3EnvAuth = types.BoolValue(s.S3EnvAuthOrganizationID != nil)
-}
-
-// telemetryProviderIDs returns the ids of a set in sorted order.
-func telemetryProviderIDs(s types.Set) []string {
-	ids := make([]string, 0, len(s.Elements()))
-	for _, v := range s.Elements() {
-		if str, ok := v.(types.String); ok {
-			ids = append(ids, str.ValueString())
-		}
-	}
-	sort.Strings(ids)
-	return ids
+	out.MCPEnabled = types.BoolValue(s.MCPEnabled)
 }
 
 // domainChanged reports whether the plan differs from the server in the
