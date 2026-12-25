@@ -6339,6 +6339,59 @@
         ]
       }
     },
+    "dokploy_preview_deployment": {
+      "version": 0,
+      "block": {
+        "attributes": [
+          {
+            "name": "app_name",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "application_id",
+            "type": "tftypes.String",
+            "required": true
+          },
+          {
+            "name": "branch",
+            "type": "tftypes.String",
+            "optional": true
+          },
+          {
+            "name": "created_at",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "deployment_timeout",
+            "type": "tftypes.String",
+            "optional": true,
+            "computed": true
+          },
+          {
+            "name": "id",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "status",
+            "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "tag",
+            "type": "tftypes.String",
+            "optional": true
+          },
+          {
+            "name": "url",
+            "type": "tftypes.String",
+            "computed": true
+          }
+        ]
+      }
+    },
     "dokploy_project": {
       "version": 0,
       "block": {
