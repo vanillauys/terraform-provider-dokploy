@@ -58,6 +58,7 @@ data "dokploy_pushover_notification" "ops" {
 - `dokploy_restart` (Boolean) Whether the channel gets a message when Dokploy restarts.
 - `expire` (Number) Seconds after which an emergency message stops repeating, or null.
 - `priority` (Number) Message priority from `-2` (lowest) to `2` (emergency).
+- `project_ids` (List of String) Ids of the projects that the channel reports on, or null for every project.
 - `retry` (Number) Seconds between repeats of an emergency message, or null.
 - `server_threshold` (Boolean) Whether the channel gets a message when a server crosses a resource threshold.
 - `volume_backup` (Boolean) Whether the channel gets a message when a volume backup runs.

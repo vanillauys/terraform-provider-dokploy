@@ -94,6 +94,116 @@
       "block": {
         "attributes": [
           {
+            "name": "access",
+            "nested": {
+              "nesting": "SINGLE",
+              "attributes": [
+                {
+                  "name": "capabilities",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "can_access_docker",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_access_git_providers",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_access_ssh_keys",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_access_traefik_files",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_create_environments",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_create_projects",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_create_services",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_delete_environments",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_delete_projects",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "can_delete_services",
+                        "type": "tftypes.Bool",
+                        "optional": true,
+                        "computed": true
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "resources",
+                  "nested": {
+                    "nesting": "SINGLE",
+                    "attributes": [
+                      {
+                        "name": "accessed_environments",
+                        "type": "tftypes.Set[tftypes.String]",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "accessed_projects",
+                        "type": "tftypes.Set[tftypes.String]",
+                        "optional": true,
+                        "computed": true
+                      },
+                      {
+                        "name": "accessed_services",
+                        "type": "tftypes.Set[tftypes.String]",
+                        "optional": true,
+                        "computed": true
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "type",
+                  "type": "tftypes.String",
+                  "required": true
+                }
+              ]
+            },
+            "optional": true
+          },
+          {
             "name": "created_at",
             "type": "tftypes.String",
             "computed": true
@@ -672,6 +782,11 @@
                   "computed": true
                 },
                 {
+                  "name": "isolated_volumes",
+                  "type": "tftypes.Bool",
+                  "optional": true
+                },
+                {
                   "name": "labels",
                   "type": "tftypes.List[tftypes.String]",
                   "optional": true
@@ -759,7 +874,8 @@
           {
             "name": "subtitle",
             "type": "tftypes.String",
-            "optional": true
+            "optional": true,
+            "deprecated": true
           },
           {
             "name": "swarm",
@@ -1153,7 +1269,8 @@
           {
             "name": "title",
             "type": "tftypes.String",
-            "optional": true
+            "optional": true,
+            "deprecated": true
           },
           {
             "name": "watch_paths",
@@ -1441,7 +1558,8 @@
             "name": "auto_renew",
             "type": "tftypes.Bool",
             "optional": true,
-            "computed": true
+            "computed": true,
+            "deprecated": true
           },
           {
             "name": "certificate_data",
@@ -1950,6 +2068,11 @@
             "required": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "optional": true,
@@ -2142,6 +2265,11 @@
             "name": "name",
             "type": "tftypes.String",
             "required": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
           },
           {
             "name": "server_threshold",
@@ -2367,6 +2495,11 @@
           {
             "name": "password_wo_version",
             "type": "tftypes.Number",
+            "optional": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
             "optional": true
           },
           {
@@ -2736,6 +2869,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "optional": true,
@@ -2814,6 +2952,11 @@
             "name": "name",
             "type": "tftypes.String",
             "required": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
           },
           {
             "name": "server_threshold",
@@ -4051,6 +4194,11 @@
             "name": "name",
             "type": "tftypes.String",
             "required": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
           },
           {
             "name": "server_threshold",
@@ -5451,6 +5599,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "optional": true,
@@ -6338,6 +6491,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
+          },
+          {
             "name": "retry",
             "type": "tftypes.Number",
             "optional": true
@@ -7105,6 +7263,11 @@
             "required": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "optional": true,
@@ -7156,7 +7319,8 @@
           {
             "name": "description",
             "type": "tftypes.String",
-            "optional": true
+            "optional": true,
+            "deprecated": true
           },
           {
             "name": "enabled",
@@ -7276,7 +7440,8 @@
           {
             "name": "description",
             "type": "tftypes.String",
-            "optional": true
+            "optional": true,
+            "deprecated": true
           },
           {
             "name": "enable_docker_cleanup",
@@ -7326,6 +7491,11 @@
             "type": "tftypes.String",
             "optional": true,
             "computed": true
+          },
+          {
+            "name": "verify_connection",
+            "type": "tftypes.Bool",
+            "optional": true
           }
         ]
       }
@@ -7389,6 +7559,11 @@
             "name": "name",
             "type": "tftypes.String",
             "required": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
           },
           {
             "name": "server_threshold",
@@ -7571,6 +7746,11 @@
             "required": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "optional": true,
@@ -7690,6 +7870,11 @@
             "name": "name",
             "type": "tftypes.String",
             "required": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.Set[tftypes.String]",
+            "optional": true
           },
           {
             "name": "server_threshold",
@@ -8565,6 +8750,12 @@
             "computed": true
           },
           {
+            "name": "mcp_enabled",
+            "type": "tftypes.Bool",
+            "optional": true,
+            "computed": true
+          },
+          {
             "name": "s3_env_auth",
             "type": "tftypes.Bool",
             "optional": true,
@@ -8740,6 +8931,11 @@
                   "computed": true
                 },
                 {
+                  "name": "isolated_volumes",
+                  "type": "tftypes.Bool",
+                  "computed": true
+                },
+                {
                   "name": "labels",
                   "type": "tftypes.List[tftypes.String]",
                   "computed": true
@@ -8811,12 +9007,14 @@
           {
             "name": "subtitle",
             "type": "tftypes.String",
-            "computed": true
+            "computed": true,
+            "deprecated": true
           },
           {
             "name": "title",
             "type": "tftypes.String",
-            "computed": true
+            "computed": true,
+            "deprecated": true
           }
         ]
       }
@@ -8997,7 +9195,8 @@
           {
             "name": "auto_renew",
             "type": "tftypes.Bool",
-            "computed": true
+            "computed": true,
+            "deprecated": true
           },
           {
             "name": "certificate_data",
@@ -9218,6 +9417,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "computed": true
@@ -9338,6 +9542,11 @@
             "name": "name",
             "type": "tftypes.String",
             "optional": true,
+            "computed": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
             "computed": true
           },
           {
@@ -9513,6 +9722,11 @@
             "name": "name",
             "type": "tftypes.String",
             "optional": true,
+            "computed": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
             "computed": true
           },
           {
@@ -9798,6 +10012,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "computed": true
@@ -9864,6 +10083,11 @@
             "name": "name",
             "type": "tftypes.String",
             "optional": true,
+            "computed": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
             "computed": true
           },
           {
@@ -10169,6 +10393,11 @@
             "name": "name",
             "type": "tftypes.String",
             "optional": true,
+            "computed": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
             "computed": true
           },
           {
@@ -10569,6 +10798,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "computed": true
@@ -10957,6 +11191,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
             "name": "retry",
             "type": "tftypes.Number",
             "computed": true
@@ -11205,6 +11444,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "computed": true
@@ -11249,7 +11493,8 @@
           {
             "name": "description",
             "type": "tftypes.String",
-            "computed": true
+            "computed": true,
+            "deprecated": true
           },
           {
             "name": "enabled",
@@ -11355,7 +11600,8 @@
           {
             "name": "description",
             "type": "tftypes.String",
-            "computed": true
+            "computed": true,
+            "deprecated": true
           },
           {
             "name": "enable_docker_cleanup",
@@ -11466,6 +11712,11 @@
             "name": "name",
             "type": "tftypes.String",
             "optional": true,
+            "computed": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
             "computed": true
           },
           {
@@ -11606,6 +11857,11 @@
             "computed": true
           },
           {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
+            "computed": true
+          },
+          {
             "name": "server_threshold",
             "type": "tftypes.Bool",
             "computed": true
@@ -11677,6 +11933,11 @@
             "name": "name",
             "type": "tftypes.String",
             "optional": true,
+            "computed": true
+          },
+          {
+            "name": "project_ids",
+            "type": "tftypes.List[tftypes.String]",
             "computed": true
           },
           {
@@ -11770,7 +12031,8 @@
           {
             "name": "is_registered",
             "type": "tftypes.Bool",
-            "computed": true
+            "computed": true,
+            "deprecated": true
           },
           {
             "name": "last_name",

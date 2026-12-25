@@ -42,8 +42,16 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.31.13 on 2026-12-21. Against the
-// v0.31.12 snapshot it adds the azureDevops endpoints,
+// Snapshot taken against Dokploy v0.32.0 on 2026-12-24. Against the
+// v0.31.13 snapshot it adds mcp.updateSettings, mcp.revokeConnection,
+// previewDeployment.create and deploy, and the resourceLimitProfile
+// endpoints. The notification endpoints gain projectIds, user.createApiKey
+// gains access, and application.update gains previewIsolatedVolumes and drops
+// title, subtitle and enabled. certificates.create drops autoRenew, the
+// schedule and server endpoints drop description, and the gitea endpoints
+// drop lastAuthenticatedAt. See doc.go "# v0.32.0 census".
+//
+// The v0.31.13 snapshot of 2026-12-21: against the v0.31.12 snapshot it adds the azureDevops endpoints,
 // application.saveAzureDevopsProvider, settings.updateS3EnvAuth and
 // gitProvider.updateRepositoryExclusions, and drops
 // notification.receiveNotification. application.update and compose.update
@@ -169,6 +177,7 @@ var endpointStructs = map[string]any{
 	"settings.updateDockerCleanup":      UpdateWebServerDockerCleanupRequest{},
 	"settings.updateBuildsConcurrency":  UpdateWebServerBuildsConcurrencyRequest{},
 	"settings.updateS3EnvAuth":          UpdateS3EnvAuthRequest{},
+	"mcp.updateSettings":                UpdateMCPSettingsRequest{},
 	"compose.deploy":                    DeployComposeRequest{},
 	"certificates.create":               CreateCertificateRequest{},
 	"certificates.update":               UpdateCertificateRequest{},
@@ -412,7 +421,6 @@ var censusExempt = map[string]map[string]string{
 		"accessToken":         "written by the OAuth handshake in the browser, never by configuration",
 		"refreshToken":        "written by the OAuth handshake in the browser, never by configuration",
 		"expiresAt":           "written by the OAuth handshake in the browser, never by configuration",
-		"lastAuthenticatedAt": "written by the OAuth handshake in the browser, never by configuration",
 		"giteaUsername":       "written by the OAuth handshake in the browser, never by configuration",
 		"organizationName":    "gitea.one does not return it; a write-only field cannot round-trip",
 	},
@@ -420,7 +428,6 @@ var censusExempt = map[string]map[string]string{
 		"accessToken":         "written by the OAuth handshake in the browser, never by configuration",
 		"refreshToken":        "written by the OAuth handshake in the browser, never by configuration",
 		"expiresAt":           "written by the OAuth handshake in the browser, never by configuration",
-		"lastAuthenticatedAt": "written by the OAuth handshake in the browser, never by configuration",
 		"giteaUsername":       "written by the OAuth handshake in the browser, never by configuration",
 		"organizationName":    "gitea.one does not return it; a write-only field cannot round-trip",
 	},
@@ -472,7 +479,6 @@ var censusExempt = map[string]map[string]string{
 			"applicationStatus": "server-mutable status; a deploy moves it, Terraform must not write it",
 			"createdAt":         "server-generated; not user configuration",
 			"refreshToken":      "server-generated webhook token; rotating it is an imperative operation",
-			"enabled":           "start/stop state; a desired_state attribute needs its own design (gap plan D1)",
 			"shmSize":           shmSizeReason,
 		},
 		sameReason("set through the application.save*Provider endpoints (dialect A), which the Dokploy UI uses",

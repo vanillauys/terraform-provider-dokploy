@@ -87,6 +87,13 @@ func (c *Client) GetServer(ctx context.Context, id string) (*Server, error) {
 	return &s, nil
 }
 
+// CheckServerConnection runs `echo ok` on a stored server over SSH (v0.32.0).
+// Unlike the TestConnection endpoints it is a GET with the id of a record,
+// and a failure is an HTTP 500, so Get tries it more than once.
+func (c *Client) CheckServerConnection(ctx context.Context, id string) error {
+	return c.Get(ctx, "/server.checkConnection", url.Values{"serverId": {id}}, nil)
+}
+
 func (c *Client) ListServers(ctx context.Context) ([]Server, error) {
 	var ss []Server
 	if err := c.Get(ctx, "/server.all", nil, &ss); err != nil {

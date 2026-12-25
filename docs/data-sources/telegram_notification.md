@@ -58,5 +58,6 @@ data "dokploy_telegram_notification" "ops" {
 - `dokploy_backup` (Boolean) Whether the channel gets a message when the Dokploy server backup runs.
 - `dokploy_restart` (Boolean) Whether the channel gets a message when Dokploy restarts.
 - `message_thread_id` (String) Topic id inside a forum group, or null.
+- `project_ids` (List of String) Ids of the projects that the channel reports on, or null for every project.
 - `server_threshold` (Boolean) Whether the channel gets a message when a server crosses a resource threshold.
 - `volume_backup` (Boolean) Whether the channel gets a message when a volume backup runs.

@@ -31,6 +31,10 @@ type Notification struct {
 	NotificationType string `json:"notificationType"`
 	CreatedAt        string `json:"createdAt"`
 	OrganizationID   string `json:"organizationId"`
+	// ProjectIDs (v0.32.0) limits the deploy, build and backup events to
+	// these projects. null means every project. The server keeps the id of a
+	// deleted project, so that the channel never widens to every project.
+	ProjectIDs []string `json:"projectIds"`
 
 	Slack      *SlackNotification      `json:"slack"`
 	Telegram   *TelegramNotification   `json:"telegram"`
@@ -137,9 +141,15 @@ type TeamsNotification struct {
 // full set, an update<Type> keeps an absent key, rejects a null string, and
 // answers 500 "No values to set" to a body that carries only name (probed
 // live, v0.30.5, 2026-09-05).
+//
+// ProjectIDs (probed live, v0.32.0, 2026-12-24): nil marshals to null, which
+// selects every project and clears a stored list. An empty list is an HTTP
+// 400. A list with only unknown ids is an HTTP 400 too, but a list with some
+// known ids stores those and drops the rest without an error.
 type NotificationBase struct {
 	Name string `json:"name"`
 	NotificationEvents
+	ProjectIDs *[]string `json:"projectIds"`
 }
 
 type CreateSlackNotificationRequest struct {

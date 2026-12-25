@@ -2,7 +2,7 @@
 
 [![Terraform Registry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.terraform.io%2Fv1%2Fproviders%2Fvanillauys%2Fdokploy&query=%24.version&prefix=v&label=registry&color=7B42BC&logo=terraform&logoColor=white)](https://registry.terraform.io/providers/vanillauys/dokploy/latest)
 [![Registry downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.terraform.io%2Fv2%2Fproviders%2Fvanillauys%2Fdokploy&query=%24.data.attributes.downloads&label=downloads&color=7B42BC)](https://registry.terraform.io/providers/vanillauys/dokploy/latest)
-[![Dokploy v0.31.13](https://img.shields.io/badge/Dokploy-v0.31.13-0EA5E9)](https://github.com/Dokploy/dokploy/releases/tag/v0.31.13)
+[![Dokploy v0.32.0](https://img.shields.io/badge/Dokploy-v0.32.0-0EA5E9)](https://github.com/Dokploy/dokploy/releases/tag/v0.32.0)
 [![test](https://github.com/vanillauys/terraform-provider-dokploy/actions/workflows/test.yml/badge.svg)](https://github.com/vanillauys/terraform-provider-dokploy/actions/workflows/test.yml)
 [![nightly acceptance](https://github.com/vanillauys/terraform-provider-dokploy/actions/workflows/nightly.yml/badge.svg)](https://github.com/vanillauys/terraform-provider-dokploy/actions/workflows/nightly.yml)
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=vanillauys_terraform-provider-dokploy&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=vanillauys_terraform-provider-dokploy)
@@ -136,6 +136,7 @@ that it stays out of your repository.
 
 | Provider | Dokploy pin |
 |----------|-------------|
+| 1.16.0 | v0.32.0 |
 | 1.15.0 | v0.31.13 |
 | 1.14.0 | v0.31.12 |
 | 1.13.0 – 1.13.1 | v0.31.8 |
@@ -225,8 +226,12 @@ them.
   `dokploy_web_server_settings` selects them for the Dokploy host only.
 - **The monitoring agent has no resource.** Configure the Dokploy
   monitoring agent of the host and of each remote server in the Dokploy UI.
-- **Repository exclusions of a git provider have no attribute.** They need
-  an enterprise license.
+- **Repository exclusions of a git provider, resource limit profiles, and
+  custom roles have no resource or attribute.** They need an enterprise
+  license.
+- **An API key with `access` cannot run every resource.** Dokploy answers
+  401 or 403 when such a key reads servers, destinations, registries,
+  notifications, or API keys. Use a key without `access` for those.
 - **`dokploy_azure_devops_provider` cannot detect a token change.** Dokploy
   never returns the personal access token, so the provider keeps the value
   of the configuration.

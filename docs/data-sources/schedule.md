@@ -61,7 +61,7 @@ data "dokploy_schedule" "cleanup" {
 - `command` (String) Command that the job runs.
 - `created_at` (String) Creation timestamp from the server.
 - `cron_expression` (String) Cron expression of the schedule.
-- `description` (String) Description of the job, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
+- `description` (String, Deprecated) Description of the job, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
 - `enabled` (Boolean) Whether the job runs.
 - `script` (String) Script of the job, or null.
 - `service_name` (String) Compose service name, or null.

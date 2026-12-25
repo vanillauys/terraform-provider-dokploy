@@ -45,7 +45,7 @@ resource "dokploy_schedule" "host_df" {
 
 ### Optional
 
-- `description` (String) Free-form description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
+- `description` (String, Deprecated) Free-form description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `enabled` (Boolean) Whether the job runs. Defaults to `true`. Dokploy leaves this field null for a schedule from the API alone, which is neither on nor off, and a schedule in the configuration that never fires is the worse failure.
 - `script` (String) Inline script body, as an alternative to a one-line `command`.
 - `service_id` (String) Id of the application, compose service, or server that the job runs on. Required for each `schedule_type` except `dokploy-server`, which has no parent. A change forces a replacement: the Dokploy update endpoint sets the new parent without a clear of the old one.

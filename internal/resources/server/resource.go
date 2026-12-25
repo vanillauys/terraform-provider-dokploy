@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -48,6 +49,8 @@ type resourceModel struct {
 	AppName             types.String `tfsdk:"app_name"`
 	OrganizationID      types.String `tfsdk:"organization_id"`
 	CreatedAt           types.String `tfsdk:"created_at"`
+	// VerifyConnection is provider-only: Dokploy stores no value for it.
+	VerifyConnection types.Bool `tfsdk:"verify_connection"`
 }
 
 func (r *serverResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -62,7 +65,8 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"Dokploy agent on the machine. After the first apply, open **Settings > Servers** in the Dokploy UI and run " +
 			"**Setup Server**. The setup is a long job over SSH, and the provider does not model it.\n\n" +
 			"~> Dokploy does not test the SSH connection on create or update. A wrong `ip_address`, `port`, `username`, " +
-			"or `ssh_key_id` applies successfully and fails at setup time.",
+			"or `ssh_key_id` applies successfully and fails at setup time. Set `verify_connection = true` to test the " +
+			"connection after the write.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -71,6 +75,7 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 			"description": schema.StringAttribute{
+				DeprecationMessage: tfutil.RemovedInDokployV032,
 				Optional: true,
 				Description: "Free-text description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value " +
 					"stays in the Terraform state only.",
@@ -129,6 +134,8 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Description:   "Creation timestamp from the server.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
+			"verify_connection": tfutil.VerifyConnectionAttribute("server.checkConnection", true,
+				"The test opens an SSH connection to the server, so it needs `ssh_key_id`. Dokploy v0.32.0 added the endpoint."),
 		},
 	}
 }
@@ -207,6 +214,19 @@ func (r *serverResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	flatten(created, &plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	r.verify(ctx, plan, &resp.Diagnostics)
+}
+
+// verify runs server.checkConnection, which takes the id of the stored
+// record, so Create and Update call it after the write. The state is set
+// first: a failed check leaves the record on the server.
+func (r *serverResource) verify(ctx context.Context, plan resourceModel, diags *diag.Diagnostics) {
+	if !plan.VerifyConnection.ValueBool() {
+		return
+	}
+	if err := r.client.CheckServerConnection(ctx, plan.ID.ValueString()); err != nil {
+		diags.AddError("Verifying server connection", err.Error())
+	}
 }
 
 // saveBuildsConcurrency calls server.updateBuildsConcurrency when the plan
@@ -279,6 +299,7 @@ func (r *serverResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 	flatten(s, &plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	r.verify(ctx, plan, &resp.Diagnostics)
 }
 
 func (r *serverResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

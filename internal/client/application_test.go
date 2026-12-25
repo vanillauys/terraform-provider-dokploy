@@ -306,7 +306,7 @@ func TestGetApplicationDecodesPreviewRollbackAndBuildFields(t *testing.T) {
 			"previewCertificateType":"letsencrypt","previewCustomCertResolver":"resolver","previewHttps":true,
 			"previewLabels":["traefik.enable=true"],"previewLimit":5,"previewPath":"/p","previewPort":4321,
 			"previewRequireCollaboratorPermissions":false,"previewWildcard":"*.preview.example.com",
-			"rollbackActive":true,"rollbackRegistryId":"reg-1",
+			"previewIsolatedVolumes":true,"rollbackActive":true,"rollbackRegistryId":"reg-1",
 			"buildServerId":"srv-1","buildRegistryId":"reg-2","cleanCache":true,"dropBuildPath":"/drop"}`,
 	})
 	defer srv.Close()
@@ -337,6 +337,7 @@ func TestGetApplicationDecodesPreviewRollbackAndBuildFields(t *testing.T) {
 		"previewPort":                           {got.PreviewPort, int64(4321)},
 		"previewRequireCollaboratorPermissions": {got.PreviewRequireCollaboratorPermissions, false},
 		"previewWildcard":                       {str(got.PreviewWildcard), "*.preview.example.com"},
+		"previewIsolatedVolumes":                {got.PreviewIsolatedVolumes != nil && *got.PreviewIsolatedVolumes, true},
 		"rollbackActive":                        {got.RollbackActive, true},
 		"rollbackRegistryId":                    {str(got.RollbackRegistryID), "reg-1"},
 		"buildServerId":                         {str(got.BuildServerID), "srv-1"},
@@ -374,5 +375,9 @@ func TestUpdateApplicationRequestCarriesPreviewRollbackAndBuildKeys(t *testing.T
 		if got, ok := m[key]; !ok || string(got) != want {
 			t.Errorf("%s = %s (present %v), want %s", key, got, ok, want)
 		}
+	}
+	// The one exception: absent keeps the stored value.
+	if got, ok := m["previewIsolatedVolumes"]; ok {
+		t.Errorf("previewIsolatedVolumes = %s, want the key absent", got)
 	}
 }

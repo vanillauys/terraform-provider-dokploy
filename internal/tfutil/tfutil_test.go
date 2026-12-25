@@ -5,10 +5,12 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -157,6 +159,22 @@ func TestStringSetRequestNullMeansNil(t *testing.T) {
 	got := StringSetRequest(ctx, set, &diags)
 	if got == nil || len(*got) != 1 || (*got)[0] != "a" {
 		t.Errorf("set -> %v, want &[a]", got)
+	}
+}
+
+func TestSetStrings(t *testing.T) {
+	if got := SetStrings(types.SetNull(types.StringType)); got != nil {
+		t.Errorf("null = %v, want nil", got)
+	}
+	if got := SetStrings(types.SetUnknown(types.StringType)); got != nil {
+		t.Errorf("unknown = %v, want nil", got)
+	}
+	if got := SetStrings(types.SetValueMust(types.StringType, nil)); got == nil || len(got) != 0 {
+		t.Errorf("empty = %#v, want an empty non-nil slice, which marshals to []", got)
+	}
+	set := types.SetValueMust(types.StringType, []attr.Value{types.StringValue("b"), types.StringValue("a")})
+	if got := SetStrings(set); !slices.Equal(got, []string{"a", "b"}) {
+		t.Errorf("set = %v, want [a b]", got)
 	}
 }
 

@@ -13,7 +13,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -21,6 +24,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -41,6 +45,7 @@ type Common struct {
 	DokployBackup   types.Bool   `tfsdk:"dokploy_backup"`
 	VolumeBackup    types.Bool   `tfsdk:"volume_backup"`
 	ServerThreshold types.Bool   `tfsdk:"server_threshold"`
+	ProjectIDs      types.Set    `tfsdk:"project_ids"`
 	// VerifyConnection is provider-only: Dokploy stores no value for it.
 	VerifyConnection types.Bool   `tfsdk:"verify_connection"`
 	CreatedAt        types.String `tfsdk:"created_at"`
@@ -48,7 +53,7 @@ type Common struct {
 
 // base maps the shared attributes onto the request base.
 func (c *Common) base() client.NotificationBase {
-	return client.NotificationBase{
+	b := client.NotificationBase{
 		Name: c.Name.ValueString(),
 		NotificationEvents: client.NotificationEvents{
 			AppDeploy:       c.AppDeploy.ValueBool(),
@@ -61,9 +66,32 @@ func (c *Common) base() client.NotificationBase {
 			ServerThreshold: c.ServerThreshold.ValueBool(),
 		},
 	}
+	if ids := tfutil.SetStrings(c.ProjectIDs); ids != nil {
+		b.ProjectIDs = &ids
+	}
+	return b
 }
 
-func (c *Common) flatten(n *client.Notification) {
+// checkProjects adds an error for each planned project that the server did
+// not store. Dokploy drops an unknown project id without an error when the
+// list also holds a known one, and a server before v0.32.0 ignores the list.
+func checkProjects(planned, stored types.Set, diags *diag.Diagnostics) {
+	kept := tfutil.SetStrings(stored)
+	var dropped []string
+	for _, id := range tfutil.SetStrings(planned) {
+		if !slices.Contains(kept, id) {
+			dropped = append(dropped, id)
+		}
+	}
+	if len(dropped) > 0 {
+		diags.AddAttributeError(path.Root("project_ids"), "Dokploy did not store all the projects",
+			"The channel does not have these project ids: "+strings.Join(dropped, ", ")+". Each id must be a project of the "+
+				"organization of the API key, and the server must have Dokploy v0.32.0 or later.")
+	}
+}
+
+func (c *Common) flatten(ctx context.Context, n *client.Notification, diags *diag.Diagnostics) {
+	c.ProjectIDs = tfutil.StringSetOrNull(ctx, n.ProjectIDs, diags)
 	c.ID = types.StringValue(n.NotificationID)
 	c.Name = types.StringValue(n.Name)
 	c.AppDeploy = types.BoolValue(n.AppDeploy)
@@ -101,6 +129,14 @@ func commonAttributes() map[string]schema.Attribute {
 		"dokploy_backup":   eventAttribute("when the Dokploy server backup runs"),
 		"volume_backup":    eventAttribute("when a volume backup runs"),
 		"server_threshold": eventAttribute("when a server crosses a resource threshold"),
+		"project_ids": schema.SetAttribute{
+			Optional: true, ElementType: types.StringType,
+			Description: "Ids of the projects that this channel reports on. The set limits the `app_deploy`, " +
+				"`app_build_error`, `database_backup`, and `volume_backup` messages. The other events are not part of a " +
+				"project, so the channel always gets them. Omit it to report on every project. An empty set is not valid. " +
+				"Dokploy v0.32.0 added this attribute.",
+			Validators: []validator.Set{setvalidator.SizeAtLeast(1), setvalidator.NoNullValues()},
+		},
 		"created_at": schema.StringAttribute{
 			Computed:      true,
 			Description:   "Creation timestamp from the server.",
@@ -220,8 +256,8 @@ func (r *genericResource[M]) Configure(_ context.Context, req resource.Configure
 	}
 }
 
-func (r *genericResource[M]) flatten(n *client.Notification, m *M) {
-	r.kind.Common(m).flatten(n)
+func (r *genericResource[M]) flatten(ctx context.Context, n *client.Notification, m *M, diags *diag.Diagnostics) {
+	r.kind.Common(m).flatten(ctx, n, diags)
 	r.kind.Flatten(n, m)
 }
 
@@ -243,9 +279,11 @@ func (r *genericResource[M]) Create(ctx context.Context, req resource.CreateRequ
 		resp.Diagnostics.AddError("Creating "+r.kind.Label+" notification", err.Error())
 		return
 	}
-	r.flatten(n, &plan)
+	planned := r.kind.Common(&plan).ProjectIDs
+	r.flatten(ctx, n, &plan, &resp.Diagnostics)
 	r.hideSecrets(&plan, inUse)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	checkProjects(planned, r.kind.Common(&plan).ProjectIDs, &resp.Diagnostics)
 }
 
 func (r *genericResource[M]) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -270,7 +308,7 @@ func (r *genericResource[M]) Read(ctx context.Context, req resource.ReadRequest,
 			fmt.Sprintf("notification %s is a %s channel, not %s; import it with the matching resource type", n.NotificationID, n.NotificationType, r.kind.Type))
 		return
 	}
-	r.flatten(n, &state)
+	r.flatten(ctx, n, &state, &resp.Diagnostics)
 	r.hideSecrets(&state, inUse)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
@@ -307,9 +345,11 @@ func (r *genericResource[M]) Update(ctx context.Context, req resource.UpdateRequ
 		resp.Diagnostics.AddError("Reading "+r.kind.Label+" notification after update", err.Error())
 		return
 	}
-	r.flatten(n, &plan)
+	planned := r.kind.Common(&plan).ProjectIDs
+	r.flatten(ctx, n, &plan, &resp.Diagnostics)
 	r.hideSecrets(&plan, inUse)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	checkProjects(planned, r.kind.Common(&plan).ProjectIDs, &resp.Diagnostics)
 }
 
 // resolveSecrets writes into plan the value each client call must send for

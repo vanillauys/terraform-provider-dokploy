@@ -72,7 +72,7 @@ resource "dokploy_redis" "cache" {
 - `builds_concurrency` (Number) Number of builds that the server runs at once.
 - `command` (String) Custom setup command, or null.
 - `created_at` (String) Creation timestamp from the server.
-- `description` (String) Free-text description, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
+- `description` (String, Deprecated) Free-text description, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
 - `enable_docker_cleanup` (Boolean) Whether the daily Docker cleanup runs on the server.
 - `ip_address` (String) IP address or hostname that Dokploy connects to.
 - `organization_id` (String) Id of the organization that owns the server.

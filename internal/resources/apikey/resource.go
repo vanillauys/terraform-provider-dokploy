@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -24,6 +25,8 @@ var (
 	_ resource.Resource                = (*apiKeyResource)(nil)
 	_ resource.ResourceWithConfigure   = (*apiKeyResource)(nil)
 	_ resource.ResourceWithImportState = (*apiKeyResource)(nil)
+
+	_ resource.ResourceWithValidateConfig = (*apiKeyResource)(nil)
 )
 
 type apiKeyResource struct{ client *client.Client }
@@ -38,6 +41,7 @@ type resourceModel struct {
 	RateLimitEnabled    types.Bool   `tfsdk:"rate_limit_enabled"`
 	RateLimitMax        types.Int64  `tfsdk:"rate_limit_max"`
 	RateLimitTimeWindow types.Int64  `tfsdk:"rate_limit_time_window"`
+	Access              *accessModel `tfsdk:"access"`
 	Key                 types.String `tfsdk:"key"`
 	ExpiresAt           types.String `tfsdk:"expires_at"`
 	CreatedAt           types.String `tfsdk:"created_at"`
@@ -62,6 +66,11 @@ func (r *apiKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"~> **`rate_limit_enabled` defaults to `false` here, not to the Dokploy default.** A raw " +
 			"`user.createApiKey` call enables a budget of 10 requests per 24 hours, which starves any automation; the " +
 			"Get started guide explains the two key shapes.\n\n" +
+			"~> **A key with `access` cannot run every resource of this provider.** A `readOnly` key cannot create, " +
+			"change, or delete anything, and Dokploy hides secret values from it. A `custom` key can manage projects, environments, and " +
+			"services with the correct capabilities. Resources of the organization, such as " +
+			"`dokploy_server`, `dokploy_registry`, `dokploy_destination`, `dokploy_api_key`, and the notifications, need a key without " +
+			"`access`.\n\n" +
 			"~> `terraform import` is not possible: Dokploy never returns the key again.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -100,6 +109,7 @@ func (r *apiKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Description:   "Length of the rate-limit window in milliseconds, when `rate_limit_enabled` is `true`.",
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
+			"access": accessAttribute(),
 			"key": schema.StringAttribute{
 				Computed: true, Sensitive: true,
 				Description:   "The API key. Dokploy returns it once, at creation.",
@@ -146,10 +156,17 @@ func (r *apiKeyResource) Create(ctx context.Context, req resource.CreateRequest,
 		RateLimitEnabled:    plan.RateLimitEnabled.ValueBool(),
 		RateLimitMax:        plan.RateLimitMax.ValueInt64Pointer(),
 		RateLimitTimeWindow: plan.RateLimitTimeWindow.ValueInt64Pointer(),
+		Access:              accessRequest(plan.Access),
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Creating API key", err.Error())
 		return
+	}
+	if plan.Access != nil {
+		if err := r.confirmAccess(ctx, created.ID); err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("access"), "Confirming the access of the API key", err.Error())
+			return
+		}
 	}
 	plan.ID = types.StringValue(created.ID)
 	plan.Key = types.StringValue(created.Key)

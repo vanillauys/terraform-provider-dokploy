@@ -80,6 +80,7 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					"configuration that never fires is the worse failure.",
 			},
 			"description": schema.StringAttribute{
+				DeprecationMessage: tfutil.RemovedInDokployV032,
 				Optional: true,
 				Description: "Free-form description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value " +
 					"stays in the Terraform state only.",

@@ -33,7 +33,7 @@ func TestFlattenValues(t *testing.T) {
 		ID: "w", ServerIP: strPtr("10.0.0.9"), CertificateType: "letsencrypt", HTTPS: true,
 		Host: strPtr("d.example.com"), LetsEncryptEmail: strPtr("a@example.com"),
 		EnableDockerCleanup: true, LogCleanupCron: strPtr("*/5 * * * *"), BuildsConcurrency: 3,
-		TelemetryProviderIDs: []string{"t1"}, S3EnvAuthOrganizationID: strPtr("org"),
+		TelemetryProviderIDs: []string{"t1"}, S3EnvAuthOrganizationID: strPtr("org"), MCPEnabled: true,
 	}, &m)
 	want := resourceModel{
 		ID: types.StringValue("w"), ServerIP: types.StringValue("10.0.0.9"),
@@ -43,6 +43,7 @@ func TestFlattenValues(t *testing.T) {
 		BuildsConcurrency:  types.Int64Value(3),
 		TelemetryProviders: types.SetValueMust(types.StringType, []attr.Value{types.StringValue("t1")}),
 		S3EnvAuth:          types.BoolValue(true),
+		MCPEnabled:         types.BoolValue(true),
 	}
 	if !reflect.DeepEqual(m, want) {
 		t.Errorf("flatten = %+v, want %+v", m, want)

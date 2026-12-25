@@ -78,6 +78,8 @@ var mustAlwaysSend = []struct {
 	{UpdateAzureDevopsRequest{}, []string{"name", "organizationUrl", "personalAccessToken"}},
 	// The notification updates keep an absent key and reject a null string,
 	// so the resource sends the full body; "" clears an optional string.
+	// projectIds clears with null and rejects [] (v0.32.0).
+	{NotificationBase{}, []string{"name", "projectIds"}},
 	{UpdateSlackNotificationRequest{}, []string{"name", "appDeploy", "serverThreshold", "webhookUrl", "channel"}},
 	{UpdateTelegramNotificationRequest{}, []string{"botToken", "chatId", "messageThreadId"}},
 	{UpdateMattermostNotificationRequest{}, []string{"webhookUrl", "channel", "username"}},
@@ -126,6 +128,15 @@ var mustAlwaysSend = []struct {
 	{UpdateWebServerBuildsConcurrencyRequest{}, []string{"buildsConcurrency"}},
 	// An absent enabled is a 400; false is the value that revokes.
 	{UpdateS3EnvAuthRequest{}, []string{"enabled"}},
+	{UpdateMCPSettingsRequest{}, []string{"enabled"}},
+	// An absent capability stores false; resources needs all three lists.
+	{APIKeyCapabilities{}, []string{
+		"canCreateProjects", "canDeleteProjects", "canCreateEnvironments", "canDeleteEnvironments",
+		"canCreateServices", "canDeleteServices", "canAccessToDocker", "canAccessToTraefikFiles",
+		"canAccessToSSHKeys", "canAccessToGitProviders",
+	}},
+	{APIKeyAccess{}, []string{"resources"}},
+	{APIKeyResources{}, []string{"accessedProjects", "accessedEnvironments", "accessedServices"}},
 	// An absent sharedWithOrganization stores false.
 	{ToggleGitProviderShareRequest{}, []string{"sharedWithOrganization"}},
 	// patch.update is dialect B; content clears with "".

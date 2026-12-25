@@ -61,7 +61,7 @@ resource "dokploy_certificate" "worker" {
 
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
-- `auto_renew` (Boolean) Whether Dokploy renews the certificate. Defaults to `false`. Dokploy v0.32.0 removed this field, and no version can change it on a stored certificate, so a change updates the Terraform state only.
+- `auto_renew` (Boolean, Deprecated) Whether Dokploy renews the certificate. Defaults to `false`. Dokploy v0.32.0 removed this field, and no version can change it on a stored certificate, so a change updates the Terraform state only.
 - `private_key` (String, Sensitive) The private key in PEM format. Set this attribute or `private_key_wo`.
 - `private_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `private_key`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `private_key` and `private_key_wo`. A new value reaches the server only when `private_key_wo_version` changes.
 - `private_key_wo_version` (Number) Version of `private_key_wo`. Change it to send the current `private_key_wo` value to the server. It needs `private_key_wo`.

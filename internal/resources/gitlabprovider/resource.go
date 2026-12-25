@@ -161,13 +161,13 @@ func (r *gitlabResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	inUse := map[string]bool{"secret": !cfg.SecretWo.IsNull()}
 	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
-	member, err := r.client.GetCurrentMember(ctx)
+	userID, err := r.client.CurrentUserID(ctx)
 	if err != nil {
 		resp.Diagnostics.AddError("Reading the current user", err.Error())
 		return
 	}
 	created, err := r.client.CreateGitlab(ctx, client.CreateGitlabRequest{
-		AuthID:            member.UserID,
+		AuthID:            userID,
 		Name:              plan.Name.ValueString(),
 		GitlabURL:         plan.GitlabURL.ValueString(),
 		ApplicationID:     plan.ApplicationID.ValueString(),

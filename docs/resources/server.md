@@ -5,7 +5,7 @@ subcategory: "Servers and SSH keys"
 description: |-
   A remote server that Dokploy manages over SSH. Services reference it through their server_id attribute, and Dokploy then builds and runs them on that machine instead of on the Dokploy host.
   ~> This resource stores the server record only. It does not run the setup that installs Docker and the Dokploy agent on the machine. After the first apply, open Settings > Servers in the Dokploy UI and run Setup Server. The setup is a long job over SSH, and the provider does not model it.
-  ~> Dokploy does not test the SSH connection on create or update. A wrong ip_address, port, username, or ssh_key_id applies successfully and fails at setup time.
+  ~> Dokploy does not test the SSH connection on create or update. A wrong ip_address, port, username, or ssh_key_id applies successfully and fails at setup time. Set verify_connection = true to test the connection after the write.
 ---
 
 # dokploy_server (Resource)
@@ -14,7 +14,7 @@ A remote server that Dokploy manages over SSH. Services reference it through the
 
 ~> **This resource stores the server record only.** It does not run the setup that installs Docker and the Dokploy agent on the machine. After the first apply, open **Settings > Servers** in the Dokploy UI and run **Setup Server**. The setup is a long job over SSH, and the provider does not model it.
 
-~> Dokploy does not test the SSH connection on create or update. A wrong `ip_address`, `port`, `username`, or `ssh_key_id` applies successfully and fails at setup time.
+~> Dokploy does not test the SSH connection on create or update. A wrong `ip_address`, `port`, `username`, or `ssh_key_id` applies successfully and fails at setup time. Set `verify_connection = true` to test the connection after the write.
 
 ## Example Usage
 
@@ -61,6 +61,10 @@ resource "dokploy_server" "builder" {
   # Builds that run at once on this server. Omit it to keep the Dokploy
   # default of 1.
   builds_concurrency = 2
+
+  # Run a command on the machine over SSH after the write. The apply fails if
+  # Dokploy cannot connect.
+  verify_connection = true
 }
 ```
 
@@ -76,12 +80,13 @@ resource "dokploy_server" "builder" {
 
 - `builds_concurrency` (Number) Number of builds that the server runs at once. Dokploy sets `1` on a new server. If you omit the attribute, the provider keeps the server value. The minimum is `1`.
 - `command` (String) Command that the setup runs on the server instead of the default installation. Omit it for the standard setup. If you remove it from the configuration, the provider clears it on the server.
-- `description` (String) Free-text description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
+- `description` (String, Deprecated) Free-text description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `enable_docker_cleanup` (Boolean) Run the daily Docker cleanup on the server. Defaults to `true`, the Dokploy default.
 - `port` (Number) SSH port. Defaults to `22`.
 - `server_type` (String) `deploy` for a server that runs services, or `build` for a server that only builds images. Defaults to `deploy`.
 - `ssh_key_id` (String) Id of the `dokploy_ssh_key` that Dokploy authenticates with. Omit it to store the record without a key; the setup then cannot run until you set one.
 - `username` (String) SSH user. Defaults to `root`, the user that the Dokploy setup script expects.
+- `verify_connection` (Boolean) Test the connection with `server.checkConnection` after the provider creates or updates the record, because the endpoint takes the id of a stored record. If the test fails, the apply fails with the server message, but the record stays on the server. After a failed create, Terraform marks the resource as tainted. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. The test opens an SSH connection to the server, so it needs `ssh_key_id`. Dokploy v0.32.0 added the endpoint.
 
 ### Read-Only
 

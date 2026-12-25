@@ -58,6 +58,26 @@ func SkipWithoutTerraformRegistry(t *testing.T) {
 	}
 }
 
+// UpgradeSteps applies config with a released provider version, then plans it
+// with the local build. The plan must be empty.
+func UpgradeSteps(version, config string) []resource.TestStep {
+	return []resource.TestStep{
+		{
+			ExternalProviders: map[string]resource.ExternalProvider{
+				"dokploy": {Source: "vanillauys/dokploy", VersionConstraint: version},
+			},
+			Config: config,
+		},
+		{
+			ProtoV6ProviderFactories: ProviderFactories(),
+			Config:                   config,
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+		},
+	}
+}
+
 // WriteOnlyVersionChecks skips a test whose configuration sets a write-only
 // attribute (a `<name>_wo` companion) on a CLI older than Terraform 1.11,
 // the first version with write-only attributes. The README states the
@@ -311,6 +331,46 @@ func GenerateSSHKey(t *testing.T) (publicKey, privateKey string) {
 		t.Fatal(err)
 	}
 	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(sshPub))), string(pem.EncodeToMemory(block))
+}
+
+// StartRigSSHServer starts a disposable SSH server on dokploy-network that
+// lets root in with publicKey, and returns its host name for the ip_address
+// of a dokploy_server. The two topologies of StartRigVault apply.
+func StartRigSSHServer(t *testing.T, publicKey string) string {
+	t.Helper()
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("TF_ACC is not set; acceptance tests are skipped")
+	}
+	rig := rigContainer()
+	inRig := rigExists(rig)
+	name := "acc-ssh-" + sdkacctest.RandStringFromCharSet(8, sdkacctest.CharSetAlphaNum)
+	run := rigDocker(rig, inRig, "run", "-d", "--name", name,
+		"--network", "dokploy-network", "-e", "PUBLIC_KEY="+publicKey,
+		"alpine:3", "sh", "-c",
+		`apk add --no-cache openssh-server && ssh-keygen -A && install -d -m 700 /root/.ssh &&
+echo "$PUBLIC_KEY" > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && exec /usr/sbin/sshd -D -e`,
+	)
+	if out, err := run.CombinedOutput(); err != nil {
+		t.Fatalf("starting rig SSH container %s: %v\n%s", name, err, out)
+	}
+	t.Cleanup(func() {
+		rm := rigDocker(rig, inRig, "rm", "-f", name)
+		if out, err := rm.CombinedOutput(); err != nil {
+			t.Logf("removing rig SSH container %s: %v\n%s", name, err, out)
+		}
+	})
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		// sshd -e logs this line to stderr when it accepts connections.
+		out, _ := rigDocker(rig, inRig, "logs", name).CombinedOutput()
+		if strings.Contains(string(out), "Server listening on") {
+			return name
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("rig SSH container %s did not become ready within 60s\n%s", name, out)
+		}
+		time.Sleep(time.Second)
+	}
 }
 
 

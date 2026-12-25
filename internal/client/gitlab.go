@@ -24,7 +24,7 @@ type GitlabProvider struct {
 	GitProvider       GitProvider `json:"gitProvider"`
 }
 
-// CreateGitlabRequest. authId is the caller's user id (GetCurrentMember);
+// CreateGitlabRequest. authId is the caller's user id (CurrentUserID);
 // the schema requires it although the API key implies it. gitlabInternalUrl
 // is the one nullable field; every other optional field is a plain string.
 type CreateGitlabRequest struct {

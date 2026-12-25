@@ -492,7 +492,6 @@
    "dockerfile",
    "dropBuildPath",
    "enableSubmodules",
-   "enabled",
    "endpointSpecSwarm",
    "env",
    "giteaBranch",
@@ -530,6 +529,7 @@
    "previewCustomCertResolver",
    "previewEnv",
    "previewHttps",
+   "previewIsolatedVolumes",
    "previewLabels",
    "previewLimit",
    "previewPath",
@@ -550,8 +550,6 @@
    "shmSize",
    "sourceType",
    "stopGracePeriodSwarm",
-   "subtitle",
-   "title",
    "triggerType",
    "ulimitsSwarm",
    "updateConfigSwarm",
@@ -789,7 +787,6 @@
  },
  "certificates.create": {
   "fields": [
-   "autoRenew",
    "certificateData",
    "certificateId",
    "name",
@@ -1734,7 +1731,6 @@
    "giteaInternalUrl",
    "giteaUrl",
    "giteaUsername",
-   "lastAuthenticatedAt",
    "name",
    "organizationName",
    "redirectUri",
@@ -1764,7 +1760,6 @@
    "giteaInternalUrl",
    "giteaUrl",
    "giteaUsername",
-   "lastAuthenticatedAt",
    "name",
    "organizationName",
    "redirectUri",
@@ -1874,7 +1869,6 @@
    "appName",
    "databasePassword",
    "databaseUser",
-   "description",
    "dockerImage",
    "enableNamespaces",
    "environmentId",
@@ -2183,6 +2177,22 @@
   ],
   "required": [
    "mariadbId"
+  ]
+ },
+ "mcp.revokeConnection": {
+  "fields": [
+   "id"
+  ],
+  "required": [
+   "id"
+  ]
+ },
+ "mcp.updateSettings": {
+  "fields": [
+   "enabled"
+  ],
+  "required": [
+   "enabled"
   ]
  },
  "mongo.changePassword": {
@@ -2609,6 +2619,7 @@
    "endpoint",
    "headers",
    "name",
+   "projectIds",
    "serverThreshold",
    "volumeBackup"
   ],
@@ -2627,6 +2638,7 @@
    "dokployBackup",
    "dokployRestart",
    "name",
+   "projectIds",
    "serverThreshold",
    "volumeBackup",
    "webhookUrl"
@@ -2656,6 +2668,7 @@
    "fromAddress",
    "name",
    "password",
+   "projectIds",
    "serverThreshold",
    "smtpPort",
    "smtpServer",
@@ -2693,6 +2706,7 @@
    "dokployRestart",
    "name",
    "priority",
+   "projectIds",
    "serverThreshold",
    "serverUrl",
    "volumeBackup"
@@ -2722,6 +2736,7 @@
    "dokployBackup",
    "dokployRestart",
    "name",
+   "projectIds",
    "serverThreshold",
    "volumeBackup",
    "webhookUrl"
@@ -2749,6 +2764,7 @@
    "dokployBackup",
    "dokployRestart",
    "name",
+   "projectIds",
    "serverThreshold",
    "username",
    "volumeBackup",
@@ -2778,6 +2794,7 @@
    "dokployRestart",
    "name",
    "priority",
+   "projectIds",
    "serverThreshold",
    "serverUrl",
    "topic",
@@ -2811,6 +2828,7 @@
    "expire",
    "name",
    "priority",
+   "projectIds",
    "retry",
    "serverThreshold",
    "userKey",
@@ -2833,6 +2851,7 @@
    "dokployRestart",
    "fromAddress",
    "name",
+   "projectIds",
    "serverThreshold",
    "toAddresses",
    "volumeBackup"
@@ -2862,6 +2881,7 @@
    "dokployBackup",
    "dokployRestart",
    "name",
+   "projectIds",
    "serverThreshold",
    "volumeBackup",
    "webhookUrl"
@@ -2889,6 +2909,7 @@
    "dokployBackup",
    "dokployRestart",
    "name",
+   "projectIds",
    "serverThreshold",
    "volumeBackup",
    "webhookUrl"
@@ -2918,6 +2939,7 @@
    "dokployRestart",
    "messageThreadId",
    "name",
+   "projectIds",
    "serverThreshold",
    "volumeBackup"
   ],
@@ -3095,6 +3117,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "serverThreshold",
    "volumeBackup"
   ],
@@ -3116,6 +3139,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "serverThreshold",
    "volumeBackup",
    "webhookUrl"
@@ -3139,6 +3163,7 @@
    "notificationId",
    "organizationId",
    "password",
+   "projectIds",
    "serverThreshold",
    "smtpPort",
    "smtpServer",
@@ -3166,6 +3191,7 @@
    "notificationId",
    "organizationId",
    "priority",
+   "projectIds",
    "serverThreshold",
    "serverUrl",
    "volumeBackup"
@@ -3187,6 +3213,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "serverThreshold",
    "volumeBackup",
    "webhookUrl"
@@ -3209,6 +3236,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "serverThreshold",
    "username",
    "volumeBackup",
@@ -3233,6 +3261,7 @@
    "ntfyId",
    "organizationId",
    "priority",
+   "projectIds",
    "serverThreshold",
    "serverUrl",
    "topic",
@@ -3257,6 +3286,7 @@
    "notificationId",
    "organizationId",
    "priority",
+   "projectIds",
    "pushoverId",
    "retry",
    "serverThreshold",
@@ -3281,6 +3311,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "resendId",
    "serverThreshold",
    "toAddresses",
@@ -3303,6 +3334,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "serverThreshold",
    "slackId",
    "volumeBackup",
@@ -3324,6 +3356,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "serverThreshold",
    "teamsId",
    "volumeBackup",
@@ -3348,6 +3381,7 @@
    "name",
    "notificationId",
    "organizationId",
+   "projectIds",
    "serverThreshold",
    "telegramId",
    "volumeBackup"
@@ -3738,7 +3772,25 @@
    "postgresId"
   ]
  },
+ "previewDeployment.create": {
+  "fields": [
+   "applicationId",
+   "branch",
+   "tag"
+  ],
+  "required": [
+   "applicationId"
+  ]
+ },
  "previewDeployment.delete": {
+  "fields": [
+   "previewDeploymentId"
+  ],
+  "required": [
+   "previewDeploymentId"
+  ]
+ },
+ "previewDeployment.deploy": {
   "fields": [
    "previewDeploymentId"
   ],
@@ -4110,6 +4162,60 @@
    "registryId"
   ]
  },
+ "resourceLimitProfile.assign": {
+  "fields": [
+   "resourceLimitProfileId",
+   "serverId"
+  ],
+  "required": [
+   "resourceLimitProfileId",
+   "serverId"
+  ]
+ },
+ "resourceLimitProfile.create": {
+  "fields": [
+   "limits",
+   "name"
+  ],
+  "required": [
+   "limits",
+   "name"
+  ]
+ },
+ "resourceLimitProfile.remove": {
+  "fields": [
+   "resourceLimitProfileId"
+  ],
+  "required": [
+   "resourceLimitProfileId"
+  ]
+ },
+ "resourceLimitProfile.setOverride": {
+  "fields": [
+   "cpuLimit",
+   "enabled",
+   "id",
+   "memoryLimit",
+   "type"
+  ],
+  "required": [
+   "enabled",
+   "id",
+   "type"
+  ]
+ },
+ "resourceLimitProfile.update": {
+  "fields": [
+   "limits",
+   "name",
+   "resourceLimitProfileId"
+  ],
+  "required": [
+   "limits",
+   "name",
+   "resourceLimitProfileId"
+  ]
+ },
  "rollback.delete": {
   "fields": [
    "rollbackId"
@@ -4204,7 +4310,6 @@
    "composeId",
    "createdAt",
    "cronExpression",
-   "description",
    "enabled",
    "name",
    "scheduleId",
@@ -4244,7 +4349,6 @@
    "composeId",
    "createdAt",
    "cronExpression",
-   "description",
    "enabled",
    "name",
    "scheduleId",
@@ -4321,7 +4425,6 @@
  },
  "server.create": {
   "fields": [
-   "description",
    "enableDockerCleanup",
    "ipAddress",
    "name",
@@ -4331,7 +4434,6 @@
    "username"
   ],
   "required": [
-   "description",
    "ipAddress",
    "name",
    "port",
@@ -4342,7 +4444,6 @@
  },
  "server.generateConnectCommand": {
   "fields": [
-   "description",
    "enableDockerCleanup",
    "name",
    "onboarding",
@@ -4380,7 +4481,6 @@
  "server.update": {
   "fields": [
    "command",
-   "description",
    "enableDockerCleanup",
    "ipAddress",
    "name",
@@ -4391,7 +4491,6 @@
    "username"
   ],
   "required": [
-   "description",
    "ipAddress",
    "name",
    "port",
@@ -5033,6 +5132,7 @@
  },
  "user.createApiKey": {
   "fields": [
+   "access",
    "expiresIn",
    "metadata",
    "name",

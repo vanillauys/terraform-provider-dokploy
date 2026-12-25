@@ -108,6 +108,13 @@ func (r *webServerSettingsResource) Schema(_ context.Context, _ resource.SchemaR
 					"`true` moves it from any other organization, and `false` takes it away from every organization. " +
 					"Defaults to `false`. Dokploy v0.31.13 added this attribute.",
 			},
+			"mcp_enabled": schema.BoolAttribute{
+				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+				Description: "Serve the Dokploy MCP server at `https://<host>/api/mcp`, so that an AI client can connect " +
+					"to Dokploy with the permissions of the user who signs in. It needs `host` and `https = true`. Only the " +
+					"instance owner can change it. If you remove the domain later, the setting stays on. " +
+					"Defaults to `false`. Dokploy v0.32.0 added this attribute.",
+			},
 		},
 	}
 }
@@ -160,7 +167,7 @@ func (r *webServerSettingsResource) apply(ctx context.Context, plan *resourceMod
 		}
 	}
 	if !plan.TelemetryProviders.IsUnknown() && !plan.TelemetryProviders.Equal(have.TelemetryProviders) {
-		ids := telemetryProviderIDs(plan.TelemetryProviders)
+		ids := tfutil.SetStrings(plan.TelemetryProviders)
 		// deployOnServer rejects an empty selection; removeOnServer clears it.
 		if len(ids) == 0 {
 			err = r.client.RemoveLocalVectorAgent(ctx)
@@ -174,6 +181,13 @@ func (r *webServerSettingsResource) apply(ctx context.Context, plan *resourceMod
 
 	if !plan.S3EnvAuth.Equal(have.S3EnvAuth) {
 		if err := r.client.UpdateS3EnvAuth(ctx, client.UpdateS3EnvAuthRequest{Enabled: plan.S3EnvAuth.ValueBool()}); err != nil {
+			return err
+		}
+	}
+
+	// After the domain group: true needs an HTTPS domain on the server.
+	if !plan.MCPEnabled.Equal(have.MCPEnabled) {
+		if err := r.client.UpdateMCPSettings(ctx, client.UpdateMCPSettingsRequest{Enabled: plan.MCPEnabled.ValueBool()}); err != nil {
 			return err
 		}
 	}

@@ -179,6 +179,34 @@ resource "dokploy_user_permissions" "dev" {
 For a person who was invited in the Dokploy UI, look the user up by email
 with the `dokploy_user` data source instead of the `dokploy_user` resource.
 
+## An API key that reaches one project
+
+Dokploy v0.32.0 limits what an API key can do. This key creates and deletes
+services in the production environment of one project. It cannot reach another
+project. Each set is exact, so name the environment too.
+
+```hcl
+resource "dokploy_project" "shop" {
+  name = "shop"
+}
+
+resource "dokploy_api_key" "shop_ci" {
+  name = "shop-ci"
+
+  access = {
+    type = "custom"
+    capabilities = {
+      can_create_services = true
+      can_delete_services = true
+    }
+    resources = {
+      accessed_projects     = [dokploy_project.shop.id]
+      accessed_environments = [dokploy_project.shop.production_environment_id]
+    }
+  }
+}
+```
+
 ## Items assigned to a teammate
 
 Dokploy v0.31.9 assigns each project, environment, and service to a user.

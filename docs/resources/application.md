@@ -232,9 +232,9 @@ resource "dokploy_application" "ha" {
 - `replicas` (Number) Number of container replicas. The Dokploy schema has no null variant for this field, so it always has a value. If `swarm.mode` is set, Dokploy uses the mode and ignores this attribute. Set `replicas` or `swarm.mode`, not both: the provider rejects the pair at plan time.
 - `rollback` (Attributes) Rollback settings: Dokploy keeps the image of each successful deploy, so that the UI can roll the application back to it. The rollback itself is imperative, and this provider does not manage it. Omit the block to write the Dokploy defaults, which keep rollbacks off. (see [below for nested schema](#nestedatt--rollback))
 - `server_id` (String) Id of the remote server that runs the application. Defaults to the Dokploy host.
-- `subtitle` (String) Display subtitle in the Dokploy UI. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
+- `subtitle` (String, Deprecated) Display subtitle in the Dokploy UI. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `swarm` (Attributes) The Docker Swarm service specification. Each attribute maps to one Dokploy column and keeps the Docker field names in snake case. Omit the block to write null to every column. A change starts a redeploy when `deploy_on_change` is true. (see [below for nested schema](#nestedatt--swarm))
-- `title` (String) Display title in the Dokploy UI. Omit it to show the name. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
+- `title` (String, Deprecated) Display title in the Dokploy UI. Omit it to show the name. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `watch_paths` (List of String) Glob paths that start an auto-deploy when they change. Applies to the `github` and `git` sources. Dokploy ignores it for `docker`. If you omit it, the provider clears any value from the Dokploy UI.
 
 ### Read-Only
@@ -383,6 +383,7 @@ Optional:
 - `enabled` (Boolean) Create a preview deployment for each pull request. Defaults to `false`.
 - `env` (String) Environment variables for the preview deployments, in the native Dokploy multiline `KEY=value` format.
 - `https` (Boolean) Serve the preview domains over HTTPS. Defaults to `false`.
+- `isolated_volumes` (Boolean) `true` gives each preview its own empty volumes and skips the bind mounts. `false` lets the previews share the data of the application. If you omit it, the application keeps its current value: `true` for an application that Dokploy v0.32.0 or later created, and `false` for an older one. If you remove it from the configuration, the provider writes `true`. Dokploy v0.32.0 added this attribute.
 - `labels` (List of String) Docker labels for the preview containers, as `key=value` strings. An empty list is not valid. Omit the attribute instead.
 - `limit` (Number) Maximum number of preview deployments that exist at once. Defaults to `3`.
 - `path` (String) External path that the preview domains match. Defaults to `"/"`.

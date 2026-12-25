@@ -205,6 +205,23 @@ func StringSetRequest(ctx context.Context, set types.Set, diags *diag.Diagnostic
 	return &items
 }
 
+// SetStrings returns the known strings of a set in sorted order, or nil for
+// a null or unknown set. It needs no diagnostics, so a request builder that
+// returns only the request can use it.
+func SetStrings(set types.Set) []string {
+	if set.IsNull() || set.IsUnknown() {
+		return nil
+	}
+	items := make([]string, 0, len(set.Elements()))
+	for _, v := range set.Elements() {
+		if s, ok := v.(types.String); ok && !s.IsNull() && !s.IsUnknown() {
+			items = append(items, s.ValueString())
+		}
+	}
+	slices.Sort(items)
+	return items
+}
+
 // StringListOrNull is StringSetOrNull for an ordered list attribute (the
 // `args` of a database engine): nil and [] both collapse to a NULL list.
 // The attribute is Optional with no default and a SizeAtLeast(1)
@@ -369,6 +386,11 @@ func RefreshTokenAttribute(webhookPath string) schema.StringAttribute {
 // backupCustomNamePattern is the customName regex of backup.create and
 // backup.update (Dokploy v0.31.0), without the empty alternative.
 var backupCustomNamePattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
+
+// RemovedInDokployV032 is the deprecation message of each attribute whose
+// column Dokploy v0.32.0 dropped.
+const RemovedInDokployV032 = "Dokploy v0.32.0 removed this field, so the attribute has no effect on v0.32.0 or later. " +
+	"The next major release of the provider removes the attribute."
 
 // CronDescription describes a cron attribute. Dokploy checks the expression on
 // every write since v0.32.0 (HTTP 400 "Invalid cron expression").

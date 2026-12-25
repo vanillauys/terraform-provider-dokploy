@@ -2,10 +2,51 @@
 page_title: "Upgrade guide"
 subcategory: ""
 description: |-
-  What each release since v0.11.0 needs from your configuration: nothing for v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
+  What each release since v0.11.0 needs from your configuration: nothing for v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
 ---
 
 # Upgrade guide
+
+## Upgrade to v1.16
+
+v1.16.0 has nothing breaking for the configuration. A v1.15 state loads with
+an empty plan: the first refresh reads `mcp_enabled` as `false`. v1.16.0
+targets Dokploy v0.32.0.
+
+1. Update the version constraint to `~> 1.16`.
+2. Run `terraform init -upgrade`.
+3. Run `terraform plan`. The plan must be empty.
+4. Upgrade Dokploy to v0.32.0.
+
+Upgrade the provider before you upgrade Dokploy. Dokploy v0.32.0 removed
+fields that v1.15.0 reads back. With v1.15.0, an apply that sets one of them
+fails, and `auto_renew = true` replaces the certificate.
+
+If you already run Dokploy v0.32.0 and changed a new setting in the Dokploy
+UI, the first plan is not empty. It turns off the MCP server and removes the
+project filter of a notification. To keep them, set `mcp_enabled` and
+`project_ids` in your configuration before you apply.
+
+These attributes have no effect on Dokploy v0.32.0 or later. They print a
+deprecation warning, and v2.0.0 removes them. Remove them from your
+configuration:
+
+- `auto_renew` on `dokploy_certificate`.
+- `description` on `dokploy_server` and `dokploy_schedule`.
+- `title` and `subtitle` on `dokploy_application`.
+- The same attributes on the data sources, and `is_registered` on the
+  `dokploy_user` data source.
+
+v1.16.0 adds these attributes. Each one needs Dokploy v0.32.0:
+
+- `project_ids` on the twelve notification resources.
+- `access` on `dokploy_api_key`, for a key that only reads or that has a list
+  of capabilities.
+- `preview_deployments.isolated_volumes` on `dokploy_application`. The Dokploy
+  upgrade stores `false` on each existing application, and a new application
+  gets `true`. The provider keeps the stored value until you set the attribute.
+- `mcp_enabled` on `dokploy_web_server_settings`.
+- `verify_connection` on `dokploy_server`.
 
 ## Upgrade to v1.15
 

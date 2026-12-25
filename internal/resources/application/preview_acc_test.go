@@ -312,3 +312,92 @@ resource "dokploy_application" "test" {
 		},
 	})
 }
+
+// isolated_volumes has no default: an unset attribute stays out of the state
+// and keeps the server value, and a removal writes true back.
+func TestAccApplication_previewIsolatedVolumes(t *testing.T) {
+	name := acctest.RandomName("app-preview-vol")
+	const attribute = "preview_deployments.isolated_volumes"
+	cfg := func(extra string) string {
+		return fmt.Sprintf(`
+resource "dokploy_project" "test" {
+  name = %q
+}
+
+resource "dokploy_application" "test" {
+  name             = %q
+  environment_id   = dokploy_project.test.environments[0].id
+  docker           = { image = "traefik/whoami:v1.10" }
+  deploy_on_change = false
+
+  preview_deployments = {
+    enabled = true
+%s
+  }
+}
+
+data "dokploy_application" "test" {
+  id = dokploy_application.test.id
+}`, name+"-proj", name, extra)
+	}
+	stored := func(want bool) resource.TestCheckFunc {
+		return resource.ComposeAggregateTestCheckFunc(
+			resource.TestCheckResourceAttr("data.dokploy_application.test", attribute, fmt.Sprint(want)),
+			fetchApplication(func(a *client.Application) error {
+				if a.PreviewIsolatedVolumes == nil || *a.PreviewIsolatedVolumes != want {
+					return fmt.Errorf("server previewIsolatedVolumes = %v, want %t", a.PreviewIsolatedVolumes, want)
+				}
+				return nil
+			}),
+		)
+	}
+	emptyPlan := resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkApplicationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config:           cfg(""),
+				Check:            resource.ComposeAggregateTestCheckFunc(resource.TestCheckNoResourceAttr("dokploy_application.test", attribute), stored(true)),
+				ConfigPlanChecks: emptyPlan,
+			},
+			{
+				Config:           cfg("    isolated_volumes = false"),
+				Check:            resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr("dokploy_application.test", attribute, "false"), stored(false)),
+				ConfigPlanChecks: emptyPlan,
+			},
+			{
+				Config:           cfg(""),
+				Check:            resource.ComposeAggregateTestCheckFunc(resource.TestCheckNoResourceAttr("dokploy_application.test", attribute), stored(true)),
+				ConfigPlanChecks: emptyPlan,
+			},
+		},
+	})
+}
+
+// The preview block of a v1.15.0 state has no isolated_volumes, and the
+// server reads true for it. The plan must stay empty.
+func TestAccApplication_upgradeFromV1_15(t *testing.T) {
+	acctest.SkipWithoutTerraformRegistry(t)
+	name := acctest.RandomName("app-up")
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkApplicationDestroy,
+		Steps: acctest.UpgradeSteps("1.15.0", fmt.Sprintf(`
+resource "dokploy_project" "test" {
+  name = %q
+}
+
+resource "dokploy_application" "test" {
+  name             = %q
+  environment_id   = dokploy_project.test.production_environment_id
+  docker           = { image = "traefik/whoami:v1.10" }
+  deploy_on_change = false
+
+  preview_deployments = {
+    enabled = true
+  }
+}`, name+"-proj", name)),
+	})
+}

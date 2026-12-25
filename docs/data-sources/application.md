@@ -50,8 +50,8 @@ data "dokploy_application" "by_name" {
 - `rollback` (Attributes) Rollback settings. (see [below for nested schema](#nestedatt--rollback))
 - `source_type` (String) Configured source type: `github`, `gitlab`, `bitbucket`, `gitea`, `azure-devops`, `git`, `docker`, or `drop`.
 - `status` (String) Application status.
-- `subtitle` (String) Display subtitle in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
-- `title` (String) Display title in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
+- `subtitle` (String, Deprecated) Display subtitle in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
+- `title` (String, Deprecated) Display title in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
 
 <a id="nestedatt--preview_deployments"></a>
 ### Nested Schema for `preview_deployments`
@@ -64,6 +64,7 @@ Read-Only:
 - `enabled` (Boolean) Whether Dokploy creates a preview deployment for each pull request.
 - `env` (String) Environment variables for the preview deployments, or null.
 - `https` (Boolean) Whether the preview domains are served over HTTPS.
+- `isolated_volumes` (Boolean) Whether each preview gets its own empty volumes, or null on a server before Dokploy v0.32.0.
 - `labels` (List of String) Docker labels for the preview containers, or null.
 - `limit` (Number) Maximum number of preview deployments that exist at once.
 - `path` (String) External path that the preview domains match.

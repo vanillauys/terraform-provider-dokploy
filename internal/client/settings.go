@@ -28,6 +28,20 @@ type WebServerSettings struct {
 	// keyless destinations can use the IAM role or the environment
 	// credentials of the Dokploy host. null means no organization can.
 	S3EnvAuthOrganizationID *string `json:"s3EnvAuthOrganizationId"`
+	// MCPEnabled (v0.32.0) turns on the MCP server at <host>/api/mcp.
+	MCPEnabled bool `json:"mcpEnabled"`
+}
+
+// UpdateMCPSettingsRequest is the body of mcp.updateSettings (v0.32.0). Only
+// the instance owner can call it. true needs an HTTPS dashboard domain (HTTP
+// 400 "Set a domain with HTTPS for Dokploy first"). The setting stays on when
+// the domain goes away later.
+type UpdateMCPSettingsRequest struct {
+	Enabled bool `json:"enabled"`
+}
+
+func (c *Client) UpdateMCPSettings(ctx context.Context, req UpdateMCPSettingsRequest) error {
+	return c.Post(ctx, "/mcp.updateSettings", req, nil)
 }
 
 // UpdateS3EnvAuthRequest is the body of settings.updateS3EnvAuth (v0.31.13).

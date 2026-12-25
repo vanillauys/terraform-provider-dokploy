@@ -49,7 +49,7 @@ func TestNoSecretReachesADataSource(t *testing.T) {
 					t.Errorf("the data source has the secret attribute %q", secret)
 				}
 			}
-			for _, required := range []string{"id", "name", "created_at", "app_deploy", "server_threshold"} {
+			for _, required := range []string{"id", "name", "created_at", "app_deploy", "server_threshold", "project_ids"} {
 				if _, found := resp.Schema.Attributes[required]; !found {
 					t.Errorf("the data source lacks the attribute %q", required)
 				}
@@ -73,6 +73,14 @@ func TestFlattenChannelAttributes(t *testing.T) {
 		pushover.CreatedAt.ValueString() != "2026-09-30T00:00:00Z" || pushover.Priority.ValueInt64() != 2 ||
 		!pushover.Retry.IsNull() || !pushover.Expire.IsNull() {
 		t.Errorf("pushover model = %+v", pushover)
+	}
+	if !pushover.ProjectIDs.IsNull() {
+		t.Errorf("project_ids = %v, want null for every project", pushover.ProjectIDs)
+	}
+	n.ProjectIDs = []string{"p1"}
+	k.Common(&pushover).flatten(n)
+	if len(pushover.ProjectIDs.Elements()) != 1 {
+		t.Errorf("project_ids = %v, want one id", pushover.ProjectIDs)
 	}
 	var email EmailModel
 	e := EmailKind()

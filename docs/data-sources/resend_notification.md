@@ -57,6 +57,7 @@ data "dokploy_resend_notification" "ops" {
 - `dokploy_backup` (Boolean) Whether the channel gets a message when the Dokploy server backup runs.
 - `dokploy_restart` (Boolean) Whether the channel gets a message when Dokploy restarts.
 - `from_address` (String) Sender address.
+- `project_ids` (List of String) Ids of the projects that the channel reports on, or null for every project.
 - `server_threshold` (Boolean) Whether the channel gets a message when a server crosses a resource threshold.
 - `to_addresses` (List of String) Recipient addresses.
 - `volume_backup` (Boolean) Whether the channel gets a message when a volume backup runs.

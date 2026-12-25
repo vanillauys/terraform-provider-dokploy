@@ -67,7 +67,7 @@ func (d *userDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 			"role":          schema.StringAttribute{Computed: true, Description: "Member role: `owner`, `admin`, `member`, or a custom role."},
 			"first_name":    schema.StringAttribute{Computed: true, Description: "First name, or null."},
 			"last_name":     schema.StringAttribute{Computed: true, Description: "Last name, or null."},
-			"is_registered": schema.BoolAttribute{Computed: true, Description: "Whether the person completed the sign-up. Null on Dokploy v0.32.0 or later, which removed this field."},
+			"is_registered": schema.BoolAttribute{Computed: true, DeprecationMessage: tfutil.RemovedInDokployV032, Description: "Whether the person completed the sign-up. Null on Dokploy v0.32.0 or later, which removed this field."},
 			"created_at":    schema.StringAttribute{Computed: true, Description: "Creation timestamp of the membership from the server."},
 		},
 	}
