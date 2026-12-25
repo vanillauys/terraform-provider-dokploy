@@ -50,7 +50,8 @@ data "dokploy_server" "by_id" {
 					resource.TestCheckResourceAttr("data.dokploy_server.by_name", "username", "root"),
 					resource.TestCheckResourceAttr("data.dokploy_server.by_name", "builds_concurrency", "1"),
 					resource.TestCheckResourceAttr("data.dokploy_server.by_name", "server_type", "deploy"),
-					resource.TestCheckResourceAttr("data.dokploy_server.by_name", "description", "fixture"),
+					// Dokploy v0.32.0 never returns the description.
+					resource.TestCheckNoResourceAttr("data.dokploy_server.by_name", "description"),
 					resource.TestCheckNoResourceAttr("data.dokploy_server.by_name", "ssh_key_id"),
 					resource.TestCheckResourceAttrSet("data.dokploy_server.by_name", "status"),
 					resource.TestCheckResourceAttrSet("data.dokploy_server.by_name", "app_name"),

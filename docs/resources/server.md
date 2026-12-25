@@ -28,10 +28,9 @@ resource "dokploy_ssh_key" "deploy" {
 }
 
 resource "dokploy_server" "worker" {
-  name        = "worker-1"
-  description = "Runs the production services"
-  ip_address  = "203.0.113.10"
-  ssh_key_id  = dokploy_ssh_key.deploy.id
+  name       = "worker-1"
+  ip_address = "203.0.113.10"
+  ssh_key_id = dokploy_ssh_key.deploy.id
   # port, username, server_type, and enable_docker_cleanup keep the Dokploy
   # defaults: 22, root, deploy, true.
 }
@@ -77,7 +76,7 @@ resource "dokploy_server" "builder" {
 
 - `builds_concurrency` (Number) Number of builds that the server runs at once. Dokploy sets `1` on a new server. If you omit the attribute, the provider keeps the server value. The minimum is `1`.
 - `command` (String) Command that the setup runs on the server instead of the default installation. Omit it for the standard setup. If you remove it from the configuration, the provider clears it on the server.
-- `description` (String) Free-text description. If you remove it from the configuration, the provider clears it on the server.
+- `description` (String) Free-text description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `enable_docker_cleanup` (Boolean) Run the daily Docker cleanup on the server. Defaults to `true`, the Dokploy default.
 - `port` (Number) SSH port. Defaults to `22`.
 - `server_type` (String) `deploy` for a server that runs services, or `build` for a server that only builds images. Defaults to `deploy`.

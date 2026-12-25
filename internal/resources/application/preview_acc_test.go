@@ -118,7 +118,9 @@ resource "dokploy_application" "test" {
 				// (application.create does not accept them).
 				Config: full,
 				Check: resource.ComposeAggregateTestCheckFunc(
+					// Dokploy v0.32.0 never returns the title and the subtitle.
 					resource.TestCheckResourceAttr("dokploy_application.test", "title", "Preview app"),
+					resource.TestCheckResourceAttr("dokploy_application.test", "subtitle", "Acceptance"),
 					resource.TestCheckResourceAttr("dokploy_application.test", "preview_deployments.enabled", "true"),
 					resource.TestCheckResourceAttr("dokploy_application.test", "preview_deployments.limit", "5"),
 					resource.TestCheckResourceAttr("dokploy_application.test", "preview_deployments.build_secrets", "SECRET=1"),
@@ -129,8 +131,6 @@ resource "dokploy_application" "test" {
 					resource.TestCheckResourceAttr("dokploy_application.test", "clean_cache", "true"),
 					fetchApplication(func(a *client.Application) error {
 						for field, got := range map[string]struct{ have, want any }{
-							"title":                                 {str(a.Title), "Preview app"},
-							"subtitle":                              {str(a.Subtitle), "Acceptance"},
 							"icon":                                  {str(a.Icon), "lucide:rocket"},
 							"isPreviewDeploymentsActive":            {a.IsPreviewDeploymentsActive, true},
 							"previewEnv":                            {str(a.PreviewEnv), "PREVIEW=1"},

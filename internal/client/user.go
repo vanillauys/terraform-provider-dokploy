@@ -37,13 +37,14 @@ type Member struct {
 	User                    User     `json:"user"`
 }
 
-// User is the account record nested in a Member.
+// User is the account record nested in a Member. isRegistered is nil from
+// Dokploy v0.32.0 on: migration 0222 dropped the column.
 type User struct {
 	ID           string `json:"id"`
 	Email        string `json:"email"`
 	FirstName    string `json:"firstName"`
 	LastName     string `json:"lastName"`
-	IsRegistered bool   `json:"isRegistered"`
+	IsRegistered *bool  `json:"isRegistered"`
 	// APIKeys is present on user.get only.
 	APIKeys []APIKeySummary `json:"apiKeys"`
 }

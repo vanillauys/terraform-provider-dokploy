@@ -83,11 +83,11 @@ jobs:
       # Move it when the pin moves.
       - name: Install Dokploy on the runner
         env:
-          DOKPLOY_VERSION: v0.31.13
+          DOKPLOY_VERSION: v0.32.0
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf -o "$RUNNER_TEMP/install.sh" https://dokploy.com/install.sh
-          echo "3800daa325e04c12cc607a3b78ff581ff356b9d5047111541deef3ae984c41fd  $RUNNER_TEMP/install.sh" | sha256sum -c -
+          echo "03f7cfb2e445f474b22add2df3564cb2f177d4f01fcec1a3a9575b679c803a3a  $RUNNER_TEMP/install.sh" | sha256sum -c -
           sudo DOKPLOY_VERSION="$DOKPLOY_VERSION" bash "$RUNNER_TEMP/install.sh"
       # No separate "wait for Dokploy" step: `GET /` answering is not a
       # readiness signal for the auth stack, which is what we actually need.

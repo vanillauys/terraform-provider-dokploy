@@ -69,7 +69,7 @@ resource "dokploy_backup" "nextcloud_db" {
 
 ### Required
 
-- `cron_expression` (String) Standard five-field cron expression, for example `0 4 * * *`.
+- `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 4 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs.
 - `database` (String) Name of the database to dump.
 - `destination_id` (String) Id of the `dokploy_destination` that receives the dumps.
 - `prefix` (String) Key prefix inside the destination bucket, for example `backups/app/`.

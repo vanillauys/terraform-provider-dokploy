@@ -85,7 +85,7 @@ func (r *webServerSettingsResource) Schema(_ context.Context, _ resource.SchemaR
 			"log_cleanup_cron": schema.StringAttribute{
 				Optional: true, Computed: true, Default: stringdefault.StaticString("0 0 * * *"),
 				Description: "Cron expression of the Traefik access-log cleanup, which keeps the last 1000 lines. " +
-					"Defaults to `0 0 * * *`. Set `\"\"` to stop the cleanup. Dokploy does not validate the expression.",
+					"Defaults to `0 0 * * *`. Set `\"\"` to stop the cleanup. Dokploy v0.32.0 or later rejects an invalid expression.",
 			},
 			"builds_concurrency": schema.Int64Attribute{
 				Optional: true, Computed: true, Default: int64default.StaticInt64(1),

@@ -54,7 +54,8 @@ data "dokploy_application" "by_name" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("data.dokploy_application.test", "name", name),
 					resource.TestCheckResourceAttr("data.dokploy_application.test", "source_type", "docker"),
-					resource.TestCheckResourceAttr("data.dokploy_application.test", "title", "Data source fixture"),
+					// Dokploy v0.32.0 never returns the title.
+					resource.TestCheckNoResourceAttr("data.dokploy_application.test", "title"),
 					resource.TestCheckNoResourceAttr("data.dokploy_application.test", "subtitle"),
 					resource.TestCheckNoResourceAttr("data.dokploy_application.test", "icon"),
 					resource.TestCheckResourceAttr("data.dokploy_application.test", "preview_deployments.enabled", "false"),

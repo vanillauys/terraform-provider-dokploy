@@ -184,3 +184,13 @@ func TestFlattenEmptyParentColumnBecomesNullServiceID(t *testing.T) {
 		t.Errorf("service_id = %q, want null: an empty parent column means unset", out.ServiceID.ValueString())
 	}
 }
+
+// TestFlattenKeepsTheDescription pins Dokploy v0.32.0, which accepts a
+// description and never returns it.
+func TestFlattenKeepsTheDescription(t *testing.T) {
+	out := resourceModel{Description: types.StringValue("nightly")}
+	flatten(&client.Schedule{ScheduleID: "s1", ScheduleType: "dokploy-server"}, &out)
+	if out.Description.ValueString() != "nightly" {
+		t.Errorf("description = %v, want the configured value", out.Description)
+	}
+}

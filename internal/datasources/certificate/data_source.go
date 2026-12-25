@@ -56,7 +56,7 @@ func (d *certificateDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 	attrs := lookup.Attributes()
 	attrs["certificate_data"] = dsutil.String("The certificate chain in PEM format.")
 	attrs["certificate_path"] = dsutil.String("Name of the Traefik certificate file that Dokploy generates.")
-	attrs["auto_renew"] = dsutil.Bool("Whether Dokploy renews the certificate.")
+	attrs["auto_renew"] = dsutil.Bool("Whether Dokploy renews the certificate. Null on Dokploy v0.32.0 or later, which removed this field.")
 	attrs["server_id"] = dsutil.String("Id of the server that serves the certificate, or null for the Dokploy host.")
 	attrs["organization_id"] = dsutil.String("Id of the organization that owns the certificate.")
 	resp.Schema = schema.Schema{Description: lookup.Description(), Attributes: attrs}
@@ -101,7 +101,7 @@ func (d *certificateDataSource) Read(ctx context.Context, req datasource.ReadReq
 	config.Name = types.StringValue(found.Name)
 	config.CertificateData = types.StringValue(found.CertificateData)
 	config.CertificatePath = types.StringValue(found.CertificatePath)
-	config.AutoRenew = types.BoolValue(found.AutoRenew)
+	config.AutoRenew = types.BoolPointerValue(found.AutoRenew)
 	config.ServerID = tfutil.StringOrNull(&found.ServerID)
 	config.OrganizationID = types.StringValue(found.OrganizationID)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)

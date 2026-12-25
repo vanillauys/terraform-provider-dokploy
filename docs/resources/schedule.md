@@ -39,19 +39,19 @@ resource "dokploy_schedule" "host_df" {
 ### Required
 
 - `command` (String) Command to run.
-- `cron_expression` (String) Standard five-field cron expression, for example `0 3 * * *`. Dokploy does not validate it at write time. A malformed expression never fires.
+- `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 3 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs.
 - `name` (String) Display name.
 - `schedule_type` (String) The target of the job: `application`, `compose`, `server`, or `dokploy-server`. `dokploy-server` runs on the Dokploy host and takes no `service_id`. A change forces a replacement.
 
 ### Optional
 
-- `description` (String) Free-form description.
+- `description` (String) Free-form description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `enabled` (Boolean) Whether the job runs. Defaults to `true`. Dokploy leaves this field null for a schedule from the API alone, which is neither on nor off, and a schedule in the configuration that never fires is the worse failure.
 - `script` (String) Inline script body, as an alternative to a one-line `command`.
 - `service_id` (String) Id of the application, compose service, or server that the job runs on. Required for each `schedule_type` except `dokploy-server`, which has no parent. A change forces a replacement: the Dokploy update endpoint sets the new parent without a clear of the old one.
 - `service_name` (String) Name of the specific container to run in, for compose services with more than one.
 - `shell_type` (String) Shell for the command: `bash` or `sh`. Defaults to `bash`.
-- `timezone` (String) IANA timezone for the cron expression, for example `Africa/Johannesburg`. Defaults to the server timezone.
+- `timezone` (String) IANA timezone for the cron expression, for example `Africa/Johannesburg`. Defaults to the server timezone. Dokploy v0.32.0 or later rejects an unknown timezone.
 
 ### Read-Only
 

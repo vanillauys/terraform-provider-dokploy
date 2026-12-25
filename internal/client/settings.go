@@ -61,8 +61,9 @@ type UpdateWebServerIPRequest struct {
 }
 
 // UpdateLogCleanupRequest is the body of settings.updateLogCleanup. The key
-// is required: null stops the access-log cleanup and stores null. The server
-// stores any string without a check of the cron syntax.
+// is required: null stops the access-log cleanup and stores null. Since
+// v0.32.0 the server rejects an invalid cron expression (HTTP 400); before
+// that it stored any string.
 type UpdateLogCleanupRequest struct {
 	CronExpression *string `json:"cronExpression"`
 }

@@ -48,7 +48,7 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"name": schema.StringAttribute{Required: true, Description: "Display name."},
 			"cron_expression": schema.StringAttribute{
 				Required:    true,
-				Description: "Standard five-field cron expression, for example `0 3 * * *`. Dokploy does not validate it at write time. A malformed expression never fires.",
+				Description: tfutil.CronDescription("0 3 * * *"),
 			},
 			"command": schema.StringAttribute{
 				Required:    true,
@@ -79,14 +79,19 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					"from the API alone, which is neither on nor off, and a schedule in the " +
 					"configuration that never fires is the worse failure.",
 			},
-			"description": schema.StringAttribute{Optional: true, Description: "Free-form description."},
+			"description": schema.StringAttribute{
+				Optional: true,
+				Description: "Free-form description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value " +
+					"stays in the Terraform state only.",
+			},
 			"script": schema.StringAttribute{
 				Optional:    true,
 				Description: "Inline script body, as an alternative to a one-line `command`.",
 			},
 			"timezone": schema.StringAttribute{
-				Optional:    true,
-				Description: "IANA timezone for the cron expression, for example `Africa/Johannesburg`. Defaults to the server timezone.",
+				Optional: true,
+				Description: "IANA timezone for the cron expression, for example `Africa/Johannesburg`. Defaults to the server " +
+					"timezone. Dokploy v0.32.0 or later rejects an unknown timezone.",
 			},
 			"service_name": schema.StringAttribute{
 				Optional:    true,

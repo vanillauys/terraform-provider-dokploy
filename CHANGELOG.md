@@ -6,6 +6,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Dokploy v0.32.0 removed the columns behind `description` on
+  `dokploy_server` and `dokploy_schedule`, `title` and `subtitle` on
+  `dokploy_application`, and `auto_renew` on `dokploy_certificate`. With
+  provider v1.15.0, a create or an update that set one of them failed with
+  "Provider produced inconsistent result after apply". The provider now keeps
+  the configured value in the Terraform state. The value has no effect on
+  Dokploy v0.32.0 or later.
+- `dokploy_certificate` with `auto_renew = true` no longer replaces the
+  certificate on every plan against Dokploy v0.32.0. A change of `auto_renew`
+  is now an in-place change of the state.
+- `is_registered` on the `dokploy_user` data source and `auto_renew` on the
+  `dokploy_certificate` data source are null on Dokploy v0.32.0 or later,
+  which removed both. They read `false` before.
+
+### Changed
+
+- The descriptions of the cron attributes state that Dokploy v0.32.0 or later
+  rejects an invalid cron expression, and that it accepts 5 fields, 6 fields,
+  or an alias such as `@daily`.
+
 ## [1.15.0] - 2026-12-21
 
 ### Added

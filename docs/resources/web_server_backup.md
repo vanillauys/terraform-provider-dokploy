@@ -58,7 +58,7 @@ resource "dokploy_web_server_backup" "host" {
 
 ### Required
 
-- `cron_expression` (String) Standard five-field cron expression, for example `0 3 * * *`.
+- `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 3 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs.
 - `destination_id` (String) Id of the `dokploy_destination` that receives the backups.
 - `prefix` (String) Key prefix inside the destination bucket, for example `dokploy/`.
 

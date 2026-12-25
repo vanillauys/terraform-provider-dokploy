@@ -71,8 +71,9 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 			"description": schema.StringAttribute{
-				Optional:    true,
-				Description: "Free-text description. If you remove it from the configuration, the provider clears it on the server.",
+				Optional: true,
+				Description: "Free-text description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value " +
+					"stays in the Terraform state only.",
 			},
 			"ip_address": schema.StringAttribute{Required: true, Description: "IP address or hostname that Dokploy connects to over SSH."},
 			"port": schema.Int64Attribute{
@@ -143,7 +144,7 @@ func (r *serverResource) Configure(_ context.Context, req resource.ConfigureRequ
 func flatten(s *client.Server, m *resourceModel) {
 	m.ID = types.StringValue(s.ServerID)
 	m.Name = types.StringValue(s.Name)
-	m.Description = tfutil.StringOrNull(&s.Description)
+	m.Description = tfutil.StringOrKept(&s.Description, m.Description)
 	m.IPAddress = types.StringValue(s.IPAddress)
 	m.Port = types.Int64Value(s.Port)
 	m.Username = types.StringValue(s.Username)

@@ -18,12 +18,11 @@ resource "dokploy_domain" "app" {
   certificate_type = "custom"
 }
 
-# A certificate that a specific remote server serves. auto_renew and
-# server_id cannot change on a stored certificate; a change replaces it.
+# A certificate that a specific remote server serves. server_id cannot change
+# on a stored certificate; a change replaces it.
 resource "dokploy_certificate" "worker" {
   name             = "worker-example-com"
   certificate_data = file("${path.module}/certs/worker.pem")
   private_key      = file("${path.module}/certs/worker.key")
-  auto_renew       = false
   server_id        = dokploy_server.worker.id
 }

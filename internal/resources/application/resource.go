@@ -294,12 +294,14 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				"It has an effect only together with `network_ids`, and it applies on the next deploy.",
 		},
 		"title": schema.StringAttribute{
-			Optional:    true,
-			Description: "Display title in the Dokploy UI. Omit it to show the name.",
+			Optional: true,
+			Description: "Display title in the Dokploy UI. Omit it to show the name. Dokploy v0.32.0 removed this field: " +
+				"on v0.32.0 or later the value stays in the Terraform state only.",
 		},
 		"subtitle": schema.StringAttribute{
-			Optional:    true,
-			Description: "Display subtitle in the Dokploy UI.",
+			Optional: true,
+			Description: "Display subtitle in the Dokploy UI. Dokploy v0.32.0 removed this field: on v0.32.0 or later the " +
+				"value stays in the Terraform state only.",
 		},
 		"icon": schema.StringAttribute{
 			Optional:    true,

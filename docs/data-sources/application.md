@@ -50,8 +50,8 @@ data "dokploy_application" "by_name" {
 - `rollback` (Attributes) Rollback settings. (see [below for nested schema](#nestedatt--rollback))
 - `source_type` (String) Configured source type: `github`, `gitlab`, `bitbucket`, `gitea`, `azure-devops`, `git`, `docker`, or `drop`.
 - `status` (String) Application status.
-- `subtitle` (String) Display subtitle in the Dokploy UI, or null.
-- `title` (String) Display title in the Dokploy UI, or null.
+- `subtitle` (String) Display subtitle in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
+- `title` (String) Display title in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field.
 
 <a id="nestedatt--preview_deployments"></a>
 ### Nested Schema for `preview_deployments`

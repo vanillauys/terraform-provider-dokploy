@@ -35,7 +35,8 @@ data "dokploy_user" "by_id" { id = dokploy_user.fixture.id }
 					resource.TestCheckResourceAttrPair("data.dokploy_user.by_email", "id", "dokploy_user.fixture", "id"),
 					resource.TestCheckResourceAttrPair("data.dokploy_user.by_id", "member_id", "dokploy_user.fixture", "member_id"),
 					resource.TestCheckResourceAttr("data.dokploy_user.by_email", "role", "member"),
-					resource.TestCheckResourceAttr("data.dokploy_user.by_email", "is_registered", "false"),
+					// Dokploy v0.32.0 never returns isRegistered.
+					resource.TestCheckNoResourceAttr("data.dokploy_user.by_email", "is_registered"),
 				),
 			},
 		},

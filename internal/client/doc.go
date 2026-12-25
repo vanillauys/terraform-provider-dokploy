@@ -2342,7 +2342,8 @@ package client
 //   - settings.updateServerIp requires serverIp, rejects null, and stores "".
 //   - settings.updateLogCleanup requires cronExpression. null stops the
 //     access-log cleanup and stores null. The server stores any string,
-//     "not a cron" too.
+//     "not a cron" too. Since v0.32.0 it accepts only a valid cron
+//     expression, "" or null.
 //   - settings.updateDockerCleanup without serverId writes the host column.
 //   - settings.updateBuildsConcurrency takes 1 to 100.
 //

@@ -36,6 +36,16 @@ func TestFlattenCollapsesEmptyStrings(t *testing.T) {
 	}
 }
 
+// TestFlattenKeepsTheDescription pins Dokploy v0.32.0, which accepts a
+// description and never returns it.
+func TestFlattenKeepsTheDescription(t *testing.T) {
+	m := resourceModel{Description: types.StringValue("build box")}
+	flatten(&client.Server{ServerID: "s1"}, &m)
+	if m.Description.ValueString() != "build box" {
+		t.Errorf("description = %v, want the configured value", m.Description)
+	}
+}
+
 func TestUpdateRequestSendsEveryField(t *testing.T) {
 	key := "k1"
 	req := updateRequest("s1", resourceModel{

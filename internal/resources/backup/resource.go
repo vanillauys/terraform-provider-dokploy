@@ -103,7 +103,7 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"cron_expression": schema.StringAttribute{
 				Required:    true,
-				Description: "Standard five-field cron expression, for example `0 4 * * *`.",
+				Description: tfutil.CronDescription("0 4 * * *"),
 			},
 			"destination_id": schema.StringAttribute{
 				Required:    true,

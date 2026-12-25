@@ -34,7 +34,8 @@ func checkServerDestroy(s *terraform.State) error {
 }
 
 // checkAgainstAPI compares the state with a direct API read, so that a
-// flatten bug and a request bug cannot cancel each other out.
+// flatten bug and a request bug cannot cancel each other out. Dokploy v0.32.0
+// never returns the description, so only the state can hold it.
 func checkAgainstAPI(want client.Server) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources["dokploy_server.test"]
@@ -49,7 +50,7 @@ func checkAgainstAPI(want client.Server) resource.TestCheckFunc {
 		if err != nil {
 			return err
 		}
-		if got.Name != want.Name || got.Description != want.Description || got.IPAddress != want.IPAddress ||
+		if got.Name != want.Name || got.IPAddress != want.IPAddress ||
 			got.Port != want.Port || got.Username != want.Username || got.ServerType != want.ServerType ||
 			got.EnableDockerCleanup != want.EnableDockerCleanup || got.Command != want.Command ||
 			got.BuildsConcurrency != want.BuildsConcurrency ||
@@ -98,6 +99,7 @@ func TestAccServer_lifecycle(t *testing.T) {
 			{
 				Config: serverConfig(name, pub, priv, full),
 				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_server.test", "description", "build box"),
 					resource.TestCheckResourceAttr("dokploy_server.test", "port", "2222"),
 					resource.TestCheckResourceAttr("dokploy_server.test", "server_type", "build"),
 					resource.TestCheckResourceAttr("dokploy_server.test", "command", "echo setup"),
@@ -105,7 +107,7 @@ func TestAccServer_lifecycle(t *testing.T) {
 					resource.TestCheckResourceAttrPair("dokploy_server.test", "ssh_key_id", "dokploy_ssh_key.fixture", "id"),
 					resource.TestCheckResourceAttrSet("dokploy_server.test", "app_name"),
 					resource.TestCheckResourceAttrSet("dokploy_server.test", "created_at"),
-					checkAgainstAPI(client.Server{Name: name, Description: "build box", IPAddress: "10.255.255.1", Port: 2222,
+					checkAgainstAPI(client.Server{Name: name, IPAddress: "10.255.255.1", Port: 2222,
 						Username: "ubuntu", ServerType: "build", Command: "echo setup", SSHKeyID: "set", BuildsConcurrency: 2}),
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -117,7 +119,7 @@ func TestAccServer_lifecycle(t *testing.T) {
 				Config: serverConfig(name, pub, priv, withThree),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_server.test", "builds_concurrency", "3"),
-					checkAgainstAPI(client.Server{Name: name, Description: "build box", IPAddress: "10.255.255.1", Port: 2222,
+					checkAgainstAPI(client.Server{Name: name, IPAddress: "10.255.255.1", Port: 2222,
 						Username: "ubuntu", ServerType: "build", Command: "echo setup", SSHKeyID: "set", BuildsConcurrency: 3}),
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{

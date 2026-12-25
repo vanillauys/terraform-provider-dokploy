@@ -38,7 +38,7 @@ func TestUserAndMemberEndpoints(t *testing.T) {
 	m, err := c.GetMember(ctx, "u1")
 	if err != nil || m.ID != "m1" || m.UserID != "u1" || m.Role != "member" || !m.CanCreateProjects || !m.CanAccessToAPI ||
 		!m.CanCreateEnvironments || len(m.AccessedProjects) != 1 || len(m.AccessedServices) != 2 || m.User.Email != "a@example.com" ||
-		m.User.FirstName != "A" || m.User.IsRegistered || len(m.User.APIKeys) != 1 || m.User.APIKeys[0].Prefix != "tf" {
+		m.User.FirstName != "A" || m.User.IsRegistered == nil || *m.User.IsRegistered || len(m.User.APIKeys) != 1 || m.User.APIKeys[0].Prefix != "tf" {
 		t.Errorf("GetMember = %+v, %v", m, err)
 	}
 	if list, err := c.ListMembers(ctx); err != nil || len(list) != 1 {

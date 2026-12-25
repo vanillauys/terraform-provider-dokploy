@@ -86,6 +86,8 @@ resource "dokploy_schedule" "test" {
   timezone    = "Africa/Johannesburg"`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_schedule.test", "cron_expression", "0 3 * * *"),
+					// Dokploy v0.32.0 never returns the description.
+					resource.TestCheckResourceAttr("dokploy_schedule.test", "description", "nightly"),
 					// Both Optional+Computed defaults must land concretely.
 					resource.TestCheckResourceAttr("dokploy_schedule.test", "shell_type", "bash"),
 					resource.TestCheckResourceAttr("dokploy_schedule.test", "enabled", "true"),
