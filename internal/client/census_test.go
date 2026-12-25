@@ -172,6 +172,7 @@ var endpointStructs = map[string]any{
 	"gitProvider.toggleShare":           ToggleGitProviderShareRequest{},
 	"patch.create":                      CreatePatchRequest{},
 	"patch.update":                      UpdatePatchRequest{},
+	"previewDeployment.create":          CreatePreviewDeploymentRequest{},
 	"settings.updateServerIp":           UpdateWebServerIPRequest{},
 	"settings.updateLogCleanup":         UpdateLogCleanupRequest{},
 	"settings.updateDockerCleanup":      UpdateWebServerDockerCleanupRequest{},

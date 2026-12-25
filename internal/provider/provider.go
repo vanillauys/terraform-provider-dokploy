@@ -63,6 +63,7 @@ import (
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/notification"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/organization"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/patch"
+	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/previewdeployment"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/project"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/registry"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/resources/schedule"
@@ -220,6 +221,7 @@ func (p *DokployProvider) Resources(_ context.Context) []func() resource.Resourc
 		domain.NewResource,
 		mount.NewResource,
 		patch.NewResource,
+		previewdeployment.NewResource,
 		destination.NewResource,
 		sshkey.NewResource,
 		server.NewResource,

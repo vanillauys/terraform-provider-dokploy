@@ -169,7 +169,7 @@ that it stays out of your repository.
 | Area | Resources |
 |------|-----------|
 | Projects | [`dokploy_project`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/project), [`dokploy_environment`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/environment), [`dokploy_environment_variables`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/environment_variables), [`dokploy_tag`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/tag) |
-| Services | [`dokploy_application`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/application) (GitHub, GitLab, Bitbucket, Gitea, Azure DevOps, git, or Docker image), [`dokploy_compose`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/compose) (the same sources or an inline file), [`dokploy_patch`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/patch) |
+| Services | [`dokploy_application`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/application) (GitHub, GitLab, Bitbucket, Gitea, Azure DevOps, git, or Docker image), [`dokploy_compose`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/compose) (the same sources or an inline file), [`dokploy_patch`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/patch), [`dokploy_preview_deployment`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/preview_deployment) |
 | Databases | [`dokploy_postgres`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/postgres), [`dokploy_mysql`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mysql), [`dokploy_mariadb`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mariadb), [`dokploy_mongo`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mongo), [`dokploy_redis`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/redis), [`dokploy_libsql`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/libsql) |
 | Routing | [`dokploy_domain`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/domain), [`dokploy_port`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/port), [`dokploy_redirect`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/redirect), [`dokploy_security`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/security), [`dokploy_certificate`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/certificate) |
 | Storage and backups | [`dokploy_mount`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mount), [`dokploy_destination`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/destination), [`dokploy_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/backup), [`dokploy_volume_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/volume_backup), [`dokploy_web_server_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/web_server_backup), [`dokploy_network`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/network) |
@@ -182,7 +182,8 @@ that it stays out of your repository.
 Each resource has a data source with the same name, which looks up a record
 by id or by name. The exceptions are `dokploy_environment_variables`,
 `dokploy_user_permissions`, `dokploy_api_key`, `dokploy_web_server_backup`,
-`dokploy_web_server_settings`, and `dokploy_organization_sign_in_requirement`. The `dokploy_github_provider` data source finds
+`dokploy_web_server_settings`, `dokploy_preview_deployment`, and
+`dokploy_organization_sign_in_requirement`. The `dokploy_github_provider` data source finds
 a GitHub App, which only the Dokploy UI can create.
 
 ## Before you start
@@ -218,8 +219,11 @@ them.
 - **Some Dokploy settings have no resource.** Manage DNS providers and the
   Traefik configuration files in the Dokploy UI. `dokploy_compose` has no
   `swarm` block, because Dokploy stores no swarm settings for a compose
-  service. Preview deployment records and a rollback are operations of the
-  UI; `dokploy_application` holds only their settings.
+  service. A rollback is an operation of the UI; `dokploy_application` holds
+  only its settings.
+- **`dokploy_preview_deployment` deploys once.** A change to the application
+  does not deploy its previews again. Use `replace_triggered_by` or the
+  Dokploy UI.
 - **`dokploy_server` stores the record only.** It does not install Docker on
   the machine. Run **Setup Server** in the Dokploy UI after the first apply.
   Select the telemetry providers of a remote server in the Dokploy UI.

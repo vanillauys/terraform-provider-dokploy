@@ -1755,6 +1755,14 @@ package client
 //   - server.checkConnection (GET, serverId) runs `echo ok` over SSH. A
 //     server without a key is an HTTP 500 "No SSH key available for this
 //     server".
+//   - previewDeployment.create {applicationId, branch | tag} stores a preview
+//     and queues its deploy. An application with a git source takes a branch,
+//     and one with a Docker image takes a tag; any other set is an HTTP 400.
+//     A second call for the same branch or tag returns the first id and
+//     deploys again. More previews than previewLimit is an HTTP 412. The
+//     endpoint ignores isPreviewDeploymentsActive. previewStatus is "idle" in
+//     the queue, then "running", then "done" or "error". A missing id is an
+//     HTTP 404 on one and delete.
 //   - schedule, backup, volumeBackups, and settings.updateLogCleanup reject
 //     an invalid cron expression (HTTP 400). 5 fields, 6 fields, and an alias
 //     such as "@daily" pass.

@@ -37,7 +37,8 @@ configuration:
 - The same attributes on the data sources, and `is_registered` on the
   `dokploy_user` data source.
 
-v1.16.0 adds these attributes. Each one needs Dokploy v0.32.0:
+v1.16.0 adds the `dokploy_preview_deployment` resource and these attributes.
+Each one needs Dokploy v0.32.0:
 
 - `project_ids` on the twelve notification resources.
 - `access` on `dokploy_api_key`, for a key that only reads or that has a list

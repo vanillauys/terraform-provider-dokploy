@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `dokploy_preview_deployment`: a copy of an application that runs one branch
+  or one image tag on its own domain, with the `url` as an output. It needs
+  Dokploy v0.32.0 or later.
 - `project_ids` on the twelve notification resources and data sources: limit
   the deploy, build error, database backup, and volume backup messages of a
   channel to some projects. Dokploy drops an unknown id without an error when
