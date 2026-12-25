@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-25
+
 ### Added
 
 - `dokploy_preview_deployment`: a copy of an application that runs one branch
