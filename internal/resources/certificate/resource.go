@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -72,9 +71,8 @@ func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"auto_renew": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-			Description: "Whether Dokploy renews the certificate. Defaults to `false`. Dokploy cannot change it on a stored " +
-				"certificate, so a change replaces the resource.",
-			PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
+			Description: "Whether Dokploy renews the certificate. Defaults to `false`. Dokploy v0.32.0 removed this field, " +
+				"and no version can change it on a stored certificate, so a change updates the Terraform state only.",
 		},
 		"server_id": schema.StringAttribute{
 			Optional: true,
@@ -129,7 +127,12 @@ func flatten(cert *client.Certificate, m *resourceModel) {
 	m.Name = types.StringValue(cert.Name)
 	m.CertificateData = types.StringValue(cert.CertificateData)
 	m.PrivateKey = types.StringValue(cert.PrivateKey)
-	m.AutoRenew = types.BoolValue(cert.AutoRenew)
+	// The configured value stays: Dokploy v0.32.0 dropped autoRenew, and an
+	// older server ignores a change on a stored certificate. Only an import
+	// has no prior value, so only an import reads the server.
+	if m.AutoRenew.IsNull() {
+		m.AutoRenew = types.BoolValue(cert.AutoRenew != nil && *cert.AutoRenew)
+	}
 	m.ServerID = tfutil.StringOrNull(&cert.ServerID)
 	m.CertificatePath = types.StringValue(cert.CertificatePath)
 	m.OrganizationID = types.StringValue(cert.OrganizationID)

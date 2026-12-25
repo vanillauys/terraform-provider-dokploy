@@ -67,7 +67,7 @@ func (d *userDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 			"role":          schema.StringAttribute{Computed: true, Description: "Member role: `owner`, `admin`, `member`, or a custom role."},
 			"first_name":    schema.StringAttribute{Computed: true, Description: "First name, or null."},
 			"last_name":     schema.StringAttribute{Computed: true, Description: "Last name, or null."},
-			"is_registered": schema.BoolAttribute{Computed: true, Description: "Whether the person completed the sign-up."},
+			"is_registered": schema.BoolAttribute{Computed: true, Description: "Whether the person completed the sign-up. Null on Dokploy v0.32.0 or later, which removed this field."},
 			"created_at":    schema.StringAttribute{Computed: true, Description: "Creation timestamp of the membership from the server."},
 		},
 	}
@@ -123,7 +123,7 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	config.Role = types.StringValue(found.Role)
 	config.FirstName = tfutil.StringOrNull(&found.User.FirstName)
 	config.LastName = tfutil.StringOrNull(&found.User.LastName)
-	config.IsRegistered = types.BoolValue(found.User.IsRegistered)
+	config.IsRegistered = types.BoolPointerValue(found.User.IsRegistered)
 	config.CreatedAt = types.StringValue(found.CreatedAt)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
 }

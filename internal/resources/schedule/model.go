@@ -39,7 +39,7 @@ func flatten(s *client.Schedule, out *resourceModel) {
 	out.Command = types.StringValue(s.Command)
 	out.ScheduleType = types.StringValue(s.ScheduleType)
 	out.ShellType = types.StringValue(s.ShellType)
-	out.Description = tfutil.StringOrNull(s.Description)
+	out.Description = tfutil.StringOrKept(s.Description, out.Description)
 	out.Script = tfutil.StringOrNull(s.Script)
 	out.Timezone = tfutil.StringOrNull(s.Timezone)
 	out.ServiceName = tfutil.StringOrNull(s.ServiceName)

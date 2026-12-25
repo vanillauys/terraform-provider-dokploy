@@ -106,18 +106,66 @@ func TestAccCertificate_lifecycle(t *testing.T) {
 				Check: checkServerKey(certTwo, keyTwo),
 			},
 			{
-				// auto_renew has no update path on the server: a replace.
+				// Dokploy v0.32.0 never returns auto_renew, so a change stays
+				// in the state and must not replace the certificate.
 				Config: certificateConfig(name+"-renamed", certTwo, plain(keyTwo)+"\n  auto_renew = true"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_certificate.test", plancheck.ResourceActionReplace)},
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_certificate.test", plancheck.ResourceActionUpdate)},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
-				Check: resource.TestCheckResourceAttr("dokploy_certificate.test", "auto_renew", "true"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_certificate.test", "auto_renew", "true"),
+					checkServerKey(certTwo, keyTwo),
+				),
+			},
+			{
+				// Removed: the default comes back.
+				Config: certificateConfig(name+"-renamed", certTwo, plain(keyTwo)),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.TestCheckResourceAttr("dokploy_certificate.test", "auto_renew", "false"),
 			},
 			{
 				ResourceName:      "dokploy_certificate.test",
 				ImportState:       true,
 				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// TestAccCertificate_upgradeFromV1_15 proves that a v1.15.0 state loads with
+// an empty plan, and that auto_renew = true, which v1.15.0 answered with a
+// replacement on every plan of a Dokploy v0.32.0 server, updates in place.
+func TestAccCertificate_upgradeFromV1_15(t *testing.T) {
+	acctest.SkipWithoutTerraformRegistry(t)
+	name := acctest.RandomName("cert-up")
+	plain := fmt.Sprintf("  private_key = %q", keyOne)
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkCertificateDestroy,
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: map[string]resource.ExternalProvider{
+					"dokploy": {Source: "vanillauys/dokploy", VersionConstraint: "1.15.0"},
+				},
+				Config: certificateConfig(name, certOne, plain),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.ProviderFactories(),
+				Config:                   certificateConfig(name, certOne, plain),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				ProtoV6ProviderFactories: acctest.ProviderFactories(),
+				Config:                   certificateConfig(name, certOne, plain+"\n  auto_renew = true"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_certificate.test", plancheck.ResourceActionUpdate)},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
 			},
 		},
 	})

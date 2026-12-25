@@ -7,10 +7,9 @@ resource "dokploy_ssh_key" "deploy" {
 }
 
 resource "dokploy_server" "worker" {
-  name        = "worker-1"
-  description = "Runs the production services"
-  ip_address  = "203.0.113.10"
-  ssh_key_id  = dokploy_ssh_key.deploy.id
+  name       = "worker-1"
+  ip_address = "203.0.113.10"
+  ssh_key_id = dokploy_ssh_key.deploy.id
   # port, username, server_type, and enable_docker_cleanup keep the Dokploy
   # defaults: 22, root, deploy, true.
 }

@@ -39,8 +39,6 @@ resource "dokploy_application" "example" {
 resource "dokploy_application" "with_previews" {
   name           = "web"
   environment_id = dokploy_project.example.production_environment_id
-  title          = "wihan.dev"
-  subtitle       = "Astro site"
 
   github = {
     owner      = "vanillauys"
@@ -234,9 +232,9 @@ resource "dokploy_application" "ha" {
 - `replicas` (Number) Number of container replicas. The Dokploy schema has no null variant for this field, so it always has a value. If `swarm.mode` is set, Dokploy uses the mode and ignores this attribute. Set `replicas` or `swarm.mode`, not both: the provider rejects the pair at plan time.
 - `rollback` (Attributes) Rollback settings: Dokploy keeps the image of each successful deploy, so that the UI can roll the application back to it. The rollback itself is imperative, and this provider does not manage it. Omit the block to write the Dokploy defaults, which keep rollbacks off. (see [below for nested schema](#nestedatt--rollback))
 - `server_id` (String) Id of the remote server that runs the application. Defaults to the Dokploy host.
-- `subtitle` (String) Display subtitle in the Dokploy UI.
+- `subtitle` (String) Display subtitle in the Dokploy UI. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `swarm` (Attributes) The Docker Swarm service specification. Each attribute maps to one Dokploy column and keeps the Docker field names in snake case. Omit the block to write null to every column. A change starts a redeploy when `deploy_on_change` is true. (see [below for nested schema](#nestedatt--swarm))
-- `title` (String) Display title in the Dokploy UI. Omit it to show the name.
+- `title` (String) Display title in the Dokploy UI. Omit it to show the name. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `watch_paths` (List of String) Glob paths that start an auto-deploy when they change. Applies to the `github` and `git` sources. Dokploy ignores it for `docker`. If you omit it, the provider clears any value from the Dokploy UI.
 
 ### Read-Only

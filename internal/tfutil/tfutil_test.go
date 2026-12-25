@@ -225,6 +225,25 @@ func TestStringOrNull(t *testing.T) {
 	}
 }
 
+func TestStringOrKept(t *testing.T) {
+	empty, old := "", "from the server"
+	prior := types.StringValue("configured")
+	for name, tc := range map[string]struct {
+		server      *string
+		prior, want types.String
+	}{
+		"v0.32.0 server keeps the prior value": {nil, prior, prior},
+		"v0.32.0 server keeps a null":          {nil, types.StringNull(), types.StringNull()},
+		"empty string keeps the prior value":   {&empty, prior, prior},
+		"older server wins":                    {&old, prior, types.StringValue(old)},
+		"older server fills an import":         {&old, types.StringNull(), types.StringValue(old)},
+	} {
+		if got := StringOrKept(tc.server, tc.prior); !got.Equal(tc.want) {
+			t.Errorf("%s: StringOrKept() = %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
 func TestServerGeneratedAppName(t *testing.T) {
 	v := ServerGeneratedAppName()
 	for name, value := range map[string]types.String{

@@ -52,7 +52,6 @@ func checkAgainstAPI(addr string) resource.TestCheckFunc {
 			{"name", got.Name},
 			{"certificate_data", got.CertificateData},
 			{"certificate_path", got.CertificatePath},
-			{"auto_renew", fmt.Sprint(got.AutoRenew)},
 			{"organization_id", got.OrganizationID},
 		} {
 			if have := rs.Primary.Attributes[f.attr]; have != f.want {
@@ -90,6 +89,8 @@ data "dokploy_certificate" "by_id" {
 					resource.TestCheckResourceAttrPair("data.dokploy_certificate.by_name", "id", "dokploy_certificate.fixture", "id"),
 					resource.TestCheckResourceAttrPair("data.dokploy_certificate.by_id", "id", "dokploy_certificate.fixture", "id"),
 					resource.TestCheckNoResourceAttr("data.dokploy_certificate.by_id", "server_id"),
+					// Dokploy v0.32.0 never returns autoRenew.
+					resource.TestCheckNoResourceAttr("data.dokploy_certificate.by_id", "auto_renew"),
 				),
 			},
 			{

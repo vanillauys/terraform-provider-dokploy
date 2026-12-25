@@ -21,8 +21,6 @@ resource "dokploy_application" "example" {
 resource "dokploy_application" "with_previews" {
   name           = "web"
   environment_id = dokploy_project.example.production_environment_id
-  title          = "wihan.dev"
-  subtitle       = "Astro site"
 
   github = {
     owner      = "vanillauys"

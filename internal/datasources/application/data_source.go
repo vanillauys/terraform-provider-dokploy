@@ -112,8 +112,8 @@ func (d *applicationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Description: "Environment variables as multiline `KEY=value` lines, exactly as Dokploy stores them. " +
 					"The attribute is sensitive because it usually holds credentials that this provider did not write. The plan output redacts it, but the state stores it in plain text, like all Terraform data.",
 			},
-			"title":    schema.StringAttribute{Computed: true, Description: "Display title in the Dokploy UI, or null."},
-			"subtitle": schema.StringAttribute{Computed: true, Description: "Display subtitle in the Dokploy UI, or null."},
+			"title":    schema.StringAttribute{Computed: true, Description: "Display title in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
+			"subtitle": schema.StringAttribute{Computed: true, Description: "Display subtitle in the Dokploy UI, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
 			"icon":     schema.StringAttribute{Computed: true, Description: "Service icon for the Dokploy UI, or null."},
 			"preview_deployments": schema.SingleNestedAttribute{
 				Computed:    true,

@@ -9,13 +9,14 @@ import (
 )
 
 func TestFlatten(t *testing.T) {
+	autoRenew := true
 	c := &client.Certificate{
 		CertificateID:   "cert-1",
 		Name:            "wildcard",
 		CertificateData: "-----BEGIN CERTIFICATE-----",
 		PrivateKey:      "pem",
 		CertificatePath: "/etc/dokploy/traefik/dynamic/certificates/cert-1",
-		AutoRenew:       true,
+		AutoRenew:       &autoRenew,
 		OrganizationID:  "org-1",
 		ServerID:        "srv-1",
 	}
@@ -50,6 +51,25 @@ func TestFlatten(t *testing.T) {
 	}
 	if !m.PrivateKeyWo.IsNull() || !m.PrivateKeyWoVersion.IsNull() {
 		t.Errorf("flatten() touched the write-only companions: %v %v", m.PrivateKeyWo, m.PrivateKeyWoVersion)
+	}
+}
+
+// TestFlatten_autoRenewKeepsTheState pins the upgrade to Dokploy v0.32.0,
+// which returns no autoRenew: a state with auto_renew = true from an older
+// server must not read back as false, because that diff has no end.
+func TestFlatten_autoRenewKeepsTheState(t *testing.T) {
+	no := false
+	for name, server := range map[string]*bool{"v0.32.0": nil, "older": &no} {
+		m := resourceModel{AutoRenew: types.BoolValue(true)}
+		flatten(&client.Certificate{CertificateID: "cert-1", AutoRenew: server}, &m)
+		if !m.AutoRenew.ValueBool() {
+			t.Errorf("%s server: auto_renew = %v, want the value of the state", name, m.AutoRenew)
+		}
+	}
+	var imported resourceModel
+	flatten(&client.Certificate{CertificateID: "cert-1"}, &imported)
+	if imported.AutoRenew.IsNull() || imported.AutoRenew.ValueBool() {
+		t.Errorf("imported auto_renew = %v, want false, the schema default", imported.AutoRenew)
 	}
 }
 

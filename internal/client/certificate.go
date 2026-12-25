@@ -11,14 +11,15 @@ import (
 // The router is mounted as `certificates` (plural), alone among the records
 // this package models. certificates.create returns the full record, and
 // every read returns privateKey in CLEARTEXT (probed live, v0.30.5,
-// 2026-09-05). certificatePath is server-generated.
+// 2026-09-05). certificatePath is server-generated. autoRenew is nil from
+// Dokploy v0.32.0 on: migration 0222 dropped the column.
 type Certificate struct {
 	CertificateID   string `json:"certificateId"`
 	Name            string `json:"name"`
 	CertificateData string `json:"certificateData"`
 	PrivateKey      string `json:"privateKey"`
 	CertificatePath string `json:"certificatePath"`
-	AutoRenew       bool   `json:"autoRenew"`
+	AutoRenew       *bool  `json:"autoRenew"`
 	OrganizationID  string `json:"organizationId"`
 	ServerID        string `json:"serverId"`
 }
@@ -37,9 +38,9 @@ type CreateCertificateRequest struct {
 }
 
 // UpdateCertificateRequest is dialect B (an absent key keeps the stored
-// value). certificates.update accepts neither autoRenew nor serverId, so the
-// resource marks both RequiresReplace. The resource always sends every
-// field here.
+// value). certificates.update accepts neither autoRenew nor serverId. The
+// resource marks serverId RequiresReplace and keeps a changed autoRenew in
+// the state only. The resource always sends every field here.
 type UpdateCertificateRequest struct {
 	CertificateID   string `json:"certificateId"`
 	Name            string `json:"name"`

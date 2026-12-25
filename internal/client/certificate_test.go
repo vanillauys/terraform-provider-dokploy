@@ -46,7 +46,7 @@ func TestCreateGetListCertificate(t *testing.T) {
 	if cert.CertificateID != "c1" || cert.Name != "wildcard" ||
 		cert.CertificateData != "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----" ||
 		cert.PrivateKey != testCertKey ||
-		cert.CertificatePath != "certificate-override-multi-byte-array-tgfrj8" || cert.AutoRenew ||
+		cert.CertificatePath != "certificate-override-multi-byte-array-tgfrj8" || cert.AutoRenew == nil || *cert.AutoRenew ||
 		cert.OrganizationID != "org1" || cert.ServerID != "" {
 		t.Errorf("certificate = %+v", cert)
 	}

@@ -134,7 +134,7 @@ func TestGetUpdateGitlabBitbucketGitea(t *testing.T) {
 	}
 	m, err := c.GetCurrentMember(ctx)
 	if err != nil || m.ID != "m1" || m.UserID != "user1" || m.OrganizationID != "org1" || m.Role != "owner" || !m.CanAccessToAPI ||
-		len(m.AccessedProjects) != 1 || m.User.Email != "o@example.com" || !m.User.IsRegistered {
+		len(m.AccessedProjects) != 1 || m.User.Email != "o@example.com" || m.User.IsRegistered == nil || !*m.User.IsRegistered {
 		t.Errorf("GetCurrentMember = %+v, %v", m, err)
 	}
 }

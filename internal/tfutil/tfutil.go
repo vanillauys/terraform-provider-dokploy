@@ -166,6 +166,18 @@ func StringOrNull(s *string) types.String {
 	return types.StringValue(*s)
 }
 
+// StringOrKept reads an attribute whose column Dokploy v0.32.0 dropped
+// (migration 0222). An older server still returns the value, and that value
+// wins. A v0.32.0 server accepts the key on a write and never returns it, so
+// the prior value stays. A null there fails the apply with "Provider produced
+// inconsistent result".
+func StringOrKept(s *string, prior types.String) types.String {
+	if v := StringOrNull(s); !v.IsNull() {
+		return v
+	}
+	return prior
+}
+
 // StringSetOrNull maps a server string array onto a set attribute. Both nil
 // (JSON null) and [] collapse to a NULL set. The v0.30.0 network endpoints
 // store a literal null on an explicit clear. `[]` is only the
@@ -357,6 +369,13 @@ func RefreshTokenAttribute(webhookPath string) schema.StringAttribute {
 // backupCustomNamePattern is the customName regex of backup.create and
 // backup.update (Dokploy v0.31.0), without the empty alternative.
 var backupCustomNamePattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
+
+// CronDescription describes a cron attribute. Dokploy checks the expression on
+// every write since v0.32.0 (HTTP 400 "Invalid cron expression").
+func CronDescription(example string) string {
+	return "Cron expression with 5 or 6 fields, for example `" + example + "`, or an alias such as `@daily`. " +
+		"Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs."
+}
 
 // BackupCustomNameAttribute builds custom_name of dokploy_backup and
 // dokploy_web_server_backup. The API rejects null, so the resource sends ""
