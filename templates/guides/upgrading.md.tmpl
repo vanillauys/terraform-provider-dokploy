@@ -2,10 +2,21 @@
 page_title: "Upgrade guide"
 subcategory: ""
 description: |-
-  What each release since v0.11.0 needs from your configuration: nothing for v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
+  What each release since v0.11.0 needs from your configuration: nothing for v1.17, v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
 ---
 
 # Upgrade guide
+
+## Upgrade to v1.17
+
+v1.17.0 has nothing breaking. A v1.16 configuration and state load with an
+empty plan. v1.17.0 targets Dokploy v0.32.0, the same version as v1.16.0. It
+adds `headers` to the provider configuration, for a server
+[behind a proxy such as Cloudflare Access](getting-started#a-server-behind-cloudflare-access).
+
+1. Update the version constraint to `~> 1.17`.
+2. Run `terraform init -upgrade`.
+3. Run `terraform plan`. The plan must be empty.
 
 ## Upgrade to v1.16
 

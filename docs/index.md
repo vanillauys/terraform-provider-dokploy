@@ -79,7 +79,7 @@ each release.
   database passwords, backup credentials, and the write-only companions
   that keep a secret out of the state.
 - [Upgrade guide](guides/upgrading): what each release needs from your
-  configuration. v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8 have nothing breaking; v1.0 has no change; v0.13 adds the coverage of this page;
+  configuration. v1.17, v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8 have nothing breaking; v1.0 has no change; v0.13 adds the coverage of this page;
   v0.12 adds the write-only companions; v0.11 had the breaking changes.
 - [Changelog](guides/changelog): every release, newest first, with the
   attributes it added, changed, or fixed.
@@ -109,6 +109,9 @@ provider "dokploy" {
   endpoint = "https://dokploy.example.com"
 
   # Set insecure = true only for a server with a self-signed certificate.
+
+  # Set headers only for a server behind a proxy such as Cloudflare Access.
+  # If headers is unset, the provider reads DOKPLOY_HEADERS, a JSON object.
 }
 ```
 
@@ -119,6 +122,7 @@ provider "dokploy" {
 
 - `api_key` (String, Sensitive) Dokploy API key. The provider sends it as the `x-api-key` header. If unset, the provider reads the `DOKPLOY_API_KEY` environment variable.
 - `endpoint` (String) Base URL of the Dokploy server, for example `https://dokploy.example.com`. If unset, the provider reads the `DOKPLOY_ENDPOINT` environment variable.
+- `headers` (Map of String, Sensitive) HTTP headers that the provider adds to every request, for a proxy in front of Dokploy such as Cloudflare Access. A redirect to another host does not get them. The map must not contain `x-api-key`, `User-Agent`, `Content-Type`, or `Host`. If unset, the provider reads the `DOKPLOY_HEADERS` environment variable, which holds a JSON object of strings.
 - `insecure` (Boolean) Skip the TLS certificate verification, for self-signed endpoints. Defaults to `false`.
 
 

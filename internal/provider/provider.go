@@ -2,10 +2,13 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -112,6 +115,30 @@ func resolveConfig(m DokployProviderModel, getenv func(string) string) (resolved
 	return rc, missing
 }
 
+// resolveHeaders applies the DOKPLOY_HEADERS fallback to the headers
+// attribute. A header can hold a secret, so no error quotes a value.
+func resolveHeaders(m types.Map, getenv func(string) string) (map[string]string, error) {
+	if m.IsUnknown() {
+		return nil, errors.New("the value of headers must be known at plan time")
+	}
+	headers := map[string]string{}
+	if m.IsNull() {
+		raw := getenv("DOKPLOY_HEADERS")
+		if raw != "" && json.Unmarshal([]byte(raw), &headers) != nil {
+			return nil, errors.New(`the DOKPLOY_HEADERS environment variable must be a JSON object of strings, for example {"X-Name": "value"}`)
+		}
+		return headers, nil
+	}
+	for name, element := range m.Elements() {
+		value, ok := element.(types.String)
+		if !ok || value.IsNull() || value.IsUnknown() {
+			return nil, fmt.Errorf("the header %q must have a value that is known at plan time and is not null", name)
+		}
+		headers[name] = value.ValueString()
+	}
+	return headers, nil
+}
+
 type DokployProvider struct {
 	version string
 	// client is read (never written) by the database package's Kind
@@ -126,6 +153,7 @@ type DokployProviderModel struct {
 	Endpoint types.String `tfsdk:"endpoint"`
 	ApiKey   types.String `tfsdk:"api_key"`
 	Insecure types.Bool   `tfsdk:"insecure"`
+	Headers  types.Map    `tfsdk:"headers"`
 }
 
 func New(version string) func() provider.Provider {
@@ -156,6 +184,12 @@ func (p *DokployProvider) Schema(_ context.Context, _ provider.SchemaRequest, re
 				Optional:    true,
 				Description: "Skip the TLS certificate verification, for self-signed endpoints. Defaults to `false`.",
 			},
+			"headers": schema.MapAttribute{
+				ElementType: types.StringType,
+				Optional:    true,
+				Sensitive:   true,
+				Description: "HTTP headers that the provider adds to every request, for a proxy in front of Dokploy such as Cloudflare Access. A redirect to another host does not get them. The map must not contain `x-api-key`, `User-Agent`, `Content-Type`, or `Host`. If unset, the provider reads the `DOKPLOY_HEADERS` environment variable, which holds a JSON object of strings.",
+			},
 		},
 	}
 }
@@ -173,10 +207,14 @@ func (p *DokployProvider) Configure(ctx context.Context, req provider.ConfigureR
 			fmt.Sprintf("The %s must be set.", m),
 		)
 	}
+	headers, err := resolveHeaders(config.Headers, os.Getenv)
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("headers"), "Invalid provider configuration", err.Error())
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	c, err := client.New(rc.endpoint, rc.apiKey, rc.insecure, p.version)
+	c, err := client.New(rc.endpoint, rc.apiKey, rc.insecure, p.version, client.WithHeaders(headers))
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid provider configuration", err.Error())
 		return
