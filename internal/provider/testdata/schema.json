@@ -15,6 +15,12 @@
           "optional": true
         },
         {
+          "name": "headers",
+          "type": "tftypes.Map[tftypes.String]",
+          "optional": true,
+          "sensitive": true
+        },
+        {
           "name": "insecure",
           "type": "tftypes.Bool",
           "optional": true

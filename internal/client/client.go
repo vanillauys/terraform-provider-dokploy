@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -34,6 +35,7 @@ type Client struct {
 	// the request context, not on http.Client.Timeout, so the two can differ.
 	requestTimeout time.Duration
 	deployTimeout  time.Duration
+	headers        map[string]string
 }
 
 type Option func(*Client)
@@ -53,6 +55,12 @@ func WithRequestTimeout(d time.Duration) Option {
 // *.deploy endpoints; used by tests.
 func WithDeployTimeout(d time.Duration) Option {
 	return func(c *Client) { c.deployTimeout = d }
+}
+
+// WithHeaders adds headers to every request to the endpoint, for a proxy in
+// front of Dokploy such as Cloudflare Access.
+func WithHeaders(headers map[string]string) Option {
+	return func(c *Client) { c.headers = headers }
 }
 
 func New(endpoint, apiKey string, insecure bool, version string, opts ...Option) (*Client, error) {
@@ -77,10 +85,33 @@ func New(endpoint, apiKey string, insecure bool, version string, opts ...Option)
 		requestTimeout: 60 * time.Second,
 		deployTimeout:  10 * time.Minute,
 	}
+	c.http.CheckRedirect = c.checkRedirect
 	for _, o := range opts {
 		o(c)
 	}
+	for name := range c.headers {
+		switch http.CanonicalHeaderKey(name) {
+		case "X-Api-Key", "User-Agent", "Content-Type", "Host":
+			return nil, fmt.Errorf("headers must not contain %q, because the provider sets it", name)
+		}
+	}
 	return c, nil
+}
+
+// checkRedirect removes the custom headers from a redirect to another host.
+// Go forwards them there: it removes only the headers that it knows as
+// sensitive, such as Authorization. A CheckRedirect function also replaces
+// the default limit of 10 requests, so this one applies the same limit.
+func (c *Client) checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if !strings.EqualFold(req.URL.Hostname(), via[0].URL.Hostname()) {
+		for name := range c.headers {
+			req.Header.Del(name)
+		}
+	}
+	return nil
 }
 
 // Get calls a tRPC query endpoint; inputs go in the query string.
@@ -148,6 +179,9 @@ func (c *Client) attempt(ctx context.Context, method, u, path string, payload []
 	req, err := http.NewRequestWithContext(ctx, method, u, bodyReader)
 	if err != nil {
 		return false, err
+	}
+	for name, value := range c.headers {
+		req.Header.Set(name, value)
 	}
 	req.Header.Set("x-api-key", c.apiKey)
 	req.Header.Set("User-Agent", c.userAgent)

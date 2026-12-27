@@ -128,6 +128,7 @@ address with `pulumi config set dokploy:endpoint https://dokploy.example.com`.
 | `endpoint` | `DOKPLOY_ENDPOINT` | yes | The URL of the Dokploy server, for example `https://dokploy.example.com`. |
 | `api_key` | `DOKPLOY_API_KEY` | yes | An API key from **Settings > Profile > API/CLI Keys**. Sensitive. |
 | `insecure` | – | no | Skip the TLS certificate check, for a server with a self-signed certificate. Defaults to `false`. |
+| `headers` | `DOKPLOY_HEADERS` | no | HTTP headers for every request, for a server behind a proxy such as Cloudflare Access. The variable holds a JSON object. Sensitive. |
 
 Set the key through the environment variable, not in the configuration, so
 that it stays out of your repository.
@@ -136,7 +137,7 @@ that it stays out of your repository.
 
 | Provider | Dokploy pin |
 |----------|-------------|
-| 1.16.0 | v0.32.0 |
+| 1.16.0 – 1.17.0 | v0.32.0 |
 | 1.15.0 | v0.31.13 |
 | 1.14.0 | v0.31.12 |
 | 1.13.0 – 1.13.1 | v0.31.8 |

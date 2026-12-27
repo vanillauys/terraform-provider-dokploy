@@ -57,6 +57,33 @@ Set `insecure = true` in the `provider` block only when the server presents a
 self-signed certificate. A `provider` block can also set `endpoint` and
 `api_key`, but the environment variables keep the key out of the file.
 
+### A server behind Cloudflare Access
+
+If a proxy such as Cloudflare Access protects the server, set `headers`. The
+provider adds them to every request:
+
+```hcl
+provider "dokploy" {
+  endpoint = "https://dokploy.example.com"
+
+  headers = {
+    "CF-Access-Client-Id"     = var.access_client_id
+    "CF-Access-Client-Secret" = var.access_client_secret
+  }
+}
+```
+
+Or export the same map as a JSON object, for example in CI. The provider
+reads it only when `headers` is unset:
+
+```bash
+export DOKPLOY_HEADERS='{"CF-Access-Client-Id":"...","CF-Access-Client-Secret":"..."}'
+```
+
+The provider does not send these headers to another host when it follows a
+redirect. If a header is wrong, Cloudflare Access redirects the request to its
+login page, and the provider reports `invalid API response`.
+
 ## Write the configuration
 
 Copy this complete file to `main.tf`. It goes from an empty directory to a

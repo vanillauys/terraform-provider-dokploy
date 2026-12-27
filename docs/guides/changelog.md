@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `headers` on the provider, with the `DOKPLOY_HEADERS` environment variable
+  as the fallback: HTTP headers that the provider adds to every request, for
+  a server behind a proxy such as Cloudflare Access. The map is sensitive,
+  and a redirect to another host does not get the headers
+  ([#175](https://github.com/vanillauys/terraform-provider-dokploy/issues/175)).
+
 ## [1.16.0] - 2026-12-25
 
 ### Added

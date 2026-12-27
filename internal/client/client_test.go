@@ -168,6 +168,84 @@ func TestNewRejectsBadEndpoint(t *testing.T) {
 	}
 }
 
+func TestHeadersOnEveryRequest(t *testing.T) {
+	got := map[string]string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got[r.Method] = r.Header.Get("CF-Access-Client-Id")
+		_, _ = fmt.Fprint(w, projectJSON)
+	}))
+	defer srv.Close()
+	c, err := New(srv.URL, "k", false, "test", WithHeaders(map[string]string{"CF-Access-Client-Id": "id"}))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if err := c.Get(context.Background(), "/project.one", url.Values{"projectId": {"p1"}}, nil); err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if err := c.Post(context.Background(), "/project.update", map[string]string{"projectId": "p1"}, nil); err != nil {
+		t.Fatalf("Post: %v", err)
+	}
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		if got[method] != "id" {
+			t.Errorf("%s: CF-Access-Client-Id = %q, want id", method, got[method])
+		}
+	}
+}
+
+// Both test servers listen on 127.0.0.1. The name localhost reaches the
+// second one, so the client sees another host.
+func TestHeadersDoNotFollowARedirectToAnotherHost(t *testing.T) {
+	for _, tc := range []struct{ name, host, want string }{
+		{"same host", "127.0.0.1", "secret"},
+		{"another host", "localhost", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := "the target got no request"
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got = r.Header.Get("CF-Access-Client-Secret")
+				_, _ = fmt.Fprint(w, projectJSON)
+			}))
+			defer target.Close()
+			location := strings.Replace(target.URL, "127.0.0.1", tc.host, 1)
+			srv := httptest.NewServer(http.RedirectHandler(location, http.StatusFound))
+			defer srv.Close()
+			c, err := New(srv.URL, "k", false, "test", WithHeaders(map[string]string{"CF-Access-Client-Secret": "secret"}))
+			if err != nil {
+				t.Fatalf("New: %v", err)
+			}
+			if err := c.Get(context.Background(), "/project.one", url.Values{"projectId": {"p1"}}, nil); err != nil {
+				t.Fatalf("Get: %v", err)
+			}
+			if got != tc.want {
+				t.Errorf("CF-Access-Client-Secret = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRedirectLoopStops(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		http.Redirect(w, r, "/loop", http.StatusFound)
+	}))
+	defer srv.Close()
+	if err := testClient(t, srv).Post(context.Background(), "/project.update", nil, nil); err == nil {
+		t.Fatal("redirect loop accepted")
+	}
+	if calls.Load() != 10 {
+		t.Errorf("requests = %d, want 10", calls.Load())
+	}
+}
+
+func TestNewRejectsReservedHeaders(t *testing.T) {
+	for _, name := range []string{"x-api-key", "user-agent", "Content-Type", "host"} {
+		if _, err := New("https://dokploy.example.com", "k", false, "test", WithHeaders(map[string]string{name: "v"})); err == nil {
+			t.Errorf("header %q accepted", name)
+		}
+	}
+}
+
 // TestDeployTimeoutOutlastsTheRequestTimeout pins the fix for a timed-out
 // libsql.deploy (Phase 3, 2026-09-05): the synchronous *.deploy endpoints
 // answer only after the server has pulled, built and waited for the swarm
