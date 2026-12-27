@@ -227,7 +227,7 @@ func TestRedirectLoopStops(t *testing.T) {
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
-		http.Redirect(w, r, r.URL.String(), http.StatusFound)
+		http.Redirect(w, r, "/loop", http.StatusFound)
 	}))
 	defer srv.Close()
 	if err := testClient(t, srv).Post(context.Background(), "/project.update", nil, nil); err == nil {
