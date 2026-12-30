@@ -50,11 +50,7 @@ func (r *sshKeyResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "SSH key id. `dokploy_server.ssh_key_id` and the `git.ssh_key_id` of an application or a compose reference it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"id":   tfutil.ServerStringAttribute("SSH key id. `dokploy_server.ssh_key_id` and the `git.ssh_key_id` of an application or a compose reference it."),
 		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"description": schema.StringAttribute{
 			Optional:    true,
@@ -74,16 +70,8 @@ func (r *sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			Description:   "Private key in OpenSSH or PEM format. Set this attribute or `private_key_wo`. A change replaces the resource.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 		},
-		"organization_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the organization that owns the key. The provider fills it from the API key's active organization.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"organization_id": tfutil.ServerStringAttribute("Id of the organization that owns the key. The provider fills it from the API key's active organization."),
+		"created_at":      tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("private_key", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,

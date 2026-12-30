@@ -58,10 +58,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -133,11 +131,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			"Without it, a misconfigured vault provider applies successfully and fails only on the next deploy that needs a secret " +
 			"from it.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Vault provider id.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"id": tfutil.ServerStringAttribute("Vault provider id."),
 			"name": schema.StringAttribute{
 				Required: true,
 				Description: "Display name, 1 to 64 characters, that matches `^[a-zA-Z0-9_-]+$`. Dokploy rejects a duplicate name. " +
@@ -337,11 +331,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 					"`false`. On failure, the apply fails with the server message, and the provider creates or updates nothing. This attribute is " +
 					"provider-only, and Dokploy stores no value for it, so `terraform import` always seeds it with `false`.",
 			},
-			"created_at": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Creation timestamp from the server.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 		},
 	}
 	// Every secret field gets its write-only pair inside its block. The

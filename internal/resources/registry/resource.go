@@ -9,9 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -55,11 +53,7 @@ func (r *registryResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *registryResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Registry id. `dokploy_application.registry_id` references it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"id":   tfutil.ServerStringAttribute("Registry id. `dokploy_application.registry_id` references it."),
 		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"url": schema.StringAttribute{
 			Required: true,
@@ -85,18 +79,10 @@ func (r *registryResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			Description: "Registry type. Dokploy accepts only `cloud`, which covers every external registry. Defaults to `cloud`.",
 			Validators:  []validator.String{stringvalidator.OneOf(client.RegistryTypes...)},
 		},
-		"organization_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the organization that owns the registry.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"organization_id": tfutil.ServerStringAttribute("Id of the organization that owns the registry."),
 		"verify_connection": tfutil.VerifyConnectionAttribute("registry.testRegistry", false,
 			"Dokploy already runs `docker login` on create and on update, so this attribute adds an early check only."),
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("password", tfutil.WriteOnlyOptions{ExactlyOne: true}) {
 		attrs[name] = attr

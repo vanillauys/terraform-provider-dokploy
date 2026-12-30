@@ -400,6 +400,34 @@ func CronDescription(example string) string {
 		"Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs."
 }
 
+// BackupCronAttribute is the cron_expression of a backup. A backup, unlike a
+// schedule, has no time zone field.
+func BackupCronAttribute(example string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:    true,
+		Description: CronDescription(example) + " Dokploy uses the time zone of its own server process, which is UTC by default.",
+	}
+}
+
+// BackupEnabledAttribute is the enabled flag of a backup. Dokploy leaves the
+// field null for a record from the API alone, and such a backup never runs.
+func BackupEnabledAttribute() schema.BoolAttribute {
+	return schema.BoolAttribute{
+		Optional: true, Computed: true, Default: booldefault.StaticBool(true),
+		Description: "Whether the backup runs on its schedule. Defaults to `true`.",
+	}
+}
+
+// ServerStringAttribute is a string that Dokploy sets on create and never
+// changes, such as an id or a creation timestamp.
+func ServerStringAttribute(description string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Computed:      true,
+		Description:   description,
+		PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+	}
+}
+
 // BackupCustomNameAttribute builds custom_name of dokploy_backup and
 // dokploy_web_server_backup. The API rejects null, so the resource sends ""
 // for a null value, and a read maps "" back to null.

@@ -55,17 +55,9 @@ func (r *gitlabResource) Metadata(_ context.Context, req resource.MetadataReques
 func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
 		"shared_with_organization": tfutil.SharedWithOrganizationAttribute(),
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "The `gitlabId`. The `gitlab.gitlab_id` of an application or a compose references it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"git_provider_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the generic git-provider record that owns this GitLab record.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
+		"id":                       tfutil.ServerStringAttribute("The `gitlabId`. The `gitlab.gitlab_id` of an application or a compose references it."),
+		"git_provider_id":          tfutil.ServerStringAttribute("Id of the generic git-provider record that owns this GitLab record."),
+		"name":                     schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"gitlab_url": schema.StringAttribute{
 			Optional: true, Computed: true, Default: stringdefault.StaticString("https://gitlab.com"),
 			Description: "URL of the GitLab instance. Defaults to `https://gitlab.com`.",
@@ -93,11 +85,7 @@ func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 		},
 		"verify_connection": tfutil.VerifyConnectionAttribute("gitlab.testConnection", true,
 			"GitLab answers the test only after you authorize the OAuth application in the Dokploy UI. A new record has no access token, so a test on the first apply always fails."),
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("secret", tfutil.WriteOnlyOptions{ExactlyOne: true}) {
 		attrs[name] = attr

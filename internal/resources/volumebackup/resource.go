@@ -69,18 +69,12 @@ func (r *volumeBackupResource) Schema(_ context.Context, _ resource.SchemaReques
 				Required:    true,
 				Description: "Key prefix inside the destination bucket, for example `volumes/web/`.",
 			},
-			"cron_expression": schema.StringAttribute{
-				Required:    true,
-				Description: tfutil.CronDescription("0 4 * * *") + " Dokploy uses the time zone of its own server process, which is UTC by default.",
-			},
+			"cron_expression": tfutil.BackupCronAttribute("0 4 * * *"),
 			"destination_id": schema.StringAttribute{
 				Required:    true,
 				Description: "Id of the `dokploy_destination` that receives the archives.",
 			},
-			"enabled": schema.BoolAttribute{
-				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Whether the backup runs on its schedule. Defaults to `true`.",
-			},
+			"enabled": tfutil.BackupEnabledAttribute(),
 			"turn_off": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 				Description: "Stop the service while Dokploy archives the volume, then start it again. This prevents writes " +

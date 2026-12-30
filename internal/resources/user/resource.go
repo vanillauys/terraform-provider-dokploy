@@ -46,16 +46,8 @@ func (r *userResource) Metadata(_ context.Context, req resource.MetadataRequest,
 
 func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "User id. `dokploy_user_permissions.user_id` references it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"member_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the membership record in the active organization.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"id":        tfutil.ServerStringAttribute("User id. `dokploy_user_permissions.user_id` references it."),
+		"member_id": tfutil.ServerStringAttribute("Id of the membership record in the active organization."),
 		"email": schema.StringAttribute{
 			Required:      true,
 			Description:   "Login email. Dokploy refuses an email that already has an account. A change replaces the resource.",
@@ -73,11 +65,7 @@ func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			Description: "Member role in the active organization: `member`, `admin`, or the name of a custom role. " +
 				"`owner` is not allowed.",
 		},
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp of the membership from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"created_at": tfutil.ServerStringAttribute("Creation timestamp of the membership from the server."),
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("password", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,

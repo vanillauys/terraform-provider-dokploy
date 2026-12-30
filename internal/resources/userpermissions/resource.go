@@ -82,21 +82,13 @@ func (r *permissionsResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"~> `accessed_servers` and `accessed_git_providers` need a Dokploy enterprise license. Without a license, " +
 			"Dokploy ignores the two sets, and the apply of a set with an id fails.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Same as `user_id`.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"id": tfutil.ServerStringAttribute("Same as `user_id`."),
 			"user_id": schema.StringAttribute{
 				Required:      true,
 				Description:   "Id of the user: `dokploy_user.id`, or the `id` of the `dokploy_user` data source for a user that was invited in the UI.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
-			"member_id": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Id of the membership record.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"member_id":                tfutil.ServerStringAttribute("Id of the membership record."),
 			"accessed_projects":        idSet("Ids of the projects that the user can open."),
 			"accessed_environments":    idSet("Ids of the environments that the user can open."),
 			"accessed_services":        idSet("Ids of the services (applications, composes, databases) that the user can open."),

@@ -113,11 +113,7 @@ func (r *networkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"`dokploy_network` data source or `terraform import`. Dokploy stores the address pools of such a network, so " +
 			"write the same `ipam` in the configuration. Without it, the plan after the import replaces the network.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Network id.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"id": tfutil.ServerStringAttribute("Network id."),
 			"name": schema.StringAttribute{
 				Required:      true,
 				Description:   "Network name. A change replaces the network.",
@@ -184,11 +180,7 @@ func (r *networkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description:   "Id of the remote server that hosts the network. If unset, the Dokploy host applies.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
-			"created_at": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Creation timestamp from the server.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 		},
 	}
 }

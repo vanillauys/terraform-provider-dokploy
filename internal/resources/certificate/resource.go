@@ -51,11 +51,7 @@ func (r *certificateResource) Metadata(_ context.Context, req resource.MetadataR
 
 func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Certificate id.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"id":   tfutil.ServerStringAttribute("Certificate id."),
 		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"certificate_data": schema.StringAttribute{
 			Required:    true,
@@ -71,7 +67,7 @@ func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"auto_renew": schema.BoolAttribute{
 			DeprecationMessage: tfutil.RemovedInDokployV032,
-			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+			Optional:           true, Computed: true, Default: booldefault.StaticBool(false),
 			Description: "Remove this attribute; the removal updates the Terraform state only. Dokploy does not renew an uploaded " +
 				"certificate. Before the certificate expires, set the new chain and the new private key on this " +
 				"resource. For automatic renewal, use `certificate_type = \"letsencrypt\"` on `dokploy_domain` " +
@@ -83,16 +79,8 @@ func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest
 				"replaces the resource.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 		},
-		"certificate_path": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Name of the directory that holds the certificate files on the server. Dokploy generates it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"organization_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the organization that owns the certificate. The provider fills it from the API key's active organization.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"certificate_path": tfutil.ServerStringAttribute("Name of the directory that holds the certificate files on the server. Dokploy generates it."),
+		"organization_id":  tfutil.ServerStringAttribute("Id of the organization that owns the certificate. The provider fills it from the API key's active organization."),
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("private_key", tfutil.WriteOnlyOptions{ExactlyOne: true}) {
 		attrs[name] = attr

@@ -96,18 +96,12 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Required:    true,
 				Description: "Key prefix inside the destination bucket, for example `backups/app/`.",
 			},
-			"cron_expression": schema.StringAttribute{
-				Required:    true,
-				Description: tfutil.CronDescription("0 4 * * *") + " Dokploy uses the time zone of its own server process, which is UTC by default.",
-			},
+			"cron_expression": tfutil.BackupCronAttribute("0 4 * * *"),
 			"destination_id": schema.StringAttribute{
 				Required:    true,
 				Description: "Id of the `dokploy_destination` that receives the dumps.",
 			},
-			"enabled": schema.BoolAttribute{
-				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Whether the backup runs on its schedule. Defaults to `true`.",
-			},
+			"enabled": tfutil.BackupEnabledAttribute(),
 			"include_encryption_key": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
 				Description: "It has no effect on a database dump. Dokploy reads this field only for a backup of the Dokploy " +
