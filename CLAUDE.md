@@ -54,6 +54,8 @@ Dokploy server.
   run `gh pr update-branch <n>` on the next PR and wait for a new CI run.
   The `sonar` job skips a fork PR, so push its head SHA to a
   `sonar/pr-<n>` branch and open a draft PR to get the required check.
-- **CI downloads `https://dokploy.com/install.sh` and checks a sha256 pin**
-  in `.github/workflows/acceptance-suite.yml`. If the check fails, read the
-  upstream change in `Dokploy/website`, then move the pin.
+- **`acceptance/install.sh` pins the Dokploy version and digest** for CI and
+  for the local server. To move the pin, change `DOKPLOY_IMAGE` there, start a
+  fresh server, and run
+  `TF_ACC=1 go test ./internal/client -run TestAccCensus -update`. The unit
+  tests then name each field that the provider does not model.

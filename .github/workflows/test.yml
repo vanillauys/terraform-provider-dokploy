@@ -69,5 +69,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      # Without a CLI on the PATH, tfplugindocs asks HashiCorp's checkpoint
+      # API for the latest one. That API was down on 2026-12-30.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.0"
+          terraform_wrapper: false
       - run: make docs
       - run: git diff --exit-code

@@ -256,6 +256,12 @@ CGO_ENABLED=0 TF_ACC=1 go test ./internal/resources/domain/... -run TestAcc -v
 make testacc                           # the full suite (slow)
 ```
 
+`up.sh` and CI run the same script, `acceptance/install.sh`. It pins Dokploy,
+PostgreSQL, and Traefik by version and digest. To install a different release,
+set `DOKPLOY_VERSION=v0.31.13` before `up.sh`. `TestAccCensus_matchesServer`
+compares the request fields of the pinned server with
+`internal/client/testdata/endpoint-fields.json`.
+
 If the container `dokploy-acc` has only stopped, `docker start dokploy-acc`
 restores it in seconds. `up.sh` reinstalls Dokploy from scratch.
 
