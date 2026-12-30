@@ -203,7 +203,6 @@ func (r *certificateResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	inUse := map[string]bool{"private_key": !cfg.PrivateKeyWo.IsNull()}
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	key, send := tfutil.SecretToUpdate(plan.PrivateKey, cfg.PrivateKeyWo, state.PrivateKey, plan.PrivateKeyWoVersion, state.PrivateKeyWoVersion)
 	if !send {
 		// certificates.update carries the full body (client/certificate.go),
@@ -225,6 +224,7 @@ func (r *certificateResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddError("Updating certificate", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	cert, err := r.client.GetCertificate(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading certificate after update", err.Error())

@@ -393,7 +393,6 @@ func (r *backupResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 	inUse := writeOnlyInUse(cfg)
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	password, sendPassword := tfutil.SecretToUpdate(plan.ComposeDatabasePassword, cfg.ComposeDatabasePasswordWo,
 		state.ComposeDatabasePassword, plan.ComposeDatabasePasswordWoVersion, state.ComposeDatabasePasswordWoVersion)
 	rootPassword, sendRoot := tfutil.SecretToUpdate(plan.ComposeDatabaseRootPassword, cfg.ComposeDatabaseRootPasswordWo,
@@ -419,6 +418,7 @@ func (r *backupResource) Update(ctx context.Context, req resource.UpdateRequest,
 		resp.Diagnostics.AddError("Updating backup", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	b, err := r.client.GetBackup(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading backup after update", err.Error())

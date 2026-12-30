@@ -105,3 +105,21 @@ func TestAccNotification_verifyConnection(t *testing.T) {
 		})
 	}
 }
+
+func TestAccNotification_failedMoveToCompanion(t *testing.T) {
+	name := acctest.RandomName("notif-fm")
+	attrs := "  server_url = \"http://127.0.0.1:9\"\n"
+	moved := attrs + "  app_token_wo = \"t2\""
+	resource.ParallelTest(t, resource.TestCase{
+		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkDestroy,
+		Steps: acctest.FailedMoveSteps("dokploy_gotify_notification.test",
+			channelConfig("gotify", name, attrs+"  app_token = \"t1\"", ""),
+			channelConfig("gotify", name, moved, "  verify_connection = true"),
+			channelConfig("gotify", name, moved, ""),
+			regexp.MustCompile("Verifying Gotify notification connection"),
+			resource.TestCheckNoResourceAttr("dokploy_gotify_notification.test", "app_token")),
+	})
+}

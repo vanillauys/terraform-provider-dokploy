@@ -71,7 +71,7 @@ func (r *genericResource[M]) Create(ctx context.Context, req resource.CreateRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	inUse := r.resolveSecrets(ctx, req.Config, &plan, nil, resp.Private, &resp.Diagnostics)
+	inUse := r.resolveSecrets(ctx, req.Config, &plan, nil, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -79,6 +79,7 @@ func (r *genericResource[M]) Create(ctx context.Context, req resource.CreateRequ
 		resp.Diagnostics.AddError("Creating "+r.kind.Name, err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, r.kind.Secrets, inUse)...)
 	r.hideSecrets(&plan, inUse)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -110,7 +111,7 @@ func (r *genericResource[M]) Update(ctx context.Context, req resource.UpdateRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	inUse := r.resolveSecrets(ctx, req.Config, &plan, &state, resp.Private, &resp.Diagnostics)
+	inUse := r.resolveSecrets(ctx, req.Config, &plan, &state, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -118,6 +119,7 @@ func (r *genericResource[M]) Update(ctx context.Context, req resource.UpdateRequ
 		resp.Diagnostics.AddError("Updating "+r.kind.Name, err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, r.kind.Secrets, inUse)...)
 	// Re-read: these endpoints return either the record, `true`, or `null`
 	// depending on the router, so the only uniform way to get post-update
 	// state is to ask.
@@ -130,9 +132,9 @@ func (r *genericResource[M]) Update(ctx context.Context, req resource.UpdateRequ
 }
 
 // resolveSecrets is a no-op for a kind without Secrets. Otherwise it reads
-// the config, lets the kind write the value to send into plan, and records
-// in the private state which secrets the config sets through a companion.
-func (r *genericResource[M]) resolveSecrets(ctx context.Context, config tfsdk.Config, plan, prior *M, private tfutil.PrivateState, diags *diag.Diagnostics) map[string]bool {
+// the config, lets the kind write the value to send into plan, and returns
+// which secrets the config sets through a companion.
+func (r *genericResource[M]) resolveSecrets(ctx context.Context, config tfsdk.Config, plan, prior *M, diags *diag.Diagnostics) map[string]bool {
 	if len(r.kind.Secrets) == 0 {
 		return nil
 	}
@@ -146,7 +148,6 @@ func (r *genericResource[M]) resolveSecrets(ctx context.Context, config tfsdk.Co
 		diags.AddError("Resolving "+r.kind.Name+" secrets", err.Error())
 		return nil
 	}
-	diags.Append(tfutil.SetWriteOnlyFlags(ctx, private, r.kind.Secrets, inUse)...)
 	return inUse
 }
 

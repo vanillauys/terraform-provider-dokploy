@@ -322,8 +322,9 @@ var commandLine = regexp.MustCompile(`docker exec [^\n]*`)
 
 // changePasswords sets each changed password inside the running database.
 // Without a running container it only warns: the update call then stores the
-// password, which is all that a database without data needs.
-func (r *genericResource) changePasswords(ctx context.Context, id string, changes []passwordChange, diags *diag.Diagnostics) {
+// password, which is all that a database without data needs. It returns the
+// names of the passwords that Dokploy changed.
+func (r *genericResource) changePasswords(ctx context.Context, id string, changes []passwordChange, diags *diag.Diagnostics) (changed []string) {
 	for _, change := range changes {
 		err := r.kind.Client.ChangePassword(ctx, id, change.attr, change.value)
 		if errors.Is(err, client.ErrNoRunningContainer) {
@@ -338,9 +339,11 @@ func (r *genericResource) changePasswords(ctx context.Context, id string, change
 			diags.AddAttributeError(path.Root(change.attr), fmt.Sprintf("Changing the %s password", r.kind.HumanName),
 				"The database keeps its old password. If the database still starts, apply again in a minute. "+
 					"If the server denies access, the password that Dokploy stores is not the real one: set the stored password in the database yourself, and apply again.\n\n"+msg)
-			return
+			return changed
 		}
+		changed = append(changed, change.attr)
 	}
+	return changed
 }
 
 func (r *genericResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -386,7 +389,6 @@ func (r *genericResource) Update(ctx context.Context, req resource.UpdateRequest
 		}
 	}
 	plan.takeSecrets(r.kind, cfg)
-	resp.Diagnostics.Append(plan.storeWriteOnlyFlags(ctx, r.kind, resp.Private)...)
 
 	// Fetched BEFORE the update call so resolveCredentials can substitute
 	// the server's real current value for any Computed credential
@@ -416,7 +418,9 @@ func (r *genericResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	// Before the update call: the endpoint logs in with the stored password,
 	// which the update call replaces.
-	r.changePasswords(ctx, id, passwordChanges(r.kind, plan, state), &resp.Diagnostics)
+	for _, name := range r.changePasswords(ctx, id, passwordChanges(r.kind, plan, state), &resp.Diagnostics) {
+		resp.Diagnostics.Append(tfutil.SetWriteOnlyFlag(ctx, resp.Private, name, plan.writeOnly[name])...)
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -447,6 +451,7 @@ func (r *genericResource) Update(ctx context.Context, req resource.UpdateRequest
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", r.kind.Name), err.Error())
 		return
 	}
+	resp.Diagnostics.Append(plan.storeWriteOnlyFlags(ctx, r.kind, resp.Private)...)
 	// ValueStringPointer(), not ValueString(): removing `env` from config must
 	// reach the server as an explicit null so the stored value is cleared.
 	// ValueString() yields "" for a null, which the server would store

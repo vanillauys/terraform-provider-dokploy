@@ -3,6 +3,7 @@ package destination_test
 import (
 	"fmt"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -62,5 +63,21 @@ func TestAccDestination_verifyConnection(t *testing.T) {
 				ImportStateVerify: true,
 			},
 		},
+	})
+}
+
+func TestAccDestination_failedMoveToCompanion(t *testing.T) {
+	name := acctest.RandomName("dest-fm")
+	moved := func(extra string) string {
+		return strings.Replace(verifyDestinationConfig(name, extra), `secret_access_key = "secret-verify"`, `secret_access_key_wo = "secret-moved"`, 1)
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkDestinationDestroy,
+		Steps: acctest.FailedMoveSteps("dokploy_destination.test",
+			verifyDestinationConfig(name, ""), moved("  verify_connection = true"), moved(""),
+			regexp.MustCompile("Verifying destination connection"), checkDestinationKeys("AKIAVERIFY", "secret-moved")),
 	})
 }

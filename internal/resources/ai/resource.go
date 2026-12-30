@@ -193,7 +193,6 @@ func (r *aiResource) Update(ctx context.Context, req resource.UpdateRequest, res
 		return
 	}
 	inUse := map[string]bool{"api_key": !cfg.APIKeyWo.IsNull()}
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	key, send := tfutil.SecretToUpdate(plan.APIKey, cfg.APIKeyWo, state.APIKey, plan.APIKeyWoVersion, state.APIKeyWoVersion)
 	if !send && !plan.APIURL.Equal(state.APIURL) {
 		// Since Dokploy v0.31.3, ai.update refuses a new apiUrl with the
@@ -227,6 +226,7 @@ func (r *aiResource) Update(ctx context.Context, req resource.UpdateRequest, res
 		resp.Diagnostics.AddError("Updating AI configuration", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	a, err := r.client.GetAI(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading AI configuration after update", err.Error())

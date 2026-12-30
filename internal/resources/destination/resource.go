@@ -257,12 +257,12 @@ func (r *destinationResource) Create(ctx context.Context, req resource.CreateReq
 	inUse := map[string]bool{"access_key": !cfg.AccessKeyWo.IsNull(), "secret_access_key": !cfg.SecretAccessKeyWo.IsNull()}
 	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	body := client.CreateDestinationRequest{
-		Name:            plan.Name.ValueString(),
-		Provider:        plan.Provider.ValueString(),
-		Endpoint:        plan.Endpoint.ValueString(),
-		Bucket:          plan.Bucket.ValueString(),
-		Region:          plan.Region.ValueString(),
-		AccessKey:       tfutil.SecretToCreate(plan.AccessKey, cfg.AccessKeyWo),
+		Name:              plan.Name.ValueString(),
+		Provider:          plan.Provider.ValueString(),
+		Endpoint:          plan.Endpoint.ValueString(),
+		Bucket:            plan.Bucket.ValueString(),
+		Region:            plan.Region.ValueString(),
+		AccessKey:         tfutil.SecretToCreate(plan.AccessKey, cfg.AccessKeyWo),
 		SecretAccessKey:   tfutil.SecretToCreate(plan.SecretAccessKey, cfg.SecretAccessKeyWo),
 		AdditionalFlags:   flagsRequest(ctx, plan.AdditionalFlags, &resp.Diagnostics),
 		EncryptionEnabled: plan.EncryptionEnabled.ValueBool(),
@@ -314,7 +314,6 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	inUse := map[string]bool{"access_key": !cfg.AccessKeyWo.IsNull(), "secret_access_key": !cfg.SecretAccessKeyWo.IsNull()}
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	accessKey, sendKey := tfutil.SecretToUpdate(plan.AccessKey, cfg.AccessKeyWo, state.AccessKey, plan.AccessKeyWoVersion, state.AccessKeyWoVersion)
 	secret, sendSecret := tfutil.SecretToUpdate(plan.SecretAccessKey, cfg.SecretAccessKeyWo, state.SecretAccessKey, plan.SecretAccessKeyWoVersion, state.SecretAccessKeyWoVersion)
 	// A credential with neither form in the config sends "", which clears it
@@ -338,13 +337,13 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 		}
 	}
 	body := client.UpdateDestinationRequest{
-		DestinationID:   plan.ID.ValueString(),
-		Name:            plan.Name.ValueString(),
-		Provider:        plan.Provider.ValueString(),
-		Endpoint:        plan.Endpoint.ValueString(),
-		Bucket:          plan.Bucket.ValueString(),
-		Region:          plan.Region.ValueString(),
-		AccessKey:       accessKey,
+		DestinationID:     plan.ID.ValueString(),
+		Name:              plan.Name.ValueString(),
+		Provider:          plan.Provider.ValueString(),
+		Endpoint:          plan.Endpoint.ValueString(),
+		Bucket:            plan.Bucket.ValueString(),
+		Region:            plan.Region.ValueString(),
+		AccessKey:         accessKey,
 		SecretAccessKey:   secret,
 		AdditionalFlags:   flagsRequest(ctx, plan.AdditionalFlags, &resp.Diagnostics),
 		EncryptionEnabled: plan.EncryptionEnabled.ValueBool(),
@@ -356,6 +355,7 @@ func (r *destinationResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddError("Updating destination", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	d, err := r.client.GetDestination(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading destination after update", err.Error())

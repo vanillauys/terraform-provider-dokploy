@@ -577,26 +577,34 @@ resource "dokploy_application" "test" {
 }
 
 // Without a version, Dokploy builds a railpack application with the image tag
-// "vnull". The provider rejects that in the plan.
+// "vnull". The provider rejects that in the plan, but not for a docker
+// source, which has no build.
 func TestAccApplication_railpackNeedsAVersion(t *testing.T) {
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheck(t) },
-		ProtoV6ProviderFactories: acctest.ProviderFactories(),
-		Steps: []resource.TestStep{{
-			Config: `
+	config := func(source string) string {
+		return fmt.Sprintf(`
 resource "dokploy_application" "nope" {
   name           = "nope"
   environment_id = "no-such-environment"
-  git = {
-    url    = "https://github.com/dokploy/dokploy.git"
-    branch = "canary"
-  }
-  build = { type = "railpack" }
+  build          = { type = "railpack" }
+%s
 }
-`,
-			PlanOnly:    true,
-			ExpectError: regexp.MustCompile("Missing Railpack version"),
-		}},
+`, source)
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config:      config("  git = { url = \"https://github.com/dokploy/dokploy.git\", branch = \"canary\" }"),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile("Missing Railpack version"),
+			},
+			{
+				Config:             config("  docker = { image = \"nginx:alpine\" }"),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+		},
 	})
 }
 

@@ -292,14 +292,15 @@ type passwordChange struct {
 
 // passwordChanges lists the passwords that this update changes. A changed
 // `_wo_version` counts also when the value is equal: a stored password that
-// is not the real one can be repaired that way.
+// is not the real one can be repaired that way. Dokploy cannot set an empty
+// password, so "" goes to the update call only.
 func passwordChanges(k Kind, plan, state genericModel) []passwordChange {
 	if k.Client.ChangePassword == nil {
 		return nil
 	}
 	var out []passwordChange
 	add := func(attr string, plain, wo, prior types.String, version, priorVersion types.Int64) {
-		if value, send := tfutil.SecretToUpdate(plain, wo, prior, version, priorVersion); send && (plain.IsNull() || !plain.Equal(prior)) {
+		if value, send := tfutil.SecretToUpdate(plain, wo, prior, version, priorVersion); send && value != "" && (plain.IsNull() || !plain.Equal(prior)) {
 			out = append(out, passwordChange{attr, value})
 		}
 	}

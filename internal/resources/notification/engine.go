@@ -267,7 +267,7 @@ func (r *genericResource[M]) Create(ctx context.Context, req resource.CreateRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	inUse := r.resolveSecrets(ctx, req.Config, &plan, nil, resp.Private, &resp.Diagnostics)
+	inUse := r.resolveSecrets(ctx, req.Config, &plan, nil, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -279,6 +279,7 @@ func (r *genericResource[M]) Create(ctx context.Context, req resource.CreateRequ
 		resp.Diagnostics.AddError("Creating "+r.kind.Label+" notification", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, r.secretNames(), inUse)...)
 	planned := r.kind.Common(&plan).ProjectIDs
 	r.flatten(ctx, n, &plan, &resp.Diagnostics)
 	r.hideSecrets(&plan, inUse)
@@ -320,7 +321,7 @@ func (r *genericResource[M]) Update(ctx context.Context, req resource.UpdateRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	inUse := r.resolveSecrets(ctx, req.Config, &plan, &state, resp.Private, &resp.Diagnostics)
+	inUse := r.resolveSecrets(ctx, req.Config, &plan, &state, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -340,6 +341,7 @@ func (r *genericResource[M]) Update(ctx context.Context, req resource.UpdateRequ
 		resp.Diagnostics.AddError("Updating "+r.kind.Label+" notification", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, r.secretNames(), inUse)...)
 	n, err := r.client.GetNotification(ctx, id)
 	if err != nil {
 		resp.Diagnostics.AddError("Reading "+r.kind.Label+" notification after update", err.Error())
@@ -353,15 +355,15 @@ func (r *genericResource[M]) Update(ctx context.Context, req resource.UpdateRequ
 }
 
 // resolveSecrets writes into plan the value each client call must send for
-// each secret, and records in the private state which secrets the config
-// sets through a companion. The rules per secret:
+// each secret, and returns which secrets the config sets through a
+// companion. The rules per secret:
 //   - the plain attribute is set: send it.
 //   - the companion is set with a new version, or the config just moved to
 //     the companion: send the companion's value.
 //   - the companion is set with the same version: resend the stored value,
 //     which the read path returns in cleartext.
 //   - neither is set: send "", which clears an optional secret.
-func (r *genericResource[M]) resolveSecrets(ctx context.Context, config tfsdk.Config, plan, prior *M, private tfutil.PrivateState, diags *diag.Diagnostics) map[string]bool {
+func (r *genericResource[M]) resolveSecrets(ctx context.Context, config tfsdk.Config, plan, prior *M, diags *diag.Diagnostics) map[string]bool {
 	if len(r.kind.Secrets) == 0 {
 		return nil
 	}
@@ -392,7 +394,6 @@ func (r *genericResource[M]) resolveSecrets(ctx context.Context, config tfsdk.Co
 		}
 		*s.plain(plan) = types.StringValue(value)
 	}
-	diags.Append(tfutil.SetWriteOnlyFlags(ctx, private, r.secretNames(), inUse)...)
 	return inUse
 }
 

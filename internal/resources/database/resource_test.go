@@ -114,6 +114,7 @@ func TestPasswordChanges(t *testing.T) {
 		"nothing changed":        {model(str("a"), null, none, str("r")), model(str("a"), null, none, str("r")), nil},
 		"new plain values":       {model(str("b"), null, none, str("s")), model(str("a"), null, none, str("r")), []passwordChange{{"database_password", "b"}, {"database_root_password", "s"}}},
 		"generated root is kept": {model(str("a"), null, none, types.StringUnknown()), model(str("a"), null, none, str("r")), nil},
+		"empty root password":    {model(str("a"), null, none, str("")), model(str("a"), null, none, str("r")), nil},
 		"same companion version": {model(null, str("b"), ver(1), str("r")), model(null, null, ver(1), str("r")), nil},
 		"new companion version":  {model(null, str("b"), ver(2), str("r")), model(null, null, ver(1), str("r")), []passwordChange{{"database_password", "b"}}},
 		"plain to companion":     {model(null, str("b"), ver(1), str("r")), model(str("a"), null, none, str("r")), []passwordChange{{"database_password", "b"}}},
@@ -136,7 +137,10 @@ func TestChangePasswords(t *testing.T) {
 		r := &genericResource{kind: Kind{HumanName: "MySQL", Client: KindClient{
 			ChangePassword: func(context.Context, string, string, string) error { return err },
 		}}}
-		r.changePasswords(context.Background(), "db1", []passwordChange{{"database_password", "new-secret"}}, &diags)
+		changed := r.changePasswords(context.Background(), "db1", []passwordChange{{"database_password", "new-secret"}}, &diags)
+		if (len(changed) == 1) != (err == nil) {
+			t.Errorf("error %v: changed = %v, want the name only after a success", err, changed)
+		}
 		return diags
 	}
 	if diags := run(nil); len(diags) != 0 {

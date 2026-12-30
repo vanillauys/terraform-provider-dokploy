@@ -595,7 +595,6 @@ func (r *libsqlResource) Update(ctx context.Context, req resource.UpdateRequest,
 	// an absent key keeps the stored value (doc.go, probed 2026-09-05). An
 	// explicit "" on the wire would clear it.
 	password, _ := tfutil.SecretToUpdate(plan.DatabasePassword, cfg.DatabasePasswordWo, state.DatabasePassword, plan.DatabasePasswordWoVersion, state.DatabasePasswordWoVersion)
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlag(ctx, resp.Private, "database_password", !cfg.DatabasePasswordWo.IsNull())...)
 	only, err := tfutil.OnlyProviderAttributesChanged(req, "deploy_on_change", "deployment_timeout")
 	if err != nil {
 		resp.Diagnostics.AddError("Updating libsql service", err.Error())
@@ -642,6 +641,7 @@ func (r *libsqlResource) Update(ctx context.Context, req resource.UpdateRequest,
 		resp.Diagnostics.AddError("Updating libsql service", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlag(ctx, resp.Private, "database_password", !cfg.DatabasePasswordWo.IsNull())...)
 
 	if !plan.Env.Equal(state.Env) {
 		if err := r.client.SaveLibsqlEnvironment(ctx, id, plan.Env.ValueStringPointer()); err != nil {
