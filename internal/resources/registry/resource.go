@@ -82,7 +82,7 @@ func (r *registryResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 		},
 		"registry_type": schema.StringAttribute{
 			Optional: true, Computed: true, Default: stringdefault.StaticString("cloud"),
-			Description: "Registry type. Dokploy v0.30.5 accepts only `cloud`, which covers every external registry. Defaults to `cloud`.",
+			Description: "Registry type. Dokploy accepts only `cloud`, which covers every external registry. Defaults to `cloud`.",
 			Validators:  []validator.String{stringvalidator.OneOf(client.RegistryTypes...)},
 		},
 		"organization_id": schema.StringAttribute{
@@ -102,7 +102,7 @@ func (r *registryResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 		attrs[name] = attr
 	}
 	resp.Schema = schema.Schema{
-		Description: "A container registry login (Settings > Registry). Dokploy pulls private images with it, and " +
+		Description: "A container registry login (Settings > Registries). Dokploy pulls private images with it, and " +
 			"pushes the images it builds to it when `dokploy_application.registry_id` references it.\n\n" +
 			"~> **Dokploy runs `docker login` on create and on update.** A registry that the Dokploy server cannot " +
 			"reach, or a wrong user or password, fails the apply with `Command execution failed`. Dokploy stores the " +

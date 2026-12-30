@@ -11,5 +11,5 @@ resource "dokploy_gitea_provider" "main" {
   client_secret_wo_version = 1
 }
 
-# After the apply, open Git > Gitea in Dokploy and authorize the application
+# After the apply, open Settings > Git in Dokploy and authorize the application
 # once. Until then the provider holds no access token.

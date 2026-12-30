@@ -113,7 +113,7 @@ func DiscordKind() Kind[DiscordModel] {
 			"webhook_url": secretAttribute("Webhook URL of the Discord channel. Set this attribute or `webhook_url_wo`."),
 			"decoration": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Send the message as a rich embed with colors and the Dokploy icon. Defaults to `true`.",
+				Description: "Add emoji to the title and the fields of the message. Defaults to `true`.",
 			},
 		},
 		Common:  func(m *DiscordModel) *Common { return &m.Common },
@@ -174,7 +174,7 @@ func TelegramKind() Kind[TelegramModel] {
 		},
 		Common:   func(m *TelegramModel) *Common { return &m.Common },
 		Test:     "testTelegramConnection",
-		TestNote: "Dokploy v0.30.8 reports success for a wrong bot token or chat id, so a passed test does not prove the channel works.",
+		TestNote: "Before v0.31.0, Dokploy reports success for a wrong bot token or chat id.",
 		Request:  func(ctx context.Context, m *TelegramModel) any { return request(ctx, m) },
 		Create: func(ctx context.Context, c *client.Client, m *TelegramModel) (*client.Notification, error) {
 			return c.CreateTelegramNotification(ctx, request(ctx, m))
@@ -363,7 +363,7 @@ func GotifyKind() Kind[GotifyModel] {
 			},
 			"decoration": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Include emoji and formatting in the message. Defaults to `true`.",
+				Description: "Add emoji to the title and the lines of the message. Defaults to `true`.",
 			},
 		},
 		Common:  func(m *GotifyModel) *Common { return &m.Common },
@@ -541,7 +541,7 @@ func LarkKind() Kind[LarkModel] {
 		},
 		Common:   func(m *LarkModel) *Common { return &m.Common },
 		Test:     "testLarkConnection",
-		TestNote: "Dokploy v0.30.8 reports success for a webhook URL that it cannot reach, so a passed test does not prove the channel works.",
+		TestNote: "Dokploy reports success for a webhook URL that it cannot reach, so a passed test does not prove the channel works.",
 		Request:  func(ctx context.Context, m *LarkModel) any { return request(ctx, m) },
 		Create: func(ctx context.Context, c *client.Client, m *LarkModel) (*client.Notification, error) {
 			return c.CreateLarkNotification(ctx, request(ctx, m))
@@ -724,7 +724,7 @@ func CustomKind() Kind[CustomModel] {
 			"headers": schema.MapAttribute{
 				Optional: true, Sensitive: true, ElementType: types.StringType,
 				Description: "HTTP headers that each request carries, for example an authorization header. The map is " +
-					"sensitive because it usually holds a credential. If you remove it from the configuration, the provider clears it.",
+					"sensitive because it usually holds a credential. It has no write-only companion, so its values stay in the Terraform state. If you remove it from the configuration, the provider clears it.",
 			},
 		},
 		Common:  func(m *CustomModel) *Common { return &m.Common },

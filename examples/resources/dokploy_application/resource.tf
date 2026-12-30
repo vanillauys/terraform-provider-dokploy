@@ -17,15 +17,16 @@ resource "dokploy_application" "example" {
 }
 
 # Preview deployments for each pull request of a GitHub source, a rollback
-# image per deploy, and a build on a separate build server.
+# image per deploy, and a build on a separate build server. The registry
+# stores the rollback images and hands the built image to the application server.
 resource "dokploy_application" "with_previews" {
   name           = "web"
   environment_id = dokploy_project.example.production_environment_id
 
   github = {
-    owner      = "vanillauys"
-    repository = "wihan-dev-app"
-    branch     = "master"
+    owner      = "my-org"
+    repository = "my-app"
+    branch     = "main"
     github_id  = data.dokploy_github_provider.main.id
   }
 
@@ -38,11 +39,28 @@ resource "dokploy_application" "with_previews" {
   }
 
   rollback = {
-    enabled = true
+    enabled     = true
+    registry_id = dokploy_registry.main.id
   }
 
-  build_server_id = dokploy_server.build.id
-  clean_cache     = true
+  build_server_id   = dokploy_server.build.id
+  build_registry_id = dokploy_registry.main.id
+  clean_cache       = true
+}
+
+# Deploy each new version tag of a GitHub repository, but no release candidate.
+resource "dokploy_application" "on_tag" {
+  name           = "api"
+  environment_id = dokploy_project.example.production_environment_id
+
+  github = {
+    owner        = "my-org"
+    repository   = "my-api"
+    branch       = "main"
+    github_id    = data.dokploy_github_provider.main.id
+    trigger_type = "tag"
+    trigger_tags = ["v*", "!*-rc*"] # Dokploy v0.32.1 and later.
+  }
 }
 
 # From a GitLab project. The provider record holds the OAuth application;

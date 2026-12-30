@@ -75,7 +75,7 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		// an attribute name.
 		"provider_name": schema.StringAttribute{
 			Required:    true,
-			Description: "Storage provider label, for example `Cloudflare`, `AWS`, or `DigitalOcean`. Free text. Dokploy does not validate it.",
+			Description: "S3 provider name for `rclone`, for example `Cloudflare`, `AWS`, `DigitalOcean`, or `Other`. Dokploy passes it to `rclone` as `--s3-provider` and does not validate it.",
 		},
 		"endpoint": schema.StringAttribute{Required: true, Description: "S3 endpoint URL."},
 		"bucket":   schema.StringAttribute{Required: true, Description: "Bucket name."},
@@ -107,7 +107,7 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			Default: listdefault.StaticValue(
 				types.ListValueMust(types.StringType, []attr.Value{}),
 			),
-			Description: "Extra flags for the storage client. Defaults to an empty list. If you remove it from the configuration, the provider clears the flags.",
+			Description: "Extra `rclone` flags, for example `--s3-sign-accept-encoding=false`. Dokploy rejects `--s3-env-auth`. Defaults to an empty list. If you remove it from the configuration, the provider clears the flags.",
 		},
 		"verify_connection": tfutil.VerifyConnectionAttribute("destination.testConnection", false,
 			"The test lists the bucket with `rclone`, which needs an endpoint that the Dokploy server can reach."),
@@ -134,7 +134,12 @@ func (r *destinationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"~> **A destination without keys** (Dokploy v0.31.13) uses the IAM role or the environment credentials of the " +
 			"machine that runs the backup. Only an organization owner can create one, and Dokploy Cloud refuses it. A backup " +
 			"on the Dokploy host works only after the instance owner sets `s3_env_auth = true` on `dokploy_web_server_settings`. " +
-			"A backup on a remote server uses the credentials of that server.",
+			"A backup on a remote server uses the credentials of that server.\n\n" +
+			"~> **A delete or a replacement of a destination also deletes the backup schedules that use it.** Dokploy " +
+			"removes those records itself. The files in the bucket stay.\n\n" +
+			"~> **An import does not read `encryption_key`.** A configuration that sets `encryption_key` or " +
+			"`encryption_key_wo_version` then plans a replacement. To prevent it, add that attribute to " +
+			"`lifecycle { ignore_changes = [...] }`.",
 		Attributes: attrs,
 	}
 }

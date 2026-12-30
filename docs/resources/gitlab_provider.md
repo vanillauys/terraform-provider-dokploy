@@ -3,18 +3,18 @@
 page_title: "dokploy_gitlab_provider Resource - dokploy"
 subcategory: "Git providers"
 description: |-
-  A GitLab connection (Git > GitLab): the OAuth application that lets Dokploy list and clone repositories. Applications and composes then use the gitlab source block with this record's id.
-  ~> A person must authorize the application once in a browser. Terraform stores the OAuth application credentials. Until someone opens Git > GitLab in the Dokploy UI and completes the authorization, Dokploy holds no access token, the dokploy_gitlab_provider data source reports is_configured = false, and a deploy from this provider fails.
-  ~> Dokploy stores and returns secret in cleartext. The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it. The secret_wo companion keeps it out of the Terraform state.
+  A GitLab connection (Settings > Git): the OAuth application that lets Dokploy list and clone repositories. Applications and composes then use the gitlab source block with this record's id.
+  ~> A person must authorize the application once in a browser. Terraform stores the OAuth application credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy holds no access token, the dokploy_gitlab_provider data source reports is_configured = false, and a deploy from this provider fails.
+  ~> Dokploy stores and returns secret in cleartext. The attribute is sensitive, so Terraform does not print it. The user who created the connection, and each owner or admin of the organization, can read it through the API. The secret_wo companion keeps it out of the Terraform state.
 ---
 
 # dokploy_gitlab_provider (Resource)
 
-A GitLab connection (Git > GitLab): the OAuth application that lets Dokploy list and clone repositories. Applications and composes then use the `gitlab` source block with this record's `id`.
+A GitLab connection (Settings > Git): the OAuth application that lets Dokploy list and clone repositories. Applications and composes then use the `gitlab` source block with this record's `id`.
 
-~> **A person must authorize the application once in a browser.** Terraform stores the OAuth application credentials. Until someone opens Git > GitLab in the Dokploy UI and completes the authorization, Dokploy holds no access token, the `dokploy_gitlab_provider` data source reports `is_configured = false`, and a deploy from this provider fails.
+~> **A person must authorize the application once in a browser.** Terraform stores the OAuth application credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy holds no access token, the `dokploy_gitlab_provider` data source reports `is_configured = false`, and a deploy from this provider fails.
 
-~> **Dokploy stores and returns `secret` in cleartext.** The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it. The `secret_wo` companion keeps it out of the Terraform state.
+~> **Dokploy stores and returns `secret` in cleartext.** The attribute is sensitive, so Terraform does not print it. The user who created the connection, and each owner or admin of the organization, can read it through the API. The `secret_wo` companion keeps it out of the Terraform state.
 
 ## Example Usage
 
@@ -33,7 +33,7 @@ resource "dokploy_gitlab_provider" "main" {
   secret_wo_version = 1
 }
 
-# After the apply, open Git > GitLab in Dokploy and authorize the
+# After the apply, open Settings > Git in Dokploy and authorize the
 # application once. Until then the provider holds no access token.
 
 # A self-hosted GitLab on a private network: gitlab_internal_url is the
@@ -67,7 +67,7 @@ resource "dokploy_gitlab_provider" "internal" {
 - `secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `secret`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `secret` and `secret_wo`. A new value reaches the server only when `secret_wo_version` changes.
 - `secret_wo_version` (Number) Version of `secret_wo`. Change it to send the current `secret_wo` value to the server. It needs `secret_wo`.
 - `shared_with_organization` (Boolean) Share the provider with every member of the organization. Dokploy sets `false` on a new provider, which only its owner can use. If you omit the attribute, the provider keeps the server value.
-- `verify_connection` (Boolean) Test the connection with `gitlab.testConnection` after the provider creates or updates the record, because the endpoint takes the id of a stored record. If the test fails, the apply fails with the server message, but the record stays on the server. After a failed create, Terraform marks the resource as tainted. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`.
+- `verify_connection` (Boolean) Test the connection with `gitlab.testConnection` after the provider creates or updates the record, because the endpoint takes the id of a stored record. If the test fails, the apply fails with the server message, but the record stays on the server. After a failed create, Terraform marks the resource as tainted. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. GitLab answers the test only after you authorize the OAuth application in the Dokploy UI. A new record has no access token, so a test on the first apply always fails.
 
 ### Read-Only
 

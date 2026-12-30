@@ -36,8 +36,9 @@ func flattenPort(p *client.Port, m *PortModel) {
 
 func PortKind() Kind[PortModel] {
 	return Kind[PortModel]{
-		Name:        "port",
-		Description: "A published port on a Dokploy application. It maps a host port to a container port.",
+		Name: "port",
+		Description: "A published port on a Dokploy application. It maps a host port to a container port.\n\n" +
+			"~> A new, changed, or removed port applies on the next deploy of the application.",
 		Attributes: map[string]schema.Attribute{
 			"published_port": schema.Int64Attribute{
 				Required:    true,
@@ -49,12 +50,12 @@ func PortKind() Kind[PortModel] {
 			},
 			"protocol": schema.StringAttribute{
 				Optional: true, Computed: true, Default: stringdefault.StaticString("tcp"),
-				Description: "Transport protocol: `tcp` or `udp`.",
+				Description: "Transport protocol: `tcp` or `udp`. Defaults to `tcp`.",
 				Validators:  []validator.String{stringvalidator.OneOf(client.PortProtocols...)},
 			},
 			"publish_mode": schema.StringAttribute{
 				Optional: true, Computed: true, Default: stringdefault.StaticString("host"),
-				Description: "Swarm publish mode: `host` or `ingress`.",
+				Description: "Swarm publish mode: `host` or `ingress`. Defaults to `host`.",
 				Validators:  []validator.String{stringvalidator.OneOf(client.PortPublishMode...)},
 			},
 		},
@@ -126,16 +127,20 @@ func RedirectKind() Kind[RedirectModel] {
 			"and the provider errors rather than guessing.",
 		Attributes: map[string]schema.Attribute{
 			"regex": schema.StringAttribute{
-				Required:    true,
-				Description: "Path regex to match, for example `^/old/(.*)`.",
+				Required: true,
+				Description: "Regular expression that Traefik compares with the full request URL: the scheme, the host, " +
+					"and the path. For example `^https?://([^/]+)/old/(.*)`. An expression that starts with `^/` never " +
+					"matches.",
 			},
 			"replacement": schema.StringAttribute{
-				Required:    true,
-				Description: "Replacement path, for example `/new/$1`.",
+				Required: true,
+				Description: "URL of the redirect, for example `https://$1/new/$2`. `$1` is the first group of `regex`. " +
+					"In a Terraform string, write the form `${1}` as `$${1}`.",
 			},
 			"permanent": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-				Description: "Issue a permanent redirect (308) instead of a temporary one (307).",
+				Description: "Send a permanent redirect (301 for a `GET` request, 308 for other methods) instead of a " +
+					"temporary one (302 or 307). Defaults to `false`.",
 			},
 		},
 		ID:    func(m *RedirectModel) string { return m.ID.ValueString() },
@@ -215,7 +220,7 @@ func SecurityKind() Kind[SecurityModel] {
 	}
 	return Kind[SecurityModel]{
 		Name: "security",
-		Description: "HTTP basic-auth credentials that protect a Dokploy application.\n\n" +
+		Description: "HTTP basic-auth credentials that protect every domain of a Dokploy application.\n\n" +
 			"~> Dokploy stores and returns `password` in cleartext. The attribute is sensitive, so " +
 			"Terraform does not print it, but anyone with API access to the server can read it, " +
 			"and the Terraform state holds it in cleartext like any other attribute. " +

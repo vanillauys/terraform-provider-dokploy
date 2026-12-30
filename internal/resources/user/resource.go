@@ -96,7 +96,8 @@ func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			"~> **Dokploy never returns the password, and cannot reset it for another user.** The state keeps the value " +
 			"that Terraform sent, or nothing with `password_wo`. A change to `password`, `password_wo_version`, or " +
 			"`email` replaces the resource, which deletes the account and creates a new one. After a `terraform import`, " +
-			"add `lifecycle { ignore_changes = [password] }` or accept the replacement.\n\n" +
+			"add `lifecycle { ignore_changes = [password] }` or accept the replacement. With `password_wo`, put " +
+			"`password_wo_version` in that list.\n\n" +
 			"~> This resource needs self-hosted Dokploy. Dokploy Cloud refuses `user.createUserWithCredentials`.",
 		Attributes: attrs,
 	}

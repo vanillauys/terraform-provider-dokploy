@@ -11,6 +11,6 @@ resource "dokploy_pushover_notification" "oncall" {
   api_token_wo         = var.pushover_api_token
   api_token_wo_version = 1
 
-  app_build_error  = true
-  server_threshold = true
+  app_build_error = true
+  database_backup = true
 }

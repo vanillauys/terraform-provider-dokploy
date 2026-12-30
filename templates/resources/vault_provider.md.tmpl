@@ -19,6 +19,64 @@ description: |-
 {{- end }}
 {{- end }}
 
+## Connect 1Password
+
+A 1Password Environment is a set of variables in 1Password, for example the
+variables of the production deploy. It is not a vault, and it is not a Dokploy
+environment. Dokploy reads the Environment through a 1Password service account.
+
+1. In the 1Password desktop app, open **Developer** > **View Environments** and
+   select **New environment**. Add the variables.
+2. Select **View environment** > **Manage environment** > **Copy environment
+   ID**. Set the value as `onepassword.environment_id`.
+3. On 1Password.com, [create a service account](https://developer.1password.com/docs/service-accounts/get-started)
+   and give it read access to the Environment. You cannot change this access
+   later: for another Environment, create a new service account.
+4. Save the token of the service account. 1Password shows it only once.
+5. Give the token to Terraform through a sensitive variable. Set the variable as
+   `onepassword.service_account_token_wo`, and set
+   `onepassword.service_account_token_wo_version` to `1`.
+6. List the project in `assignments`.
+
+To rotate the token, change the variable and increase the version. The 1Password
+documentation has more about [Environments](https://developer.1password.com/docs/environments/).
+
+## Reference a secret
+
+A reference has the form `{{ "${{vault.<name>.<key>}}" }}`. `<name>` is the `name`
+of the vault provider. In a Terraform string, write a doubled `$`, so that
+Terraform does not read the reference as an interpolation:
+
+```terraform
+env = "DB_PASSWORD=$${{ "{{" }}vault.prod-vault.myapp/prod:DB_PASSWORD{{ "}}" }}"
+```
+
+The format of `<key>` depends on the type:
+
+| Block | `<key>` | Example |
+|---|---|---|
+| `hashicorp` | `<path>:<field>`, with the path relative to `mount` | `myapp/prod:DB_PASSWORD` |
+| `infisical` | `<secret>` in `secret_path`, or `<path>:<secret>` | `DB_PASSWORD` |
+| `aws` | `<secret name>`, or `<secret name>:<JSON field>` | `myapp/prod:DB_PASSWORD` |
+| `aws_parameter_store` | The full parameter name, with an optional `:<version or label>` | `/myapp/DB_PASSWORD` |
+| `doppler` | `<secret>` | `DB_PASSWORD` |
+| `azure` | `<secret name>` | `db-password` |
+| `scaleway` | `<secret name>`, with an optional folder before it and an optional `:<JSON field>` after it | `myapp/prod:DB_PASSWORD` |
+| `phase` | `<secret>` in `path` | `DB_PASSWORD` |
+| `onepassword` | The name of a variable in the 1Password Environment | `DB_PASSWORD` |
+
+You can use a reference in these attributes:
+
+- `env`, `build_args`, and `build_secrets` of `dokploy_application`
+- `env` of `dokploy_compose` and of the database resources
+- `env` of `dokploy_project` and `dokploy_environment`
+
+Dokploy reads the secrets at deploy time only. After you change a secret in the
+vault, deploy the service again. The deploy fails in these cases:
+
+- The vault provider or the secret does not exist.
+- `assignments` does not cover the project and the environment of the service.
+
 {{ .SchemaMarkdown | trimspace }}
 {{- if or .HasImport .HasImportIDConfig .HasImportIdentityConfig }}
 

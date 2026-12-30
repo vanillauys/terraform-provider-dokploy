@@ -54,7 +54,7 @@ func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"env": schema.StringAttribute{
 				Optional: true,
 				Description: "Variables that each service in the project can reference, as `KEY=value` lines. A service reads " +
-					"them through the `${{project.KEY}}` syntax; an environment does not inherit them into its own `env`. " +
+					"one with `${{project.KEY}}` in its own `env`; in a Terraform string, write `$${{project.KEY}}`. " +
 					"An omitted value and `\"\"` both read back as null. Omit the attribute to clear it.",
 			},
 			// created_at is immutable server-side, so pinning the prior value
@@ -71,7 +71,7 @@ func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"environments": schema.ListNestedAttribute{
 				Computed:    true,
-				Description: "Environments in this project, the auto-created `production` environment included.",
+				Description: "Environments in this project: the default environment first, then the others by name.",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id":   schema.StringAttribute{Computed: true, Description: "Environment id."},

@@ -3,18 +3,18 @@
 page_title: "dokploy_gitea_provider Resource - dokploy"
 subcategory: "Git providers"
 description: |-
-  A Gitea connection (Git > Gitea): the OAuth2 application that lets Dokploy list and clone repositories. Applications and composes then use the gitea source block with this record's id.
-  ~> A person must authorize the application once in a browser. Terraform stores the OAuth2 application credentials. Until someone opens Git > Gitea in the Dokploy UI and completes the authorization, Dokploy holds no access token, the dokploy_gitea_provider data source reports is_configured = false, and a deploy from this provider fails.
-  ~> Dokploy stores and returns client_secret in cleartext. The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it. The client_secret_wo companion keeps it out of the Terraform state.
+  A Gitea connection (Settings > Git): the OAuth2 application that lets Dokploy list and clone repositories. Applications and composes then use the gitea source block with this record's id.
+  ~> A person must authorize the application once in a browser. Terraform stores the OAuth2 application credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy holds no access token, the dokploy_gitea_provider data source reports is_configured = false, and a deploy from this provider fails.
+  ~> Dokploy stores and returns client_secret in cleartext. The attribute is sensitive, so Terraform does not print it. The user who created the connection, and each owner or admin of the organization, can read it through the API. The client_secret_wo companion keeps it out of the Terraform state.
 ---
 
 # dokploy_gitea_provider (Resource)
 
-A Gitea connection (Git > Gitea): the OAuth2 application that lets Dokploy list and clone repositories. Applications and composes then use the `gitea` source block with this record's `id`.
+A Gitea connection (Settings > Git): the OAuth2 application that lets Dokploy list and clone repositories. Applications and composes then use the `gitea` source block with this record's `id`.
 
-~> **A person must authorize the application once in a browser.** Terraform stores the OAuth2 application credentials. Until someone opens Git > Gitea in the Dokploy UI and completes the authorization, Dokploy holds no access token, the `dokploy_gitea_provider` data source reports `is_configured = false`, and a deploy from this provider fails.
+~> **A person must authorize the application once in a browser.** Terraform stores the OAuth2 application credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy holds no access token, the `dokploy_gitea_provider` data source reports `is_configured = false`, and a deploy from this provider fails.
 
-~> **Dokploy stores and returns `client_secret` in cleartext.** The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it. The `client_secret_wo` companion keeps it out of the Terraform state.
+~> **Dokploy stores and returns `client_secret` in cleartext.** The attribute is sensitive, so Terraform does not print it. The user who created the connection, and each owner or admin of the organization, can read it through the API. The `client_secret_wo` companion keeps it out of the Terraform state.
 
 ## Example Usage
 
@@ -32,7 +32,7 @@ resource "dokploy_gitea_provider" "main" {
   client_secret_wo_version = 1
 }
 
-# After the apply, open Git > Gitea in Dokploy and authorize the application
+# After the apply, open Settings > Git in Dokploy and authorize the application
 # once. Until then the provider holds no access token.
 ```
 

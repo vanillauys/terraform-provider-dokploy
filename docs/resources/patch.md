@@ -4,12 +4,15 @@ page_title: "dokploy_patch Resource - dokploy"
 subcategory: "Applications and compose"
 description: |-
   A file change that Dokploy applies to the repository of an application or a compose service before each build: it creates, replaces, or deletes one file. A change applies at the next deploy.
+  This resource starts no deploy. Dokploy applies no patch to an application with a docker source or to a compose service with a raw source.
   ~> Each file path can have one patch for each service.
 ---
 
 # dokploy_patch (Resource)
 
 A file change that Dokploy applies to the repository of an application or a compose service before each build: it creates, replaces, or deletes one file. A change applies at the next deploy.
+
+This resource starts no deploy. Dokploy applies no patch to an application with a `docker` source or to a compose service with a `raw` source.
 
 ~> Each file path can have one patch for each service.
 

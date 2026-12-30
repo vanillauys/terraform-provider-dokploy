@@ -34,7 +34,7 @@ func NewDataSource() datasource.DataSource {
 		Kind: "redirect",
 		What: "a Traefik regex redirect of an application that already exists in Dokploy",
 		Example: "data \"dokploy_redirect\" \"old\" {\n  application_id = data.dokploy_application.web.id\n" +
-			"  regex          = \"^/old/(.*)\"\n}",
+			"  regex          = \"^https?://([^/]+)/old/(.*)\"\n}",
 	}
 	return dsutil.NewDataSource(dsutil.Record[model, client.Redirect]{
 		Name:        "redirect",
@@ -43,8 +43,8 @@ func NewDataSource() datasource.DataSource {
 			"id":             child.IDAttribute("application_id"),
 			"application_id": dsutil.LookupString("Id of the application that owns the redirect. Set it with `regex`."),
 			"regex":          dsutil.LookupString("Path regex that the redirect matches, for example `^/old/(.*)`."),
-			"replacement":    dsutil.String("Replacement path."),
-			"permanent":      dsutil.Bool("Whether the redirect is permanent (308) instead of temporary (307)."),
+			"replacement":    dsutil.String("URL of the redirect."),
+			"permanent":      dsutil.Bool("Whether the redirect is permanent (301 or 308) instead of temporary (302 or 307)."),
 		},
 		Validators: dsutil.ChildValidators("application_id", []string{"regex"}, "regex"),
 		ID:         func(m *model) types.String { return m.ID },

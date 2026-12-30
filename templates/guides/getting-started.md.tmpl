@@ -13,7 +13,7 @@ PostgreSQL database, an application, and a domain under Terraform management.
 You need:
 
 - A Dokploy server that you can reach over HTTPS.
-- An API key from **Settings > API/CLI** in the Dokploy UI.
+- An API key from **Settings > Profile > API keys** in the Dokploy UI.
 
 ## Before your first apply: API key rate limits
 
@@ -26,22 +26,20 @@ exhausted key therefore looks like an authentication failure. A key that works
 for one request can fail in the middle of a larger apply. The error then reads
 as "the credentials are wrong", but the credentials are correct.
 
-Whether a key has a limit depends on how you made it. Both cases were probed
-on Dokploy v0.30.5 (2026-09-05):
+Whether a key has a limit depends on how you made it:
 
-- A key from the Dokploy UI (**Settings > Profile > API/CLI Keys > Generate
-  New Key**) has no limit while the **Enable Rate Limiting** switch stays off,
-  which is its default. Such a key answered every request in the probe.
+- A key from the Dokploy UI (**Settings > Profile > API keys > Add API key**)
+  has no limit while the **Rate limit** switch under **Advanced limits** stays
+  off, which is its default.
 - A key from the `user.createApiKey` API call without the `rateLimitEnabled`
-  field gets the plugin default: `rateLimitMax` 10 in a `rateLimitTimeWindow`
-  of 24 hours. Such a key answered five `project.all` requests, then `401` on
-  every request, and still `401` after a minute. One `terraform plan` of a
+  field gets a limit of 10 requests in 24 hours. One `terraform plan` of a
   small configuration exceeds that budget.
+- A key from the [`dokploy_api_key`](../resources/api_key) resource has no
+  limit, unless you set `rate_limit_enabled = true`.
 
 If an apply fails with an unexpected `401` on a key that works for single
-requests, generate a new key in the UI and leave the switch off. A retry does
-not help: the window is a day. The acceptance rig mints its key with
-`rateLimitEnabled: false` in `acceptance/bootstrap.sh`.
+requests, add a new key in the UI and leave the switch off. A retry does not
+help: the window is a day.
 
 ## Set the credentials
 
@@ -88,7 +86,7 @@ login page, and the provider reports `invalid API response`.
 
 Copy this complete file to `main.tf`. It goes from an empty directory to a
 running application with a domain. The provider follows semantic versioning
-from v1.0.0. The constraint `~> 1.14` accepts each 1.x release from v1.14.0, and
+from v1.0.0. The constraint `~> 1.18` accepts each 1.x release from v1.18.0, and
 a minor release never changes what an existing attribute does. The
 [Upgrade guide](upgrading) lists what each release needs from your
 configuration.
@@ -102,7 +100,7 @@ terraform {
   required_providers {
     dokploy = {
       source  = "vanillauys/dokploy"
-      version = "~> 1.14"
+      version = "~> 1.18"
     }
   }
 }
@@ -168,7 +166,7 @@ var.db_password` and remove the `_wo_version` line.
 Run these commands in the directory of `main.tf`:
 
 ```bash
-export TF_VAR_db_password="$(openssl rand -base64 24)"
+export TF_VAR_db_password="$(openssl rand -hex 24)"
 terraform init
 terraform apply
 ```
@@ -176,7 +174,8 @@ terraform apply
 The `TF_VAR_db_password` value is not in the file. Keep the value in a
 password manager, because the next run of `terraform` needs it again. The
 provider sends the password only when `database_password_wo_version`
-changes.
+changes. If you choose your own password, do not use a space or one of
+`$ ! ' " \ /`, because Dokploy rejects a database password with them.
 
 The reference has the full schema of each resource:
 [`dokploy_project`](../resources/project),
@@ -187,17 +186,14 @@ The reference has the full schema of each resource:
 **Use `production_environment_id` for the default environment.** Dokploy
 creates that environment with each project and names it `production`. The
 attribute selects it with the server's `isDefault` flag, so a rename does not
-change the value. The `environments` list keeps the order of the Dokploy API
-response, and the provider does not sort it, so `environments[0]` is not fixed
-to `production`. Use the list, or the `dokploy_environment` data source, only
-for an environment that is not the default. Do not derive `environment_id`
-from the list with a `for` expression: a project update marks the list unknown
-in the plan, and an unknown `environment_id` shows a change on every service
-in that plan.
+change the value. Use the `environments` list, or the `dokploy_environment`
+data source, only for an environment that is not the default. Do not derive
+`environment_id` from the list with a `for` expression: a project update marks
+the list unknown in the plan, and an unknown `environment_id` shows a change
+on every service in that plan.
 
 A change of `environment_id` moves the service to the new environment in
-place, with its container and data. The move does not deploy. Before v1.9.0,
-the change replaced the service.
+place, with its container and data. The move does not deploy.
 
 [Secrets and sensitive values](secrets) explains why the provider does not
 mark `env` as sensitive.

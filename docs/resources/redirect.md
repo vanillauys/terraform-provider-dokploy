@@ -16,10 +16,11 @@ A Traefik regex redirect on a Dokploy application.
 ## Example Usage
 
 ```terraform
+# Traefik compares the expression with the full request URL, not only the path.
 resource "dokploy_redirect" "legacy_blog" {
   application_id = dokploy_application.web.id
-  regex          = "^/blog/(.*)"
-  replacement    = "/posts/$1"
+  regex          = "^https?://([^/]+)/blog/(.*)"
+  replacement    = "https://$1/posts/$2"
   permanent      = true
 }
 ```
@@ -30,12 +31,12 @@ resource "dokploy_redirect" "legacy_blog" {
 ### Required
 
 - `application_id` (String) Id of the application that owns this record. A change forces a replacement: the Dokploy update endpoint for this record type has no parent field, so a record cannot move between applications.
-- `regex` (String) Path regex to match, for example `^/old/(.*)`.
-- `replacement` (String) Replacement path, for example `/new/$1`.
+- `regex` (String) Regular expression that Traefik compares with the full request URL: the scheme, the host, and the path. For example `^https?://([^/]+)/old/(.*)`. An expression that starts with `^/` never matches.
+- `replacement` (String) URL of the redirect, for example `https://$1/new/$2`. `$1` is the first group of `regex`. In a Terraform string, write the form `${1}` as `$${1}`.
 
 ### Optional
 
-- `permanent` (Boolean) Issue a permanent redirect (308) instead of a temporary one (307).
+- `permanent` (Boolean) Send a permanent redirect (301 for a `GET` request, 308 for other methods) instead of a temporary one (302 or 307). Defaults to `false`.
 
 ### Read-Only
 

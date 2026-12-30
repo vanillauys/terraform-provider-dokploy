@@ -121,14 +121,14 @@ func commonAttributes() map[string]schema.Attribute {
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
 		"name":             schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
-		"app_deploy":       eventAttribute("when an application or a compose deploys"),
+		"app_deploy":       eventAttribute("when a deploy of an application or a compose succeeds"),
 		"app_build_error":  eventAttribute("when a build fails"),
 		"database_backup":  eventAttribute("when a database backup runs"),
 		"docker_cleanup":   eventAttribute("when the Docker cleanup runs"),
 		"dokploy_restart":  eventAttribute("when Dokploy restarts"),
 		"dokploy_backup":   eventAttribute("when the Dokploy server backup runs"),
 		"volume_backup":    eventAttribute("when a volume backup runs"),
-		"server_threshold": eventAttribute("when a server crosses a resource threshold"),
+		"server_threshold": eventAttribute("when a server crosses a resource threshold. A self-hosted server with Dokploy v0.32.1 does not send this message"),
 		"project_ids": schema.SetAttribute{
 			Optional: true, ElementType: types.StringType,
 			Description: "Ids of the projects that this channel reports on. The set limits the `app_deploy`, " +

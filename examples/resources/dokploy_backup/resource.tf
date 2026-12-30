@@ -8,19 +8,18 @@ resource "dokploy_backup" "db_nightly" {
 
   keep_latest_count = 30
 
-  # The files are named app-<timestamp>.sql.gz.
+  # Each file name starts with "app-".
   custom_name = "app"
 }
 
 # Redis has no logical dump in Dokploy. This resource rejects a Redis parent
 # at plan time. Use dokploy_volume_backup instead.
 
-# A database running inside a dokploy_compose service needs
-# compose_database_type as well: service_type alone cannot say both "the
-# parent is a compose service" and "the engine inside it is mariadb". It also
-# needs the credentials of the dump command, because a compose service has no
-# database record that Dokploy can read them from: the user for postgres, the
-# user and the password for mariadb and mongo, the root password for mysql.
+# A database in a dokploy_compose service needs three more things:
+# - compose_database_type, the database engine.
+# - service_name, the name of the database service in the compose file.
+# - The credentials for the dump: the user for postgres, the user and the
+#   password for mariadb and mongo, or the root password for mysql.
 # The write-only companion keeps the password out of the state.
 resource "dokploy_backup" "nextcloud_db" {
   service_id            = dokploy_compose.nextcloud.id

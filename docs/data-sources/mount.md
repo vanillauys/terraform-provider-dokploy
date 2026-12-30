@@ -57,6 +57,6 @@ data "dokploy_mount" "data" {
 ### Read-Only
 
 - `content` (String) Content of a file mount, or null.
-- `file_path` (String) Path of a file mount, or null.
+- `file_path` (String) Path of a file mount in the `files` directory of the service, or null.
 - `type` (String) Mount type: `bind`, `volume` or `file`.
 - `volume_name` (String) Volume name of a volume mount, or null.

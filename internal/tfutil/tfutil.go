@@ -406,8 +406,8 @@ func CronDescription(example string) string {
 func BackupCustomNameAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
 		Optional: true,
-		Description: "Name part of each backup file, before the timestamp: `<custom_name>-<timestamp>.sql.gz` for a " +
-			"database and `webserver-backup-<custom_name>-<timestamp>.zip` for the Dokploy host. It starts with a letter or a digit, and it has only letters, digits, `.`, `_`, and `-`, at most 100 " +
+		Description: "Name part of each backup file, before the timestamp: `<custom_name>-<timestamp>-<id>.sql.gz` for a " +
+			"database (`.bson.gz` for MongoDB) and `webserver-backup-<custom_name>-<timestamp>.zip` for the Dokploy host. It starts with a letter or a digit, and it has only letters, digits, `.`, `_`, and `-`, at most 100 " +
 			"characters. Omit it for file names without a custom part. Dokploy v0.31.0 added this attribute.",
 		Validators: []validator.String{
 			stringvalidator.LengthAtMost(100),
@@ -476,7 +476,7 @@ func ForgeSourceBlock(block, label, description string, attrs map[string]schema.
 func BuildPathAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
 		Optional: true, Computed: true, Default: stringdefault.StaticString("/"),
-		Description: "Path inside the repository to build from.",
+		Description: "Path inside the repository to build from. Defaults to `/`.",
 	}
 }
 
@@ -489,7 +489,8 @@ func TriggerTagsAttribute() schema.ListAttribute {
 		ElementType: types.StringType,
 		Description: "Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` " +
 			"excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = \"tag\"`. " +
-			"Omit it to deploy on every tag. Dokploy v0.32.1 added this attribute.",
+			"Omit it to deploy on every tag. The tag only starts the deploy: Dokploy builds the newest commit of the branch, not the commit of the tag. " +
+			"The attribute needs Dokploy v0.32.1 or later.",
 		Validators: []validator.List{
 			listvalidator.SizeAtLeast(1),
 			listvalidator.ValueStringsAre(stringvalidator.RegexMatches(
@@ -587,9 +588,10 @@ func ApplyShare(ctx context.Context, diags *diag.Diagnostics, c *client.Client, 
 	gp.SharedWithOrganization = want.ValueBool()
 }
 
-// EnvironmentMoveNote ends the environment_id description of every service
-// resource. A change calls <router>.move (MoveService), which keeps the
-// container and its data.
+// EnvironmentMoveNote ends the environment_id description of the application
+// and database resources. A change calls <router>.move (MoveService), which
+// keeps the container and its data. The compose and libsql resources deploy
+// after a move, so they have their own text.
 const EnvironmentMoveNote = "A change moves the service to the new environment in place, with its container and data. " +
 	"The move does not deploy: references to environment variables resolve at the next deploy."
 

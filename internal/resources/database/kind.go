@@ -301,7 +301,7 @@ type KindClient struct {
 
 // limitUnitNote is the shared tail of the four resource limit descriptions.
 const limitUnitNote = "Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` or a fraction such as `0.5` " +
-	"is not valid: the provider rejects it at plan time, because Dokploy would deploy `512m` as 512 bytes and `0.5` as no limit. " +
+	"is not valid: the provider rejects it at plan time, because Dokploy would read `512m` as `512` and `0.5` as no limit. " +
 	"A change starts a redeploy."
 
 // wholeNumber rejects every limit value Dokploy's parseInt would silently
@@ -329,9 +329,11 @@ func schemaAttributes(k Kind) map[string]schema.Attribute {
 		// database_password_wo (tfutil.WriteOnlyCompanions) still demands one
 		// of the two. A config from before the companions is unchanged.
 		"database_password": schema.StringAttribute{
-			Optional:    true,
-			Sensitive:   true,
-			Description: k.HumanName + " password. A change starts a redeploy. Set this attribute or `database_password_wo`.",
+			Optional:  true,
+			Sensitive: true,
+			Description: k.HumanName + " password. Set this attribute or `database_password_wo`. A change starts a redeploy. " +
+				"The official PostgreSQL, MySQL, MariaDB, and MongoDB images use the password only when they start with an empty data directory, so an existing database keeps its old password. " +
+				"Change the password in the Dokploy UI first, then set the same value here.",
 		},
 		"docker_image": schema.StringAttribute{
 			Optional:      true,
@@ -346,19 +348,20 @@ func schemaAttributes(k Kind) map[string]schema.Attribute {
 		},
 		"external_port": schema.Int64Attribute{
 			Optional:    true,
-			Description: "Host port for " + k.HumanName + ". If unset, the database stays internal.",
+			Description: "Host port for " + k.HumanName + ". If unset, the database stays internal. A change starts a redeploy, also when `deploy_on_change` is `false`.",
 		},
 		"app_name":        tfutil.AppNameAttribute(),
 		"app_name_prefix": tfutil.AppNamePrefixAttribute(),
 		"server_id": schema.StringAttribute{
 			Optional:      true,
-			Description:   "Id of the remote server that runs the service. Defaults to the Dokploy host.",
+			Description:   "Id of the remote server that runs the service. Defaults to the Dokploy host. A change replaces the service.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 		},
 		"network_ids": schema.SetAttribute{
 			Optional:    true,
 			ElementType: types.StringType,
 			Description: "Ids of the Dokploy network records to attach this service to. " +
+				"Each network must use the `overlay` driver: Dokploy ignores a `bridge` network without an error. " +
 				"The attachment applies on the next deploy. Omit it to keep only the default `dokploy-network`. " +
 				"An empty set is not valid. Omit the attribute instead.",
 			Validators: []validator.Set{setvalidator.SizeAtLeast(1)},
@@ -366,7 +369,7 @@ func schemaAttributes(k Kind) map[string]schema.Attribute {
 		"detach_dokploy_network": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 			Description: "Detach the shared `dokploy-network` from this service. Defaults to `false`. " +
-				"It has an effect only together with `network_ids`, and it applies on the next deploy.",
+				"Without `network_ids`, the service then has no shared network, so other services cannot reach it. A change applies on the next deploy.",
 		},
 		// The operational settings (#51). Every one applies on the next
 		// deploy, so each is a deploy trigger (deployNeeded in model.go).
@@ -381,9 +384,10 @@ func schemaAttributes(k Kind) map[string]schema.Attribute {
 		// at plan time. replicas mirrors dokploy_libsql: the wire field is
 		// a plain int64, never null, so it carries a Default.
 		"command": schema.StringAttribute{
-			Optional:    true,
-			Description: "Override the container command. A change starts a redeploy.",
-			Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
+			Optional: true,
+			Description: "Override the container command. A change starts a redeploy. " +
+				"For Redis, `command` or `args` replaces the generated command that sets the password, so add `--requirepass` to your own command.",
+			Validators: []validator.String{stringvalidator.LengthAtLeast(1)},
 		},
 		"args": schema.ListAttribute{
 			Optional:    true,
@@ -438,7 +442,7 @@ func schemaAttributes(k Kind) map[string]schema.Attribute {
 		attrs["replica_sets"] = schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 			Description: "Run " + k.HumanName + " as a replica set instead of a standalone instance. Defaults to `false`. " +
-				"Dokploy sends the value on create and on update, and a change applies on the next deploy, so it starts a redeploy.",
+				"With `true`, Dokploy starts the replica set `rs0` with one member and ignores `args`. A change starts a redeploy.",
 		}
 	}
 	for _, ca := range k.CredentialAttrs {

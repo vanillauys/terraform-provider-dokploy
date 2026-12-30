@@ -17,7 +17,7 @@
 - [ ] `internal/provider/provider.go`: the registration
 - [ ] `examples/resources/dokploy_<name>/`: `resource.tf` and `import.sh`
 - [ ] `make docs`: the generated page is committed
-- [ ] `templates/index.md.tmpl` and `README.md`: the two files nothing in CI checks
+- [ ] `templates/index.md.tmpl` and `README.md` (the resource table and the counts): nothing in CI checks these lists
 
 ## Verification
 

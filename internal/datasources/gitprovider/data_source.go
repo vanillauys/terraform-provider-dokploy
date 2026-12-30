@@ -56,7 +56,7 @@ func (d *githubProviderDataSource) ConfigValidators(_ context.Context) []datasou
 
 func (d *githubProviderDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Looks up a GitHub App that is registered in Dokploy (Git > GitHub).\n\n" +
+		Description: "Looks up a GitHub App that is registered in Dokploy (Settings > Git).\n\n" +
 			"Use it so that the `github_id` of `dokploy_application` is not a hardcoded opaque id:\n\n" +
 			"```terraform\n" +
 			"data \"dokploy_github_provider\" \"main\" {\n  name = \"my-org\"\n}\n\n" +

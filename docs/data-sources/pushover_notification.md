@@ -50,7 +50,7 @@ data "dokploy_pushover_notification" "ops" {
 ### Read-Only
 
 - `app_build_error` (Boolean) Whether the channel gets a message when a build fails.
-- `app_deploy` (Boolean) Whether the channel gets a message when an application or a compose deploys.
+- `app_deploy` (Boolean) Whether the channel gets a message when a deploy of an application or a compose succeeds.
 - `created_at` (String) Creation timestamp from the server.
 - `database_backup` (Boolean) Whether the channel gets a message when a database backup runs.
 - `docker_cleanup` (Boolean) Whether the channel gets a message when the Docker cleanup runs.
@@ -60,5 +60,5 @@ data "dokploy_pushover_notification" "ops" {
 - `priority` (Number) Message priority from `-2` (lowest) to `2` (emergency).
 - `project_ids` (List of String) Ids of the projects that the channel reports on, or null for every project.
 - `retry` (Number) Seconds between repeats of an emergency message, or null.
-- `server_threshold` (Boolean) Whether the channel gets a message when a server crosses a resource threshold.
+- `server_threshold` (Boolean) Whether the channel gets a message when a server crosses a resource threshold. A self-hosted server with Dokploy v0.32.1 does not send this message.
 - `volume_backup` (Boolean) Whether the channel gets a message when a volume backup runs.

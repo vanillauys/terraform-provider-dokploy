@@ -6,11 +6,8 @@ data "dokploy_certificate" "wildcard" {
   name = "wildcard-example-com"
 }
 
-# A domain that serves the uploaded certificate.
-resource "dokploy_domain" "app" {
-  host                 = "app.example.com"
-  application_id       = dokploy_application.app.id
-  https                = true
-  certificate_type     = "custom"
-  custom_cert_resolver = data.dokploy_certificate.wildcard.name
+# A domain does not refer to an uploaded certificate: Traefik selects the
+# certificate that matches the host. This output gives the chain to a client.
+output "wildcard_certificate_chain" {
+  value = data.dokploy_certificate.wildcard.certificate_data
 }

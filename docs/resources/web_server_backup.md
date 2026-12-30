@@ -4,12 +4,18 @@ page_title: "dokploy_web_server_backup Resource - dokploy"
 subcategory: "Storage and backups"
 description: |-
   A scheduled backup of the Dokploy host. Dokploy dumps its own database and its configuration directory to an S3-compatible destination.
+  ~> The backup does not contain the Docker volumes of your services. Use dokploy_backup and dokploy_volume_backup for their data.
+  ~> Only an owner or an admin of the organization can manage this backup, and Dokploy Cloud refuses it.
   ~> Dokploy lets more than one web-server backup exist. Each resource manages one backup. The provider does not run a backup on demand.
 ---
 
 # dokploy_web_server_backup (Resource)
 
 A scheduled backup of the Dokploy host. Dokploy dumps its own database and its configuration directory to an S3-compatible destination.
+
+~> The backup does not contain the Docker volumes of your services. Use `dokploy_backup` and `dokploy_volume_backup` for their data.
+
+~> Only an owner or an admin of the organization can manage this backup, and Dokploy Cloud refuses it.
 
 ~> Dokploy lets more than one web-server backup exist. Each resource manages one backup. The provider does not run a backup on demand.
 
@@ -58,15 +64,15 @@ resource "dokploy_web_server_backup" "host" {
 
 ### Required
 
-- `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 3 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs.
+- `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 3 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs. Dokploy uses the time zone of its own server process, which is UTC by default.
 - `destination_id` (String) Id of the `dokploy_destination` that receives the backups.
 - `prefix` (String) Key prefix inside the destination bucket, for example `dokploy/`.
 
 ### Optional
 
-- `custom_name` (String) Name part of each backup file, before the timestamp: `<custom_name>-<timestamp>.sql.gz` for a database and `webserver-backup-<custom_name>-<timestamp>.zip` for the Dokploy host. It starts with a letter or a digit, and it has only letters, digits, `.`, `_`, and `-`, at most 100 characters. Omit it for file names without a custom part. Dokploy v0.31.0 added this attribute.
-- `enabled` (Boolean) Whether the backup runs. Defaults to `true`. Dokploy leaves this field null for a record from the API alone, which is neither on nor off.
-- `include_encryption_key` (Boolean) Include the encryption key in the backup. Defaults to `true`, the value that Dokploy stores for a new backup. The provider always sends the field, because the Dokploy update endpoint stores `false` for an omitted field.
+- `custom_name` (String) Name part of each backup file, before the timestamp: `<custom_name>-<timestamp>-<id>.sql.gz` for a database (`.bson.gz` for MongoDB) and `webserver-backup-<custom_name>-<timestamp>.zip` for the Dokploy host. It starts with a letter or a digit, and it has only letters, digits, `.`, `_`, and `-`, at most 100 characters. Omit it for file names without a custom part. Dokploy v0.31.0 added this attribute.
+- `enabled` (Boolean) Whether the backup runs on its schedule. Defaults to `true`.
+- `include_encryption_key` (Boolean) Include the key with which Dokploy encrypts the secrets in its database. A restore on another server needs that key. A person with the backup file can then decrypt those secrets. Defaults to `true`.
 - `keep_latest_count` (Number) Number of backups to keep. Omit it to keep all of them.
 
 ### Read-Only

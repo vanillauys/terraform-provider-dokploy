@@ -62,7 +62,7 @@ func NewDataSource() datasource.DataSource {
 		What: "a database backup schedule of a database or compose service that already exists in Dokploy",
 		Example: "data \"dokploy_backup\" \"nightly\" {\n  service_id   = data.dokploy_postgres.main.id\n" +
 			"  service_type = \"postgres\"\n  prefix       = \"nightly\"\n}",
-		Secret: "the compose database credentials", SecretAttr: "The `compose_database_*` credentials exist",
+		Secret: "the compose database credentials", SecretAttr: "Each `compose_database_*` credential",
 		Resource: "`dokploy_backup`",
 	}
 	return dsutil.NewDataSource(dsutil.Record[model, client.Backup]{
@@ -79,7 +79,7 @@ func NewDataSource() datasource.DataSource {
 			"destination_id":         dsutil.String("Id of the destination that stores the backup."),
 			"enabled":                dsutil.Bool("Whether the backup runs."),
 			"keep_latest_count":      dsutil.Int64("Number of backups to keep, or null to keep all."),
-			"include_encryption_key": dsutil.Bool("Whether the backup includes the encryption key."),
+			"include_encryption_key": dsutil.Bool("The stored `include_encryption_key` value. It has no effect on a database dump."),
 			"service_name":           dsutil.String("Compose service name, or null."),
 			"custom_name":            dsutil.String("Name part of each backup file, or null."),
 			"app_name":               dsutil.String("Internal name of the backup."),

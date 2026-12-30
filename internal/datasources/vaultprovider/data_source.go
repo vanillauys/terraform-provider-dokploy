@@ -47,8 +47,8 @@ func (d *vaultProviderDataSource) ConfigValidators(_ context.Context) []datasour
 
 func (d *vaultProviderDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	lookup := dsutil.Lookup{
-		Kind: "vault provider", Plural: "vault providers",
-		What: "a vault provider that already exists in Dokploy (Settings > Vault Providers), for example to " +
+		Kind: "vault provider", Plural: "vault providers", UniqueName: true,
+		What: "a vault provider that already exists in Dokploy (Settings > Secrets), for example to " +
 			"confirm the name that the `${{vault.<name>.<key>}}` environment variable syntax refers to",
 		Example: "data \"dokploy_vault_provider\" \"prod\" {\n  name = \"prod\"\n}",
 		Note: "The `provider_type` attribute says which kind of vault the record connects to. Dokploy masks the secrets " +

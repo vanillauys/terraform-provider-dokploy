@@ -3,14 +3,14 @@
 page_title: "dokploy_registry Resource - dokploy"
 subcategory: "Registries"
 description: |-
-  A container registry login (Settings > Registry). Dokploy pulls private images with it, and pushes the images it builds to it when dokploy_application.registry_id references it.
+  A container registry login (Settings > Registries). Dokploy pulls private images with it, and pushes the images it builds to it when dokploy_application.registry_id references it.
   ~> Dokploy runs docker login on create and on update. A registry that the Dokploy server cannot reach, or a wrong user or password, fails the apply with Command execution failed. Dokploy stores the record only after the login succeeds.
   ~> The read endpoint omits the password. The provider cannot detect a password that changed in the Dokploy UI, and terraform import leaves password empty: set it in the configuration and apply once. The password_wo companion keeps the password out of the Terraform state.
 ---
 
 # dokploy_registry (Resource)
 
-A container registry login (Settings > Registry). Dokploy pulls private images with it, and pushes the images it builds to it when `dokploy_application.registry_id` references it.
+A container registry login (Settings > Registries). Dokploy pulls private images with it, and pushes the images it builds to it when `dokploy_application.registry_id` references it.
 
 ~> **Dokploy runs `docker login` on create and on update.** A registry that the Dokploy server cannot reach, or a wrong user or password, fails the apply with `Command execution failed`. Dokploy stores the record only after the login succeeds.
 
@@ -94,7 +94,7 @@ resource "dokploy_registry" "checked" {
 - `password` (String, Sensitive) Login password or access token. Set this attribute or `password_wo`.
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `password`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `password` and `password_wo`. A new value reaches the server only when `password_wo_version` changes.
 - `password_wo_version` (Number) Version of `password_wo`. Change it to send the current `password_wo` value to the server. It needs `password_wo`.
-- `registry_type` (String) Registry type. Dokploy v0.30.5 accepts only `cloud`, which covers every external registry. Defaults to `cloud`.
+- `registry_type` (String) Registry type. Dokploy accepts only `cloud`, which covers every external registry. Defaults to `cloud`.
 - `verify_connection` (Boolean) Test the connection with `registry.testRegistry` before the provider creates or updates the record. If the test fails, the apply fails with the server message, and the provider writes nothing. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. Dokploy already runs `docker login` on create and on update, so this attribute adds an early check only.
 
 ### Read-Only

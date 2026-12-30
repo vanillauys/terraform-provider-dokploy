@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The README, the guides, and the resource pages agree with the provider code
+  and with Dokploy v0.32.1. The corrections with an effect on a configuration:
+  - A new `database_password` does not reach a PostgreSQL, MySQL, MariaDB, or
+    MongoDB database that already has data. Change the password in the Dokploy
+    UI first.
+  - `certificate_type = "custom"` on `dokploy_domain` selects a Traefik
+    certificate resolver. For an uploaded `dokploy_certificate`, use `none`.
+  - `regex` on `dokploy_redirect` matches the full URL, not only the path.
+  - An application or a database attaches only to an `overlay` network.
+  - A `dokploy_vault_provider` with `assignments = []` serves no project.
+- The README and the secrets guide show how to read secrets from a secret
+  manager, with 1Password as the example.
+
 ## [1.18.0] - 2026-12-30
 
 ### Added

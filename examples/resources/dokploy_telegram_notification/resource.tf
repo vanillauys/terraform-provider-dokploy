@@ -1,4 +1,4 @@
-# Send server alerts to a Telegram group topic through a bot.
+# Send maintenance messages to a Telegram group topic through a bot.
 resource "dokploy_telegram_notification" "alerts" {
   name              = "alerts"
   chat_id           = "-1001234567890"
@@ -8,6 +8,6 @@ resource "dokploy_telegram_notification" "alerts" {
   bot_token_wo         = var.telegram_bot_token
   bot_token_wo_version = 1
 
-  server_threshold = true
-  dokploy_restart  = true
+  docker_cleanup  = true
+  dokploy_restart = true
 }

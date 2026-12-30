@@ -35,6 +35,9 @@ func (r *webServerBackupResource) Schema(_ context.Context, _ resource.SchemaReq
 	resp.Schema = schema.Schema{
 		Description: "A scheduled backup of the Dokploy host. Dokploy dumps its own database and its " +
 			"configuration directory to an S3-compatible destination.\n\n" +
+			"~> The backup does not contain the Docker volumes of your services. Use `dokploy_backup` and " +
+			"`dokploy_volume_backup` for their data.\n\n" +
+			"~> Only an owner or an admin of the organization can manage this backup, and Dokploy Cloud refuses it.\n\n" +
 			"~> Dokploy lets more than one web-server backup exist. Each resource manages one backup. " +
 			"The provider does not run a backup on demand.",
 		Attributes: map[string]schema.Attribute{
@@ -49,7 +52,7 @@ func (r *webServerBackupResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"cron_expression": schema.StringAttribute{
 				Required:    true,
-				Description: tfutil.CronDescription("0 3 * * *"),
+				Description: tfutil.CronDescription("0 3 * * *") + " Dokploy uses the time zone of its own server process, which is UTC by default.",
 			},
 			"prefix": schema.StringAttribute{
 				Required:    true,
@@ -58,14 +61,13 @@ func (r *webServerBackupResource) Schema(_ context.Context, _ resource.SchemaReq
 			"custom_name": tfutil.BackupCustomNameAttribute(),
 			"enabled": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Whether the backup runs. Defaults to `true`. Dokploy leaves this field null for a " +
-					"record from the API alone, which is neither on nor off.",
+				Description: "Whether the backup runs on its schedule. Defaults to `true`.",
 			},
 			"include_encryption_key": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Include the encryption key in the backup. Defaults to `true`, the value that " +
-					"Dokploy stores for a new backup. The provider always sends the field, because the " +
-					"Dokploy update endpoint stores `false` for an omitted field.",
+				Description: "Include the key with which Dokploy encrypts the secrets in its database. A restore on another " +
+					"server needs that key. A person with the backup file can then decrypt those secrets. Defaults to " +
+					"`true`.",
 			},
 			"keep_latest_count": schema.Int64Attribute{
 				Optional:    true,

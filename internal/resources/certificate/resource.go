@@ -72,8 +72,10 @@ func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"auto_renew": schema.BoolAttribute{
 			DeprecationMessage: tfutil.RemovedInDokployV032,
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-			Description: "Whether Dokploy renews the certificate. Defaults to `false`. Dokploy v0.32.0 removed this field, " +
-				"and no version can change it on a stored certificate, so a change updates the Terraform state only.",
+			Description: "Remove this attribute; the removal updates the Terraform state only. Dokploy does not renew an uploaded " +
+				"certificate. Before the certificate expires, set the new chain and the new private key on this " +
+				"resource. For automatic renewal, use `certificate_type = \"letsencrypt\"` on `dokploy_domain` " +
+				"instead. Defaults to `false`.",
 		},
 		"server_id": schema.StringAttribute{
 			Optional: true,
@@ -83,7 +85,7 @@ func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"certificate_path": schema.StringAttribute{
 			Computed:      true,
-			Description:   "Name of the Traefik certificate file that Dokploy generates.",
+			Description:   "Name of the directory that holds the certificate files on the server. Dokploy generates it.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
 		"organization_id": schema.StringAttribute{
@@ -96,8 +98,10 @@ func (r *certificateResource) Schema(_ context.Context, _ resource.SchemaRequest
 		attrs[name] = attr
 	}
 	resp.Schema = schema.Schema{
-		Description: "A TLS certificate that Traefik serves for the domains that reference it. Upload the chain and the " +
-			"key here, then select the certificate on a `dokploy_domain` with `certificate_type = \"custom\"`.\n\n" +
+		Description: "A TLS certificate that you upload to Dokploy. Traefik serves it for each domain whose host matches " +
+			"a name in the certificate.\n\n" +
+			"-> **On the `dokploy_domain`, set `https = true` and `certificate_type = \"none\"`.** The value `custom` " +
+			"selects a Traefik certificate resolver, not an uploaded certificate.\n\n" +
 			"~> **Dokploy stores and returns `private_key` in cleartext.** The attribute is sensitive, so Terraform does not " +
 			"print it, but anyone with API access to the server can read it. The `private_key_wo` companion keeps it out " +
 			"of the Terraform state.\n\n" +

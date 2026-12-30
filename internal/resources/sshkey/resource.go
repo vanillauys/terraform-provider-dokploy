@@ -102,9 +102,9 @@ func (r *sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 	resp.Schema = schema.Schema{
 		Description: "An SSH key pair that Dokploy uses to reach a remote server (`dokploy_server`) or a private git " +
 			"repository (the `git` source of an application or a compose).\n\n" +
-			"~> **Dokploy stores and returns `private_key` in cleartext.** The attribute is sensitive, so Terraform does not " +
-			"print it, but anyone with API access to the server can read it. The `private_key_wo` companion keeps it out " +
-			"of the Terraform state.\n\n" +
+			"~> **Dokploy returns `private_key` in cleartext to an owner or an admin.** The attribute is sensitive, so " +
+			"Terraform does not print it, but the API key of an owner or an admin can read it. The `private_key_wo` " +
+			"companion keeps it out of the Terraform state.\n\n" +
 			"~> **Dokploy cannot change a stored key pair.** A change to `public_key`, `private_key`, or " +
 			"`private_key_wo_version` replaces the resource. Each `dokploy_server` that references the key through " +
 			"`ssh_key_id` then updates to the new id in the same apply.\n\n" +

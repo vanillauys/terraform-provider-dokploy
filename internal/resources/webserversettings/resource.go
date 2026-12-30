@@ -52,7 +52,7 @@ func (r *webServerSettingsResource) Schema(_ context.Context, _ resource.SchemaR
 			},
 			"server_ip": schema.StringAttribute{
 				Optional: true, Computed: true,
-				Description: "Public IP of the Dokploy host. Dokploy uses it for the generated `traefik.me` " +
+				Description: "Public IP of the Dokploy host. Dokploy uses it for the generated `sslip.io` " +
 					"domains. If you omit it, the server keeps the IP that the installer detected.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				Validators:    []validator.String{stringvalidator.LengthAtLeast(1)},

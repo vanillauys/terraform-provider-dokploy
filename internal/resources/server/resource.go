@@ -61,9 +61,10 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 	resp.Schema = schema.Schema{
 		Description: "A remote server that Dokploy manages over SSH. Services reference it through their `server_id` " +
 			"attribute, and Dokploy then builds and runs them on that machine instead of on the Dokploy host.\n\n" +
-			"~> **This resource stores the server record only.** It does not run the setup that installs Docker and the " +
-			"Dokploy agent on the machine. After the first apply, open **Settings > Servers** in the Dokploy UI and run " +
-			"**Setup Server**. The setup is a long job over SSH, and the provider does not model it.\n\n" +
+			"~> **This resource stores the server record only.** It does not run the setup that installs Docker, " +
+			"Traefik, and the build tools on the machine. After the first apply, open the **Infrastructure** page in the " +
+			"Dokploy UI and select **Setup server** in the menu of the server. The setup is a long job over SSH, and the " +
+			"provider does not model it.\n\n" +
 			"~> Dokploy does not test the SSH connection on create or update. A wrong `ip_address`, `port`, `username`, " +
 			"or `ssh_key_id` applies successfully and fails at setup time. Set `verify_connection = true` to test the " +
 			"connection after the write.",
@@ -87,7 +88,7 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"username": schema.StringAttribute{
 				Optional: true, Computed: true, Default: stringdefault.StaticString("root"),
-				Description: "SSH user. Defaults to `root`, the user that the Dokploy setup script expects.",
+				Description: "SSH user. Defaults to `root`. The Dokploy setup needs `root` or a user with `sudo` rights without a password.",
 			},
 			"ssh_key_id": schema.StringAttribute{
 				Optional: true,
@@ -115,7 +116,7 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"builds_concurrency": schema.Int64Attribute{
 				Optional: true, Computed: true,
 				Description: "Number of builds that the server runs at once. Dokploy sets `1` on a new server. If you omit " +
-					"the attribute, the provider keeps the server value. The minimum is `1`.",
+					"the attribute, the provider keeps the server value. Dokploy accepts `1` to `100`.",
 				Validators:    []validator.Int64{int64validator.AtLeast(1)},
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
@@ -135,7 +136,8 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"verify_connection": tfutil.VerifyConnectionAttribute("server.checkConnection", true,
-				"The test opens an SSH connection to the server, so it needs `ssh_key_id`. Dokploy v0.32.0 added the endpoint."),
+				"The test opens an SSH connection and runs one command, so it needs `ssh_key_id`. It does not check the "+
+					"Docker installation or the setup. The endpoint needs Dokploy v0.32.0 or later."),
 		},
 	}
 }

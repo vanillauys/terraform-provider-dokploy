@@ -9,7 +9,8 @@ resource "dokploy_environment" "staging" {
   name        = "staging"
   description = "Pre-production environment"
 
-  # Each service in this environment shares these variables.
+  # A service in this environment reads one of these variables with a reference
+  # in its own env, for example "LOG_LEVEL=$${{environment.LOG_LEVEL}}".
   env = <<-EOT
     LOG_LEVEL=debug
     FEATURE_FLAGS=beta

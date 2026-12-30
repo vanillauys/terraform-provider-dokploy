@@ -3,19 +3,19 @@
 page_title: "dokploy_vault_provider Data Source - dokploy"
 subcategory: "Vault providers and AI"
 description: |-
-  Looks up a vault provider that already exists in Dokploy (Settings > Vault Providers), for example to confirm the name that the ${{vault.<name>.<key>}} environment variable syntax refers to:
+  Looks up a vault provider that already exists in Dokploy (Settings > Secrets), for example to confirm the name that the ${{vault.<name>.<key>}} environment variable syntax refers to:
   
   data "dokploy_vault_provider" "prod" {
     name = "prod"
   }
   
   The provider_type attribute says which kind of vault the record connects to. Dokploy masks the secrets of the connection config on every read, so the config blocks of the resource are not part of the data source.
-  ~> Dokploy does not enforce name uniqueness. If two vault providers share a name, this data source fails instead of a guess. Look the record up by id in that case.
+  -> The names of vault providers are unique in the organization, so a lookup by name finds at most one record.
 ---
 
 # dokploy_vault_provider (Data Source)
 
-Looks up a vault provider that already exists in Dokploy (Settings > Vault Providers), for example to confirm the name that the `${{vault.<name>.<key>}}` environment variable syntax refers to:
+Looks up a vault provider that already exists in Dokploy (Settings > Secrets), for example to confirm the name that the `${{vault.<name>.<key>}}` environment variable syntax refers to:
 
 ```terraform
 data "dokploy_vault_provider" "prod" {
@@ -25,7 +25,7 @@ data "dokploy_vault_provider" "prod" {
 
 The `provider_type` attribute says which kind of vault the record connects to. Dokploy masks the secrets of the connection config on every read, so the config blocks of the resource are not part of the data source.
 
-~> Dokploy does not enforce name uniqueness. If two vault providers share a name, this data source fails instead of a guess. Look the record up by `id` in that case.
+-> The names of vault providers are unique in the organization, so a lookup by name finds at most one record.
 
 ## Example Usage
 

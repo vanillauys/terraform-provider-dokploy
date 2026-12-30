@@ -3,7 +3,7 @@
 page_title: "dokploy_registry Data Source - dokploy"
 subcategory: "Registries"
 description: |-
-  Looks up a container registry login that already exists in Dokploy (Settings > Registry), so that an application can push its built images to it:
+  Looks up a container registry login that already exists in Dokploy (Settings > Registries), so that an application can push its built images to it:
   
   data "dokploy_registry" "ghcr" {
     name = "ghcr"
@@ -20,7 +20,7 @@ description: |-
 
 # dokploy_registry (Data Source)
 
-Looks up a container registry login that already exists in Dokploy (Settings > Registry), so that an application can push its built images to it:
+Looks up a container registry login that already exists in Dokploy (Settings > Registries), so that an application can push its built images to it:
 
 ```terraform
 data "dokploy_registry" "ghcr" {
@@ -74,6 +74,6 @@ resource "dokploy_application" "api" {
 - `created_at` (String) Creation timestamp from the server.
 - `image_prefix` (String) Path that Dokploy puts in front of each image name it pushes, or null.
 - `organization_id` (String) Id of the organization that owns the registry.
-- `registry_type` (String) Registry type, `cloud` on Dokploy v0.30.
+- `registry_type` (String) Registry type. Dokploy has only the type `cloud`.
 - `url` (String) Registry host, with an optional port and without a scheme.
 - `username` (String) Login user.

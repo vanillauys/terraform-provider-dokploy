@@ -66,4 +66,4 @@ data "dokploy_schedule" "cleanup" {
 - `script` (String) Script of the job, or null.
 - `service_name` (String) Compose service name, or null.
 - `shell_type` (String) Shell that runs the command: `bash` or `sh`.
-- `timezone` (String) Time zone of the cron expression, or null.
+- `timezone` (String) IANA timezone of the cron expression, or null for UTC.

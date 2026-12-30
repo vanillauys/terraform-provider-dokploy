@@ -38,13 +38,13 @@ func PostgresKind(c *client.Client) Kind {
 		CredentialAttrs: []CredentialAttr{
 			{
 				TFName:          "database_name",
-				Description:     "Name of the PostgreSQL database.",
+				Description:     "Name of the PostgreSQL database. A change replaces the service.",
 				Required:        true,
 				RequiresReplace: true,
 			},
 			{
 				TFName:          "database_user",
-				Description:     "PostgreSQL user.",
+				Description:     "PostgreSQL user. A change replaces the service.",
 				Required:        true,
 				RequiresReplace: true,
 			},

@@ -74,28 +74,23 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"service_type": schema.StringAttribute{
 				Required: true,
 				Description: "Kind of service that `service_id` refers to: one of `postgres`, `mysql`, `mariadb`, " +
-					"`mongo`, `libsql`, `compose`. A change forces a replacement. The provider derives the Dokploy `backupType` " +
-					"field from this attribute, and the `databaseType` field from it too, except when it is `compose` — " +
-					"see `compose_database_type` for that case. Independent values would allow a " +
-					"record whose type and parent disagree, so the provider does not expose them.",
+					"`mongo`, `libsql`, `compose`. For `compose`, set `compose_database_type` too. A change forces a " +
+					"replacement.",
 				PlanModifiers: requiresReplace,
 				Validators:    []validator.String{stringvalidator.OneOf(serviceTypes...)},
 			},
 			"compose_database_type": schema.StringAttribute{
 				Optional: true,
-				Description: "Real database engine running inside the compose service that `service_id` refers to: " +
-					"one of `postgres`, `mysql`, `mariadb`, `mongo`, `libsql`. Required when `service_type` is " +
-					"`compose`, and invalid otherwise. Dokploy's `backup.create` never accepts `compose` as a " +
-					"`databaseType` — even for a compose-parented backup it must be the actual engine, because that " +
-					"is what the server uses to build the dump command. `service_type` alone cannot describe both " +
-					"the backup's parent kind and the underlying engine for a compose parent, so this attribute " +
-					"carries the engine in that case. A change forces a replacement.",
+				Description: "Database engine that runs in the compose service: one of `postgres`, `mysql`, `mariadb`, " +
+					"`mongo`, `libsql`. Required when `service_type` is `compose`, and invalid otherwise. Dokploy accepts " +
+					"`libsql` but has no dump command for it in a compose service, so each run fails. A change forces a " +
+					"replacement.",
 				PlanModifiers: requiresReplace,
 				Validators:    []validator.String{stringvalidator.OneOf(client.BackupDatabaseTypes...)},
 			},
 			"database": schema.StringAttribute{
 				Required:    true,
-				Description: "Name of the database to dump.",
+				Description: "Name of the database to dump. For a `libsql` service, use `iku.db`, the value that the Dokploy UI sets.",
 			},
 			"prefix": schema.StringAttribute{
 				Required:    true,
@@ -103,7 +98,7 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"cron_expression": schema.StringAttribute{
 				Required:    true,
-				Description: tfutil.CronDescription("0 4 * * *"),
+				Description: tfutil.CronDescription("0 4 * * *") + " Dokploy uses the time zone of its own server process, which is UTC by default.",
 			},
 			"destination_id": schema.StringAttribute{
 				Required:    true,
@@ -111,16 +106,12 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"enabled": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Whether the backup runs. Defaults to `true`. Dokploy leaves this field null for a record " +
-					"from the API alone, which is neither on nor off, and a backup in the " +
-					"configuration that never runs is the worse failure.",
+				Description: "Whether the backup runs on its schedule. Defaults to `true`.",
 			},
 			"include_encryption_key": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Include the database encryption key in the dump. Defaults to `true`, the value that " +
-					"Dokploy stores for a new backup. The provider always sends the field: the Dokploy " +
-					"update endpoint stores `false` for an omitted field, so a request without it would " +
-					"turn the key off on a record that had it on.",
+				Description: "It has no effect on a database dump. Dokploy reads this field only for a backup of the Dokploy " +
+					"host; see `dokploy_web_server_backup`. Defaults to `true`.",
 			},
 			"keep_latest_count": schema.Int64Attribute{
 				Optional:    true,
@@ -128,7 +119,7 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"service_name": schema.StringAttribute{
 				Optional:    true,
-				Description: "Name of the specific container, for compose services with more than one.",
+				Description: "Name of the service in the compose file that runs the database. Set it when `service_type` is `compose`: without it, Dokploy finds no container and each run fails.",
 			},
 			"custom_name": tfutil.BackupCustomNameAttribute(),
 			"compose_database_user": schema.StringAttribute{

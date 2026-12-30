@@ -59,7 +59,7 @@ func NewDataSource() datasource.DataSource {
 			"host_path":    dsutil.LookupString("Path on the host of a bind mount. A lookup can use it as a filter."),
 			"type":         dsutil.String("Mount type: `bind`, `volume` or `file`."),
 			"volume_name":  dsutil.String("Volume name of a volume mount, or null."),
-			"file_path":    dsutil.String("Path of a file mount, or null."),
+			"file_path":    dsutil.String("Path of a file mount in the `files` directory of the service, or null."),
 			"content":      dsutil.String("Content of a file mount, or null."),
 		},
 		Validators: dsutil.ChildValidators("service_id", []string{"service_type"}, "mount_path", "host_path"),

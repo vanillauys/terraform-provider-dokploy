@@ -48,7 +48,7 @@ func (d *registryDataSource) ConfigValidators(_ context.Context) []datasource.Co
 func (d *registryDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	lookup := dsutil.Lookup{
 		Kind: "registry", Plural: "registries",
-		What: "a container registry login that already exists in Dokploy (Settings > Registry), so that an " +
+		What: "a container registry login that already exists in Dokploy (Settings > Registries), so that an " +
 			"application can push its built images to it",
 		Example: "data \"dokploy_registry\" \"ghcr\" {\n  name = \"ghcr\"\n}\n\n" +
 			"resource \"dokploy_application\" \"api\" {\n  registry_id = data.dokploy_registry.ghcr.id\n  # ...\n}",
@@ -58,7 +58,7 @@ func (d *registryDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 	attrs["url"] = dsutil.String("Registry host, with an optional port and without a scheme.")
 	attrs["username"] = dsutil.String("Login user.")
 	attrs["image_prefix"] = dsutil.String("Path that Dokploy puts in front of each image name it pushes, or null.")
-	attrs["registry_type"] = dsutil.String("Registry type, `cloud` on Dokploy v0.30.")
+	attrs["registry_type"] = dsutil.String("Registry type. Dokploy has only the type `cloud`.")
 	attrs["organization_id"] = dsutil.String("Id of the organization that owns the registry.")
 	attrs["created_at"] = dsutil.String("Creation timestamp from the server.")
 	resp.Schema = schema.Schema{Description: lookup.Description(), Attributes: attrs}

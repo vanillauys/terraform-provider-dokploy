@@ -42,7 +42,7 @@ func (d *giteaDataSource) ConfigValidators(_ context.Context) []datasource.Confi
 
 func (d *giteaDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Looks up a Gitea connection that is registered in Dokploy (Git > Gitea), so that the `gitea` " +
+		Description: "Looks up a Gitea connection that is registered in Dokploy (Settings > Git), so that the `gitea` " +
 			"source of an application or a compose does not hold a hardcoded id.\n\n" +
 			"~> **`id` is the `giteaId`, not the `gitProviderId`.** An application references the Gitea-specific record.\n\n" +
 			"~> `is_configured` is `false` until a person completes the OAuth2 authorization in the Dokploy UI. A deploy " +

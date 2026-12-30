@@ -3,13 +3,13 @@
 page_title: "dokploy_azure_devops_provider Resource - dokploy"
 subcategory: "Git providers"
 description: |-
-  An Azure DevOps connection (Git > Azure DevOps): a personal access token that lets Dokploy list and clone the repositories of one organization. Applications and composes then use the azure_devops source block with this record's id. Dokploy v0.31.13 added this resource.
+  An Azure DevOps connection (Settings > Git): a personal access token that lets Dokploy list and clone the repositories of one organization. Applications and composes then use the azure_devops source block with this record's id. The resource needs Dokploy v0.31.13 or later.
   ~> Dokploy never returns the token. The provider keeps personal_access_token from the configuration, so it cannot detect a token change made outside Terraform, and terraform import leaves it null. The personal_access_token_wo companion keeps the token out of the Terraform state.
 ---
 
 # dokploy_azure_devops_provider (Resource)
 
-An Azure DevOps connection (Git > Azure DevOps): a personal access token that lets Dokploy list and clone the repositories of one organization. Applications and composes then use the `azure_devops` source block with this record's `id`. Dokploy v0.31.13 added this resource.
+An Azure DevOps connection (Settings > Git): a personal access token that lets Dokploy list and clone the repositories of one organization. Applications and composes then use the `azure_devops` source block with this record's `id`. The resource needs Dokploy v0.31.13 or later.
 
 ~> **Dokploy never returns the token.** The provider keeps `personal_access_token` from the configuration, so it cannot detect a token change made outside Terraform, and `terraform import` leaves it `null`. The `personal_access_token_wo` companion keeps the token out of the Terraform state.
 

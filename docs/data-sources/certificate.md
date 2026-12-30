@@ -3,7 +3,7 @@
 page_title: "dokploy_certificate Data Source - dokploy"
 subcategory: "Routing and TLS"
 description: |-
-  Looks up a TLS certificate that already exists in Dokploy (Settings > Certificates), so that a domain with certificate_type = "custom" can reference it:
+  Looks up a TLS certificate that already exists in Dokploy (Settings > Certificates):
   
   data "dokploy_certificate" "wildcard" {
     name = "wildcard-example-com"
@@ -15,7 +15,7 @@ description: |-
 
 # dokploy_certificate (Data Source)
 
-Looks up a TLS certificate that already exists in Dokploy (Settings > Certificates), so that a domain with `certificate_type = "custom"` can reference it:
+Looks up a TLS certificate that already exists in Dokploy (Settings > Certificates):
 
 ```terraform
 data "dokploy_certificate" "wildcard" {
@@ -38,13 +38,10 @@ data "dokploy_certificate" "wildcard" {
   name = "wildcard-example-com"
 }
 
-# A domain that serves the uploaded certificate.
-resource "dokploy_domain" "app" {
-  host                 = "app.example.com"
-  application_id       = dokploy_application.app.id
-  https                = true
-  certificate_type     = "custom"
-  custom_cert_resolver = data.dokploy_certificate.wildcard.name
+# A domain does not refer to an uploaded certificate: Traefik selects the
+# certificate that matches the host. This output gives the chain to a client.
+output "wildcard_certificate_chain" {
+  value = data.dokploy_certificate.wildcard.certificate_data
 }
 ```
 
@@ -60,6 +57,6 @@ resource "dokploy_domain" "app" {
 
 - `auto_renew` (Boolean, Deprecated) Whether Dokploy renews the certificate. Null on Dokploy v0.32.0 or later, which removed this field.
 - `certificate_data` (String) The certificate chain in PEM format.
-- `certificate_path` (String) Name of the Traefik certificate file that Dokploy generates.
+- `certificate_path` (String) Name of the directory that holds the certificate files on the server.
 - `organization_id` (String) Id of the organization that owns the certificate.
 - `server_id` (String) Id of the server that serves the certificate, or null for the Dokploy host.

@@ -67,7 +67,12 @@ func (r *mountResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 		Description: "A volume, bind, or file mount on a Dokploy service.\n\n" +
 			"~> **Database services create their own data mount.** A `dokploy_postgres` (or mysql/mariadb/mongo/redis/libsql) " +
 			"owns a volume mount for its data directory from the moment of its creation, without a request for it. " +
-			"That mount belongs to the server, not to Terraform. Do not import it, and do not declare it here.",
+			"That mount belongs to the server, not to Terraform. Do not import it, and do not declare it here.\n\n" +
+			"~> A new, changed, or removed mount applies on the next deploy of the service.\n\n" +
+			"~> **A compose service uses only the files.** Dokploy writes the `file` mounts to the `files` directory " +
+			"beside the compose project, and the compose file mounts them, for example with " +
+			"`../files/settings.json:/app/settings.json`. Dokploy does not add a `bind` or a `volume` mount to the " +
+			"containers of a compose service. Declare those mounts in the compose file.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -89,12 +94,12 @@ func (r *mountResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			},
 			"type": schema.StringAttribute{
 				Required:    true,
-				Description: "Mount kind: `bind` (a host path), `volume` (a named Docker volume), or `file` (inline content that Dokploy writes into the container).",
+				Description: "Mount kind: `bind` (a host path), `volume` (a named Docker volume), or `file` (a file that Dokploy writes on the server and mounts into the container).",
 				Validators:  []validator.String{stringvalidator.OneOf("bind", "volume", "file")},
 			},
 			"mount_path": schema.StringAttribute{
 				Required:    true,
-				Description: "Mount path inside the container.",
+				Description: "Path inside the container. For a `file` mount, it is the full path of the file, for example `/app/config/settings.json`, not of its directory.",
 			},
 			"host_path": schema.StringAttribute{
 				Optional:    true,
@@ -106,11 +111,11 @@ func (r *mountResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			},
 			"file_path": schema.StringAttribute{
 				Optional:    true,
-				Description: "File name to create inside `mount_path`. Required when `type` is `file`, and invalid otherwise.",
+				Description: "Path of the file in the `files` directory of the service on the server, for example `settings.json`. Dokploy mounts this file at `mount_path`. Required when `type` is `file`, and invalid otherwise.",
 			},
 			"content": schema.StringAttribute{
 				Optional:    true,
-				Description: "Contents of the file. Required when `type` is `file`, and invalid otherwise.",
+				Description: "Contents of the file. Required when `type` is `file`, and invalid otherwise. The attribute is not sensitive: the plan and the state show the contents.",
 			},
 		},
 	}

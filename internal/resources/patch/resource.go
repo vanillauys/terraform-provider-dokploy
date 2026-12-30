@@ -40,6 +40,7 @@ func (r *patchResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 	resp.Schema = schema.Schema{
 		Description: "A file change that Dokploy applies to the repository of an application or a compose " +
 			"service before each build: it creates, replaces, or deletes one file. A change applies at the next deploy.\n\n" +
+			"This resource starts no deploy. Dokploy applies no patch to an application with a `docker` source or to a compose service with a `raw` source.\n\n" +
 			"~> Each file path can have one patch for each service.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

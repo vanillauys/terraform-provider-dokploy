@@ -4,5 +4,5 @@ data "dokploy_redirect" "example" {
 
 data "dokploy_redirect" "old" {
   application_id = data.dokploy_application.web.id
-  regex          = "^/old/(.*)"
+  regex          = "^https?://([^/]+)/old/(.*)"
 }

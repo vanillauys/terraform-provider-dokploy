@@ -10,12 +10,13 @@ resource "dokploy_certificate" "wildcard" {
   private_key_wo_version = 1
 }
 
-# Use the certificate on a domain.
+# Traefik selects the uploaded certificate that matches the host. The value
+# "custom" is for a Traefik certificate resolver, not for an uploaded one.
 resource "dokploy_domain" "app" {
   application_id   = dokploy_application.web.id
   host             = "app.example.com"
   https            = true
-  certificate_type = "custom"
+  certificate_type = "none"
 }
 
 # A certificate that a specific remote server serves. server_id cannot change

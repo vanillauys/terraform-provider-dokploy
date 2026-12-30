@@ -3,7 +3,7 @@
 page_title: "dokploy_server Data Source - dokploy"
 subcategory: "Servers and SSH keys"
 description: |-
-  Looks up a remote server that already exists in Dokploy (Settings > Servers), so that a service can run on it by name:
+  Looks up a remote server that already exists in Dokploy (the Infrastructure page), so that a service can run on it by name:
   
   data "dokploy_server" "worker" {
     name = "worker-1"
@@ -19,7 +19,7 @@ description: |-
 
 # dokploy_server (Data Source)
 
-Looks up a remote server that already exists in Dokploy (Settings > Servers), so that a service can run on it by name:
+Looks up a remote server that already exists in Dokploy (the Infrastructure page), so that a service can run on it by name:
 
 ```terraform
 data "dokploy_server" "worker" {

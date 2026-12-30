@@ -17,9 +17,9 @@ resource "dokploy_libsql" "example" {
   # }
 }
 
-# A replica follows a primary in the same environment. On Dokploy v0.30.5 the
-# role and the URL alone do not make the container replicate; the command
-# override does. Do not add --grpc-listen-addr to a replica command.
+# A replica follows a primary in the same environment. The role and the URL
+# alone do not make the container replicate; the command override does. Do not
+# add --grpc-listen-addr to a replica command.
 resource "dokploy_libsql" "replica" {
   name              = "edge-db-replica"
   environment_id    = dokploy_project.example.production_environment_id

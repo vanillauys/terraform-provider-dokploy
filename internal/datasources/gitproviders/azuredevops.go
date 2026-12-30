@@ -40,9 +40,9 @@ func (d *azureDevopsDataSource) ConfigValidators(_ context.Context) []datasource
 
 func (d *azureDevopsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Looks up an Azure DevOps connection that is registered in Dokploy (Git > Azure DevOps), so that " +
+		Description: "Looks up an Azure DevOps connection that is registered in Dokploy (Settings > Git), so that " +
 			"the `azure_devops` source of an application or a compose does not hold a hardcoded id. " +
-			"Dokploy v0.31.13 added this data source.\n\n" +
+			"The data source needs Dokploy v0.31.13 or later.\n\n" +
 			"~> **`id` is the `azureDevopsId`, not the `gitProviderId`.** An application references the Azure DevOps record.",
 		Attributes: lookupAttributes("azureDevopsId", map[string]schema.Attribute{
 			"organization_url": schema.StringAttribute{Computed: true, Description: "URL of the Azure DevOps organization."},

@@ -102,12 +102,12 @@ func (r *bitbucketResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 		}
 	}
 	resp.Schema = schema.Schema{
-		Description: "A Bitbucket connection (Git > Bitbucket). Applications and composes then use the `bitbucket` " +
+		Description: "A Bitbucket connection (Settings > Git). Applications and composes then use the `bitbucket` " +
 			"source block with this record's `id`. Two credential shapes exist: `username` with an app password, which " +
 			"Atlassian has deprecated, or `email` with an API token. Set exactly one shape.\n\n" +
 			"~> **Dokploy stores and returns `app_password` and `api_token` in cleartext.** Both attributes are sensitive, " +
-			"so Terraform does not print them, but anyone with API access to the server can read them. The `_wo` " +
-			"companions keep them out of the Terraform state.\n\n" +
+			"so Terraform does not print them. The user who created the connection, and each owner or admin of the " +
+			"organization, can read them through the API. The `_wo` companions keep them out of the Terraform state.\n\n" +
 			"~> Dokploy does not test the credentials on create or update. A wrong token applies successfully and fails " +
 			"when Dokploy lists repositories.",
 		Attributes: attrs,

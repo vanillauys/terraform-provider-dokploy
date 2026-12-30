@@ -49,7 +49,8 @@ resource "dokploy_compose" "from_github" {
   trigger_tags = ["v*"] # Dokploy v0.32.1 and later.
 }
 
-# From a plain git remote, run as a Docker Swarm stack.
+# From a plain git remote, run as a Docker Swarm stack. Auto-deploy is off,
+# because the block does not set auto_deploy.
 resource "dokploy_compose" "from_git" {
   name           = "git-stack"
   environment_id = dokploy_project.example.production_environment_id

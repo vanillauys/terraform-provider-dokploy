@@ -91,7 +91,8 @@ func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				"built from the provider's `endpoint`. Register the same URI in GitLab.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
-		"verify_connection": tfutil.VerifyConnectionAttribute("gitlab.testConnection", true, ""),
+		"verify_connection": tfutil.VerifyConnectionAttribute("gitlab.testConnection", true,
+			"GitLab answers the test only after you authorize the OAuth application in the Dokploy UI. A new record has no access token, so a test on the first apply always fails."),
 		"created_at": schema.StringAttribute{
 			Computed:      true,
 			Description:   "Creation timestamp from the server.",
@@ -102,15 +103,15 @@ func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 		attrs[name] = attr
 	}
 	resp.Schema = schema.Schema{
-		Description: "A GitLab connection (Git > GitLab): the OAuth application that lets Dokploy list and clone " +
+		Description: "A GitLab connection (Settings > Git): the OAuth application that lets Dokploy list and clone " +
 			"repositories. Applications and composes then use the `gitlab` source block with this record's `id`.\n\n" +
 			"~> **A person must authorize the application once in a browser.** Terraform stores the OAuth application " +
-			"credentials. Until someone opens Git > GitLab in the Dokploy UI and completes the authorization, Dokploy " +
+			"credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy " +
 			"holds no access token, the `dokploy_gitlab_provider` data source reports `is_configured = false`, and a " +
 			"deploy from this provider fails.\n\n" +
 			"~> **Dokploy stores and returns `secret` in cleartext.** The attribute is sensitive, so Terraform does not " +
-			"print it, but anyone with API access to the server can read it. The `secret_wo` companion keeps it out of " +
-			"the Terraform state.",
+			"print it. The user who created the connection, and each owner or admin of the organization, can read it " +
+			"through the API. The `secret_wo` companion keeps it out of the Terraform state.",
 		Attributes: attrs,
 	}
 }

@@ -3,24 +3,27 @@
 page_title: "dokploy_security Resource - dokploy"
 subcategory: "Routing and TLS"
 description: |-
-  HTTP basic-auth credentials that protect a Dokploy application.
+  HTTP basic-auth credentials that protect every domain of a Dokploy application.
   ~> Dokploy stores and returns password in cleartext. The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it, and the Terraform state holds it in cleartext like any other attribute. The password_wo companion keeps it out of the state.
 ---
 
 # dokploy_security (Resource)
 
-HTTP basic-auth credentials that protect a Dokploy application.
+HTTP basic-auth credentials that protect every domain of a Dokploy application.
 
 ~> Dokploy stores and returns `password` in cleartext. The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it, and the Terraform state holds it in cleartext like any other attribute. The `password_wo` companion keeps it out of the state.
 
 ## Example Usage
 
 ```terraform
-# Basic-auth in front of a staging application.
+# Basic-auth in front of a staging application. The write-only companion keeps
+# the password out of the state (Terraform 1.11 or later). Change the version
+# when the password changes, or Terraform does not send the new password.
 resource "dokploy_security" "staging_gate" {
-  application_id = dokploy_application.staging.id
-  username       = "preview"
-  password       = var.staging_password
+  application_id      = dokploy_application.staging.id
+  username            = "preview"
+  password_wo         = var.staging_password
+  password_wo_version = 1
 }
 ```
 

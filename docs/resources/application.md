@@ -5,6 +5,7 @@ subcategory: "Applications and compose"
 description: |-
   An application service in a Dokploy environment. One resource manages the source, the build settings, and the environment variables.
   ~> Terraform owns the whole application. An apply of this resource rewrites the source, build, and environment configuration of the application. The next apply therefore replaces each of those settings that changed in the Dokploy UI. Manage an application in Terraform or in the UI, not in both.
+  When deploy_on_change is true, a change to the source, the build settings, the environment variables, the networks, or swarm starts a deploy. A change to replicas, command, args, a CPU or memory limit or reservation, a registry, or the build server starts no deploy. It applies on the next deploy.
 ---
 
 # dokploy_application (Resource)
@@ -12,6 +13,8 @@ description: |-
 An application service in a Dokploy environment. One resource manages the source, the build settings, and the environment variables.
 
 ~> **Terraform owns the whole application.** An apply of this resource rewrites the source, build, and environment configuration of the application. The next apply therefore replaces each of those settings that changed in the Dokploy UI. Manage an application in Terraform or in the UI, not in both.
+
+When `deploy_on_change` is `true`, a change to the source, the build settings, the environment variables, the networks, or `swarm` starts a deploy. A change to `replicas`, `command`, `args`, a CPU or memory limit or reservation, a registry, or the build server starts no deploy. It applies on the next deploy.
 
 ## Example Usage
 
@@ -35,15 +38,16 @@ resource "dokploy_application" "example" {
 }
 
 # Preview deployments for each pull request of a GitHub source, a rollback
-# image per deploy, and a build on a separate build server.
+# image per deploy, and a build on a separate build server. The registry
+# stores the rollback images and hands the built image to the application server.
 resource "dokploy_application" "with_previews" {
   name           = "web"
   environment_id = dokploy_project.example.production_environment_id
 
   github = {
-    owner      = "vanillauys"
-    repository = "wihan-dev-app"
-    branch     = "master"
+    owner      = "my-org"
+    repository = "my-app"
+    branch     = "main"
     github_id  = data.dokploy_github_provider.main.id
   }
 
@@ -56,11 +60,28 @@ resource "dokploy_application" "with_previews" {
   }
 
   rollback = {
-    enabled = true
+    enabled     = true
+    registry_id = dokploy_registry.main.id
   }
 
-  build_server_id = dokploy_server.build.id
-  clean_cache     = true
+  build_server_id   = dokploy_server.build.id
+  build_registry_id = dokploy_registry.main.id
+  clean_cache       = true
+}
+
+# Deploy each new version tag of a GitHub repository, but no release candidate.
+resource "dokploy_application" "on_tag" {
+  name           = "api"
+  environment_id = dokploy_project.example.production_environment_id
+
+  github = {
+    owner        = "my-org"
+    repository   = "my-api"
+    branch       = "main"
+    github_id    = data.dokploy_github_provider.main.id
+    trigger_type = "tag"
+    trigger_tags = ["v*", "!*-rc*"] # Dokploy v0.32.1 and later.
+  }
 }
 
 # From a GitLab project. The provider record holds the OAuth application;
@@ -198,44 +219,44 @@ resource "dokploy_application" "ha" {
 - `app_name_prefix` (String) Prefix of the Dokploy app name. Dokploy appends `-<suffix>` (six random lowercase characters) at create and never changes the app name afterwards. Defaults to `name`. Use lowercase letters, digits, dots, underscores, and hyphens; 56 characters at most. A change replaces the resource. After an import the provider derives the value from `app_name`.
 - `args` (List of String) Arguments for the container command.
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
-- `auto_deploy` (Boolean) Redeploy automatically when Dokploy receives a webhook for the configured branch or tag.
+- `auto_deploy` (Boolean) Redeploy automatically when Dokploy receives a webhook for the configured branch or tag. Defaults to `true`.
 - `azure_devops` (Attributes) Azure DevOps source, through a `dokploy_azure_devops_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Dokploy does not apply `watch_paths` to this source. Dokploy v0.31.13 added this block. (see [below for nested schema](#nestedatt--azure_devops))
 - `bitbucket` (Attributes) Bitbucket source, through a `dokploy_bitbucket_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. (see [below for nested schema](#nestedatt--bitbucket))
 - `build` (Attributes) Build settings. The server default is `nixpacks`. (see [below for nested schema](#nestedatt--build))
-- `build_args` (String) Build-time arguments in the same multiline format.
-- `build_registry_id` (String) Id of the `dokploy_registry` through which a build server hands the image to the application server. Omit it for the local Docker image store.
-- `build_secrets` (String, Sensitive) Build-time secrets in the same multiline `KEY=value` format. Docker mounts them during the build and does not store them in the image. If you omit this attribute, the provider clears any value from the Dokploy UI. An omitted value and `""` read back the same, so omit the attribute to clear it.
+- `build_args` (String) Build-time arguments in the same multiline format, for build type `dockerfile`.
+- `build_registry_id` (String) Id of the `dokploy_registry` through which a build server hands the image to the application server. Set it together with `build_server_id`. Without `build_registry_id` or `registry_id`, the image stays on the build server.
+- `build_secrets` (String, Sensitive) Build-time secrets in the same multiline `KEY=value` format, for build type `dockerfile`. Docker mounts them during the build and does not store them in the image. If you omit this attribute, the provider clears any value from the Dokploy UI. An omitted value and `""` read back the same, so omit the attribute to clear it.
 - `build_server_id` (String) Id of the `dokploy_server` with `server_type = "build"` that builds the image. Omit it to build on the server that runs the application.
 - `clean_cache` (Boolean) Build without the Docker layer cache. Defaults to `false`.
-- `command` (String) Override the container entrypoint command.
-- `cpu_limit` (String) Hard CPU limit in nano-CPUs, as a whole number in a string: `"1000000000"` is one CPU, `"500000000"` half a CPU. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
-- `cpu_reservation` (String) Reserved CPU in nano-CPUs, as a whole number in a string: `"250000000"` is a quarter CPU. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
-- `create_env_file` (Boolean) Write the environment variables to a `.env` file in the build context. Defaults to `true`, the Dokploy default for a new application.
+- `command` (String) Override the container entrypoint. Dokploy splits the value at each space. Put an argument that contains a space in `args`.
+- `cpu_limit` (String) Hard CPU limit in nano-CPUs, as a whole number in a string: `"1000000000"` is one CPU, `"500000000"` half a CPU. Dokploy reads the value with `parseInt`, so a Docker-style value such as `500m` counts as 500 nano-CPUs and a fraction such as `0.5` sets no limit. Use a whole number.
+- `cpu_reservation` (String) Reserved CPU in nano-CPUs, as a whole number in a string: `"250000000"` is a quarter CPU. Dokploy reads the value with `parseInt`, so a Docker-style value such as `500m` counts as 500 nano-CPUs and a fraction such as `0.5` sets no limit. Use a whole number.
+- `create_env_file` (Boolean) Write the environment variables to a `.env` file next to the Dockerfile, for build type `dockerfile`. Dokploy writes no file if `build.publish_directory` is set. Defaults to `true`.
 - `deploy_on_change` (Boolean) Deploy after a create, and after a change to an attribute that starts a deploy. Defaults to `true`.
 - `deployment_timeout` (String) The maximum wait for a deploy to reach a terminal status, as a Go duration string. Defaults to `"15m"`. On timeout, the apply fails, but the deploy continues on the server.
 - `description` (String) Free-form description.
-- `detach_dokploy_network` (Boolean) Detach the shared `dokploy-network` from this application. Defaults to `false`. It has an effect only together with `network_ids`, and it applies on the next deploy.
-- `docker` (Attributes) Docker image source. (see [below for nested schema](#nestedatt--docker))
-- `drop_build_path` (String) Path inside the container where Dokploy drops the uploaded build archive, for the drag-and-drop source of the UI. Omit it for the Dokploy default.
-- `enable_submodules` (Boolean) Check out git submodules with the clone. Applies to the `github` and `git` sources. Dokploy ignores it for `docker`.
+- `detach_dokploy_network` (Boolean) Detach the shared `dokploy-network` from this application. Defaults to `false`. Without `network_ids`, the application then has no shared network, so Traefik cannot reach it. A change applies on the next deploy.
+- `docker` (Attributes) Docker image source. Dokploy pulls the image and does not build it. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. (see [below for nested schema](#nestedatt--docker))
+- `drop_build_path` (String) Path inside the uploaded archive to build from, for the drag-and-drop source of the Dokploy UI. It has no effect on the sources of this resource.
+- `enable_submodules` (Boolean) Check out git submodules with the clone. Applies to each source except `docker`. Defaults to `false`.
 - `env` (String) Environment variables in the native Dokploy multiline `KEY=value` format. Use Terraform sensitive variables for secret values. The provider writes `build_secrets` in the same request, so an omitted `build_secrets` clears the value on the server. Set `build_secrets` explicitly to keep it.
 - `git` (Attributes) Plain git source: any repository that the server can reach over HTTPS or SSH. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. (see [below for nested schema](#nestedatt--git))
 - `gitea` (Attributes) Gitea source, through a `dokploy_gitea_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitea))
-- `github` (Attributes) GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block. (see [below for nested schema](#nestedatt--github))
+- `github` (Attributes) GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Settings > Git before you use this block. (see [below for nested schema](#nestedatt--github))
 - `gitlab` (Attributes) GitLab source, through a `dokploy_gitlab_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitlab))
 - `icon` (String) Service icon for the Dokploy UI: an icon name or a data URI, up to 2 MB.
 - `memory_limit` (String) Hard memory limit in bytes, as a whole number in a string: `"536870912"` is 512 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
 - `memory_reservation` (String) Reserved memory in bytes, as a whole number in a string: `"268435456"` is 256 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
-- `network_ids` (Set of String) Ids of the Dokploy network records to attach this application to. The attachment applies on the next deploy. Omit it to keep only the default `dokploy-network`. An empty set is not valid. Omit the attribute instead.
-- `preview_deployments` (Attributes) Preview deployments: Dokploy deploys each pull request of a GitHub source to its own URL under `wildcard`. The block holds the settings; the preview deployment records themselves are imperative, and this provider does not manage them. Omit the block to write the Dokploy defaults, which keep previews off. (see [below for nested schema](#nestedatt--preview_deployments))
+- `network_ids` (Set of String) Ids of the Dokploy network records to attach this application to. Each network must use the `overlay` driver: Dokploy ignores a `bridge` network without an error. The attachment applies on the next deploy. Omit it to keep only the default `dokploy-network`. An empty set is not valid. Omit the attribute instead.
+- `preview_deployments` (Attributes) Preview deployments: Dokploy deploys each pull request of a GitHub source to its own URL under `wildcard`. The block holds the settings. To create a preview deployment of one branch or tag from Terraform, use `dokploy_preview_deployment`. Omit the block to write the Dokploy defaults, which keep previews off. (see [below for nested schema](#nestedatt--preview_deployments))
 - `registry_id` (String) Id of the Dokploy registry that receives the built images. Use the `id` of a `dokploy_registry` resource.
-- `replicas` (Number) Number of container replicas. The Dokploy schema has no null variant for this field, so it always has a value. If `swarm.mode` is set, Dokploy uses the mode and ignores this attribute. Set `replicas` or `swarm.mode`, not both: the provider rejects the pair at plan time.
-- `rollback` (Attributes) Rollback settings: Dokploy keeps the image of each successful deploy, so that the UI can roll the application back to it. The rollback itself is imperative, and this provider does not manage it. Omit the block to write the Dokploy defaults, which keep rollbacks off. (see [below for nested schema](#nestedatt--rollback))
-- `server_id` (String) Id of the remote server that runs the application. Defaults to the Dokploy host.
+- `replicas` (Number) Number of container replicas. Defaults to `1`. If `swarm.mode` is set, Dokploy uses the mode and ignores this attribute. Set `replicas` or `swarm.mode`, not both: the provider rejects the pair at plan time.
+- `rollback` (Attributes) Rollback settings: Dokploy pushes the image of each deploy to a registry, so that the UI can roll the application back to it. The rollback itself is imperative, and this provider does not manage it. Omit the block to write the Dokploy defaults, which keep rollbacks off. (see [below for nested schema](#nestedatt--rollback))
+- `server_id` (String) Id of the remote server that runs the application. Defaults to the Dokploy host. A change replaces the application.
 - `subtitle` (String, Deprecated) Display subtitle in the Dokploy UI. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `swarm` (Attributes) The Docker Swarm service specification. Each attribute maps to one Dokploy column and keeps the Docker field names in snake case. Omit the block to write null to every column. A change starts a redeploy when `deploy_on_change` is true. (see [below for nested schema](#nestedatt--swarm))
 - `title` (String, Deprecated) Display title in the Dokploy UI. Omit it to show the name. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
-- `watch_paths` (List of String) Glob paths that start an auto-deploy when they change. Applies to the `github` and `git` sources. Dokploy ignores it for `docker`. If you omit it, the provider clears any value from the Dokploy UI.
+- `watch_paths` (List of String) Glob paths that start an auto-deploy when they change. Applies to the `github`, `gitlab`, `bitbucket`, `gitea`, and `git` sources. Dokploy ignores it for `azure_devops`, for `docker`, and for a tag trigger. If you omit it, the provider clears any value from the Dokploy UI.
 
 ### Read-Only
 
@@ -256,7 +277,7 @@ Required:
 
 Optional:
 
-- `build_path` (String) Path inside the repository to build from.
+- `build_path` (String) Path inside the repository to build from. Defaults to `/`.
 
 
 <a id="nestedatt--bitbucket"></a>
@@ -272,7 +293,7 @@ Required:
 
 Optional:
 
-- `build_path` (String) Path inside the repository to build from.
+- `build_path` (String) Path inside the repository to build from. Defaults to `/`.
 
 
 <a id="nestedatt--build"></a>
@@ -280,17 +301,17 @@ Optional:
 
 Required:
 
-- `type` (String) Build type: one of `nixpacks`, `dockerfile`, `heroku_buildpacks`, `paketo_buildpacks`, `static`, `railpack`. `heroku_buildpacks` and `railpack` take a builder version: set `heroku_version` or `railpack_version`. If you omit the version attribute, the server applies its default builder version, and each apply resets any version from the Dokploy UI.
+- `type` (String) Build type: one of `nixpacks`, `dockerfile`, `heroku_buildpacks`, `paketo_buildpacks`, `static`, `railpack`. `heroku_buildpacks` and `railpack` take a builder version: set `heroku_version` or `railpack_version`. If you omit the version attribute, the provider clears any version from the Dokploy UI.
 
 Optional:
 
-- `build_stage` (String) Target stage for multi-stage builds.
+- `build_stage` (String) Target stage of a multi-stage Dockerfile, for build type `dockerfile`.
 - `context_path` (String) Docker build context path, relative to the repository root. If you leave it unset, Dokploy v0.30.6 and later build from the directory that holds the Dockerfile. Dokploy v0.30.5 and earlier build from the repository root. Set it to `.` to keep the repository root as the context on every release.
-- `dockerfile` (String) Dockerfile path, for build type `dockerfile`.
-- `heroku_version` (String) Builder version for build type `heroku_buildpacks`. Omit it to use the server default.
-- `is_static_spa` (Boolean) Serve the build output as a single-page application. Unknown paths go to the index document.
-- `publish_directory` (String) Publish directory, for build type `static`.
-- `railpack_version` (String) Builder version for build type `railpack`. Omit it to use the server default.
+- `dockerfile` (String) Dockerfile path relative to the `build_path` of the source, for build type `dockerfile`. If you omit it, Dokploy uses `Dockerfile`.
+- `heroku_version` (String) Builder version for build type `heroku_buildpacks`. If you omit it, Dokploy uses `24`.
+- `is_static_spa` (Boolean) Serve the static files as a single-page application: an unknown path returns `index.html`. Applies to build type `static`, and to `nixpacks` with a `publish_directory`. Defaults to `false`.
+- `publish_directory` (String) Directory with the static files that NGINX serves, for build types `static` and `nixpacks`. For `static`, it defaults to the build path. For `nixpacks`, omit it to run the application itself.
+- `railpack_version` (String) Railpack version for build type `railpack`, for example `0.15.4`. Always set it for this build type: Dokploy has no fallback at build time for an omitted version.
 
 
 <a id="nestedatt--docker"></a>
@@ -317,7 +338,7 @@ Required:
 
 Optional:
 
-- `build_path` (String) Path inside the repository to build from.
+- `build_path` (String) Path inside the repository to build from. Defaults to `/`.
 - `ssh_key_id` (String) Id of a Dokploy SSH key, for private repositories.
 
 
@@ -333,7 +354,7 @@ Required:
 
 Optional:
 
-- `build_path` (String) Path inside the repository to build from.
+- `build_path` (String) Path inside the repository to build from. Defaults to `/`.
 
 
 <a id="nestedatt--github"></a>
@@ -348,9 +369,9 @@ Required:
 
 Optional:
 
-- `build_path` (String) Path inside the repository to build from.
-- `trigger_tags` (List of String) Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = "tag"`. Omit it to deploy on every tag. Dokploy v0.32.1 added this attribute.
-- `trigger_type` (String) The git event that starts an auto-deploy: `push` or `tag`. Dokploy writes this field on each source save, whether or not the request carries it. The field therefore always has a value, and Terraform must manage it.
+- `build_path` (String) Path inside the repository to build from. Defaults to `/`.
+- `trigger_tags` (List of String) Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = "tag"`. Omit it to deploy on every tag. The tag only starts the deploy: Dokploy builds the newest commit of the branch, not the commit of the tag. The attribute needs Dokploy v0.32.1 or later.
+- `trigger_type` (String) The git event that starts an auto-deploy: `push` or `tag`. Defaults to `push`.
 
 
 <a id="nestedatt--gitlab"></a>
@@ -367,7 +388,7 @@ Required:
 
 Optional:
 
-- `build_path` (String) Path inside the repository to build from.
+- `build_path` (String) Path inside the repository to build from. Defaults to `/`.
 
 
 <a id="nestedatt--preview_deployments"></a>
@@ -380,17 +401,17 @@ Optional:
 - `build_secrets_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `build_secrets`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Do not set it together with `build_secrets`. The server does not return the value, so every update sends it. Change `build_secrets_wo_version` to start an update when only this value changed.
 - `build_secrets_wo_version` (Number) Version of `build_secrets_wo`. Change it to start an update when only `build_secrets_wo` changed. It needs `build_secrets_wo`.
 - `certificate_type` (String) Certificate strategy for the preview domains: `letsencrypt`, `none`, or `custom`. Defaults to `"none"`.
-- `custom_cert_resolver` (String) Traefik certificate resolver name, for `certificate_type = "custom"`.
+- `custom_cert_resolver` (String) Name of a certificate resolver in the Traefik configuration, for `certificate_type = "custom"`.
 - `enabled` (Boolean) Create a preview deployment for each pull request. Defaults to `false`.
 - `env` (String) Environment variables for the preview deployments, in the native Dokploy multiline `KEY=value` format.
 - `https` (Boolean) Serve the preview domains over HTTPS. Defaults to `false`.
 - `isolated_volumes` (Boolean) `true` gives each preview its own empty volumes and skips the bind mounts. `false` lets the previews share the data of the application. If you omit it, the application keeps its current value: `true` for an application that Dokploy v0.32.0 or later created, and `false` for an older one. If you remove it from the configuration, the provider writes `true`. Dokploy v0.32.0 added this attribute.
-- `labels` (List of String) Docker labels for the preview containers, as `key=value` strings. An empty list is not valid. Omit the attribute instead.
+- `labels` (List of String) Labels of the pull requests that get a preview, for example `preview`. A pull request needs one of the labels. Omit it to deploy a preview for each pull request. An empty list is not valid. Omit the attribute instead.
 - `limit` (Number) Maximum number of preview deployments that exist at once. Defaults to `3`.
 - `path` (String) External path that the preview domains match. Defaults to `"/"`.
 - `port` (Number) Container port that the preview domains forward to. Defaults to `3000`.
 - `require_collaborator_permissions` (Boolean) Deploy a preview only for pull requests from repository collaborators. Defaults to `true`.
-- `wildcard` (String) Wildcard host for the preview domains, for example `*.preview.example.com`. Dokploy generates one host per pull request under it.
+- `wildcard` (String) Wildcard host for the preview domains, for example `*.preview.example.com`. Dokploy generates one host per pull request under it. If you omit it, Dokploy generates a host under `sslip.io` that contains the server IP address.
 
 
 <a id="nestedatt--rollback"></a>
@@ -398,8 +419,8 @@ Optional:
 
 Optional:
 
-- `enabled` (Boolean) Keep the image of each successful deploy for a rollback. Defaults to `false`.
-- `registry_id` (String) Id of the `dokploy_registry` that stores the rollback images. Omit it for the local Docker image store.
+- `enabled` (Boolean) Keep the image of each deploy for a rollback. It has an effect only together with `registry_id`. Defaults to `false`.
+- `registry_id` (String) Id of the `dokploy_registry` that stores the rollback images. Without it, Dokploy keeps no image for a rollback.
 
 
 <a id="nestedatt--swarm"></a>

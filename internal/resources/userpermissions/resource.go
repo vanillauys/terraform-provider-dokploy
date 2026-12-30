@@ -77,7 +77,10 @@ func (r *permissionsResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"see and do. An admin or the owner has every permission, and Dokploy ignores these flags for them.\n\n" +
 			"~> **Destroying this resource resets every permission to the Dokploy default: no access.** The user " +
 			"account stays.\n\n" +
-			"~> The API key's user must be the owner of the organization; Dokploy refuses the call otherwise.",
+			"~> The API key's user must be the owner or an admin of the organization, or have a custom role that can " +
+			"update members. Dokploy refuses the call otherwise.\n\n" +
+			"~> `accessed_servers` and `accessed_git_providers` need a Dokploy enterprise license. Without a license, " +
+			"Dokploy ignores the two sets, and the apply of a set with an id fails.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -97,8 +100,8 @@ func (r *permissionsResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"accessed_projects":        idSet("Ids of the projects that the user can open."),
 			"accessed_environments":    idSet("Ids of the environments that the user can open."),
 			"accessed_services":        idSet("Ids of the services (applications, composes, databases) that the user can open."),
-			"accessed_servers":         idSet("Ids of the remote servers that the user can use."),
-			"accessed_git_providers":   idSet("Ids of the git providers that the user can use."),
+			"accessed_servers":         idSet("Ids of the remote servers that the user can use. Needs a Dokploy enterprise license."),
+			"accessed_git_providers":   idSet("Ids of the git providers that the user can use. Needs a Dokploy enterprise license."),
 			"can_access_api":           flag("Let the user generate API keys and read the API docs."),
 			"can_access_docker":        flag("Let the user open the Docker container views."),
 			"can_access_git_providers": flag("Let the user manage git providers."),

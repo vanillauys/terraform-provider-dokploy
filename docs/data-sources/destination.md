@@ -75,10 +75,10 @@ resource "dokploy_backup" "db" {
 
 ### Read-Only
 
-- `additional_flags` (List of String) Extra flags for the storage client. Empty when none are set.
+- `additional_flags` (List of String) Extra `rclone` flags. Empty when none are set.
 - `bucket` (String) Bucket name.
 - `created_at` (String) Creation timestamp from the server.
 - `encryption_enabled` (Boolean) Whether Dokploy encrypts the backups that it writes to this destination.
 - `endpoint` (String) S3 endpoint URL.
-- `provider_name` (String) Storage provider label, for example `Cloudflare`, `AWS`, or `DigitalOcean`.
+- `provider_name` (String) S3 provider name for `rclone`, for example `Cloudflare`, `AWS`, or `DigitalOcean`.
 - `region` (String) Bucket region.

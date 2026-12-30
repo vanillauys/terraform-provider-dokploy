@@ -3,14 +3,17 @@
 page_title: "dokploy_certificate Resource - dokploy"
 subcategory: "Routing and TLS"
 description: |-
-  A TLS certificate that Traefik serves for the domains that reference it. Upload the chain and the key here, then select the certificate on a dokploy_domain with certificate_type = "custom".
+  A TLS certificate that you upload to Dokploy. Traefik serves it for each domain whose host matches a name in the certificate.
+  -> On the dokploy_domain, set https = true and certificate_type = "none". The value custom selects a Traefik certificate resolver, not an uploaded certificate.
   ~> Dokploy stores and returns private_key in cleartext. The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it. The private_key_wo companion keeps it out of the Terraform state.
   ~> Dokploy does not validate the PEM content on create or update. A malformed certificate applies successfully and fails when Traefik loads it.
 ---
 
 # dokploy_certificate (Resource)
 
-A TLS certificate that Traefik serves for the domains that reference it. Upload the chain and the key here, then select the certificate on a `dokploy_domain` with `certificate_type = "custom"`.
+A TLS certificate that you upload to Dokploy. Traefik serves it for each domain whose host matches a name in the certificate.
+
+-> **On the `dokploy_domain`, set `https = true` and `certificate_type = "none"`.** The value `custom` selects a Traefik certificate resolver, not an uploaded certificate.
 
 ~> **Dokploy stores and returns `private_key` in cleartext.** The attribute is sensitive, so Terraform does not print it, but anyone with API access to the server can read it. The `private_key_wo` companion keeps it out of the Terraform state.
 
@@ -31,12 +34,13 @@ resource "dokploy_certificate" "wildcard" {
   private_key_wo_version = 1
 }
 
-# Use the certificate on a domain.
+# Traefik selects the uploaded certificate that matches the host. The value
+# "custom" is for a Traefik certificate resolver, not for an uploaded one.
 resource "dokploy_domain" "app" {
   application_id   = dokploy_application.web.id
   host             = "app.example.com"
   https            = true
-  certificate_type = "custom"
+  certificate_type = "none"
 }
 
 # A certificate that a specific remote server serves. server_id cannot change
@@ -61,7 +65,7 @@ resource "dokploy_certificate" "worker" {
 
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
-- `auto_renew` (Boolean, Deprecated) Whether Dokploy renews the certificate. Defaults to `false`. Dokploy v0.32.0 removed this field, and no version can change it on a stored certificate, so a change updates the Terraform state only.
+- `auto_renew` (Boolean, Deprecated) Remove this attribute; the removal updates the Terraform state only. Dokploy does not renew an uploaded certificate. Before the certificate expires, set the new chain and the new private key on this resource. For automatic renewal, use `certificate_type = "letsencrypt"` on `dokploy_domain` instead. Defaults to `false`.
 - `private_key` (String, Sensitive) The private key in PEM format. Set this attribute or `private_key_wo`.
 - `private_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `private_key`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `private_key` and `private_key_wo`. A new value reaches the server only when `private_key_wo_version` changes.
 - `private_key_wo_version` (Number) Version of `private_key_wo`. Change it to send the current `private_key_wo` value to the server. It needs `private_key_wo`.
@@ -69,7 +73,7 @@ resource "dokploy_certificate" "worker" {
 
 ### Read-Only
 
-- `certificate_path` (String) Name of the Traefik certificate file that Dokploy generates.
+- `certificate_path` (String) Name of the directory that holds the certificate files on the server. Dokploy generates it.
 - `id` (String) Certificate id.
 - `organization_id` (String) Id of the organization that owns the certificate. The provider fills it from the API key's active organization.
 

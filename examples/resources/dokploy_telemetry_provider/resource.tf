@@ -3,7 +3,7 @@ resource "dokploy_telemetry_provider" "loki" {
   name          = "loki"
   provider_type = "loki"
   signals       = ["logs"]
-  endpoint      = "https://logs.example.com/loki/api/v1/push"
+  endpoint      = "https://loki.example.com"
 
   # Write-only: Terraform 1.11 or later. Change the version to start an
   # update when only the token changed.
@@ -20,7 +20,9 @@ resource "dokploy_telemetry_provider" "datadog" {
   name          = "datadog"
   provider_type = "datadog"
   signals       = ["logs", "metrics"]
-  api_key_wo    = var.datadog_api_key
+
+  api_key_wo         = var.datadog_api_key
+  api_key_wo_version = 1
 
   extra_config = {
     site = "datadoghq.eu"

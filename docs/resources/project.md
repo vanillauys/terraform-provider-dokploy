@@ -48,13 +48,13 @@ output "production_environment_id" {
 
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
 - `description` (String) Free-form description.
-- `env` (String) Variables that each service in the project can reference, as `KEY=value` lines. A service reads them through the `${{project.KEY}}` syntax; an environment does not inherit them into its own `env`. An omitted value and `""` both read back as null. Omit the attribute to clear it.
+- `env` (String) Variables that each service in the project can reference, as `KEY=value` lines. A service reads one with `${{project.KEY}}` in its own `env`; in a Terraform string, write `$${{project.KEY}}`. An omitted value and `""` both read back as null. Omit the attribute to clear it.
 - `tag_ids` (Set of String) Ids of the `dokploy_tag` records that the project carries. The provider sends the whole set on each change, so the assignments in Dokploy match the set exactly. Omit the attribute to clear them.
 
 ### Read-Only
 
 - `created_at` (String) Creation timestamp from the server.
-- `environments` (Attributes List) Environments in this project, the auto-created `production` environment included. (see [below for nested schema](#nestedatt--environments))
+- `environments` (Attributes List) Environments in this project: the default environment first, then the others by name. (see [below for nested schema](#nestedatt--environments))
 - `id` (String) Project id.
 - `production_environment_id` (String) Id of the default environment. Dokploy creates it with the project and names it `production`. The provider selects it with the server's `isDefault` flag, not by name, so a rename does not change the value. Use it as the `environment_id` of a service in the default environment.
 

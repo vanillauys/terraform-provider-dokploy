@@ -5,7 +5,8 @@ subcategory: "Organization and access"
 description: |-
   The permissions of one member of the active organization: what a user with the member role can see and do. An admin or the owner has every permission, and Dokploy ignores these flags for them.
   ~> Destroying this resource resets every permission to the Dokploy default: no access. The user account stays.
-  ~> The API key's user must be the owner of the organization; Dokploy refuses the call otherwise.
+  ~> The API key's user must be the owner or an admin of the organization, or have a custom role that can update members. Dokploy refuses the call otherwise.
+  ~> accessed_servers and accessed_git_providers need a Dokploy enterprise license. Without a license, Dokploy ignores the two sets, and the apply of a set with an id fails.
 ---
 
 # dokploy_user_permissions (Resource)
@@ -14,7 +15,9 @@ The permissions of one member of the active organization: what a user with the `
 
 ~> **Destroying this resource resets every permission to the Dokploy default: no access.** The user account stays.
 
-~> The API key's user must be the owner of the organization; Dokploy refuses the call otherwise.
+~> The API key's user must be the owner or an admin of the organization, or have a custom role that can update members. Dokploy refuses the call otherwise.
+
+~> `accessed_servers` and `accessed_git_providers` need a Dokploy enterprise license. Without a license, Dokploy ignores the two sets, and the apply of a set with an id fails.
 
 ## Example Usage
 
@@ -47,9 +50,9 @@ resource "dokploy_user_permissions" "contractor" {
 ### Optional
 
 - `accessed_environments` (Set of String) Ids of the environments that the user can open. Defaults to an empty set.
-- `accessed_git_providers` (Set of String) Ids of the git providers that the user can use. Defaults to an empty set.
+- `accessed_git_providers` (Set of String) Ids of the git providers that the user can use. Needs a Dokploy enterprise license. Defaults to an empty set.
 - `accessed_projects` (Set of String) Ids of the projects that the user can open. Defaults to an empty set.
-- `accessed_servers` (Set of String) Ids of the remote servers that the user can use. Defaults to an empty set.
+- `accessed_servers` (Set of String) Ids of the remote servers that the user can use. Needs a Dokploy enterprise license. Defaults to an empty set.
 - `accessed_services` (Set of String) Ids of the services (applications, composes, databases) that the user can open. Defaults to an empty set.
 - `can_access_api` (Boolean) Let the user generate API keys and read the API docs. Defaults to `false`.
 - `can_access_docker` (Boolean) Let the user open the Docker container views. Defaults to `false`.

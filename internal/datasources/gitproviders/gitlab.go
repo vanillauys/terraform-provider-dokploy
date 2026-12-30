@@ -42,7 +42,7 @@ func (d *gitlabDataSource) ConfigValidators(_ context.Context) []datasource.Conf
 
 func (d *gitlabDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Looks up a GitLab connection that is registered in Dokploy (Git > GitLab), so that the `gitlab` " +
+		Description: "Looks up a GitLab connection that is registered in Dokploy (Settings > Git), so that the `gitlab` " +
 			"source of an application or a compose does not hold a hardcoded id:\n\n" +
 			"```terraform\n" +
 			"data \"dokploy_gitlab_provider\" \"main\" {\n  name = \"my-group\"\n}\n\n" +
