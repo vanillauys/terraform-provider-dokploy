@@ -9,7 +9,8 @@ package client
 //	volumeBackups  serviceType + the same eight
 //	backup         databaseType + postgresId, mysqlId, mariadbId, mongoId,
 //	               libsqlId, composeId
-//	schedule       scheduleType + applicationId, composeId, serverId
+//	schedule       scheduleType + applicationId, composeId, serverId, and
+//	               since v0.32.1 the six database columns of mounts
 //
 // The shape has a trap in it, and the trap is why this is shared code rather
 // than three copies: A RECORD CAN CARRY TWO PARENT IDS AT ONCE. Neither

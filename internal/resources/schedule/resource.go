@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -13,9 +14,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
 	"github.com/vanillauys/terraform-provider-dokploy/internal/tfutil"
@@ -56,22 +57,25 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"schedule_type": schema.StringAttribute{
 				Required: true,
-				Description: "The target of the job: `application`, `compose`, `server`, or `dokploy-server`. " +
-					"`dokploy-server` runs on the Dokploy host and takes no `service_id`. A change forces a replacement.",
+				Description: "The target of the job: `application`, `compose`, `server`, `dokploy-server`, or a database: `postgres`, " +
+					"`mysql`, `mariadb`, `mongo`, `redis`, or `libsql`. `dokploy-server` runs on the Dokploy host and takes no " +
+					"`service_id`. Dokploy v0.32.1 added the database targets. A change forces a replacement.",
 				PlanModifiers: requiresReplace,
 				Validators:    []validator.String{stringvalidator.OneOf(client.ScheduleTypes...)},
 			},
 			"service_id": schema.StringAttribute{
 				Optional: true,
-				Description: "Id of the application, compose service, or server that the job runs on. Required for each " +
+				Description: "Id of the application, compose service, database, or server that the job runs on. Required for each " +
 					"`schedule_type` except `dokploy-server`, which has no parent. A change forces a replacement: " +
 					"the Dokploy update endpoint sets the new parent without a clear of the old one.",
 				PlanModifiers: requiresReplace,
 			},
 			"shell_type": schema.StringAttribute{
-				Optional: true, Computed: true, Default: stringdefault.StaticString("bash"),
-				Description: "Shell for the command: `bash` or `sh`. Defaults to `bash`.",
-				Validators:  []validator.String{stringvalidator.OneOf(client.ShellTypes...)},
+				Optional: true, Computed: true,
+				Description: "Shell for the command: `bash` or `sh`. Defaults to `sh` for a database, because a small database " +
+					"image has no `bash`, and to `bash` for each other target.",
+				PlanModifiers: []planmodifier.String{shellDefault{}},
+				Validators:    []validator.String{stringvalidator.OneOf(client.ShellTypes...)},
 			},
 			"enabled": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
@@ -117,6 +121,33 @@ func (r *scheduleResource) Configure(_ context.Context, req resource.ConfigureRe
 	resp.Diagnostics.Append(diags...)
 	if c != nil {
 		r.client = c
+	}
+}
+
+// shellDefault plans the shell_type that Dokploy picks for an absent
+// shellType. It is a plan modifier because a schema Default cannot read
+// schedule_type.
+type shellDefault struct{}
+
+func (shellDefault) Description(context.Context) string {
+	return "Defaults to sh for a database and to bash for each other target."
+}
+
+func (m shellDefault) MarkdownDescription(ctx context.Context) string { return m.Description(ctx) }
+
+func (shellDefault) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if !req.ConfigValue.IsNull() {
+		return
+	}
+	var scheduleType types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("schedule_type"), &scheduleType)...)
+	switch {
+	case scheduleType.IsUnknown():
+		resp.PlanValue = types.StringUnknown()
+	case slices.Contains(client.ScheduleDatabaseTypes, scheduleType.ValueString()):
+		resp.PlanValue = types.StringValue("sh")
+	default:
+		resp.PlanValue = types.StringValue("bash")
 	}
 }
 

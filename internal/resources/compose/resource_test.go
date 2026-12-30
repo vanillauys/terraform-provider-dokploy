@@ -110,6 +110,7 @@ func TestSourceBlocksRoundTripThroughState(t *testing.T) {
 		ComposeType:     types.StringValue("docker-compose"),
 		Status:          types.StringValue("idle"),
 		CreatedAt:       types.StringValue("2026-07-29T00:00:00.000Z"),
+		TriggerTags:     types.ListNull(types.StringType),
 		WatchPaths:      types.ListNull(types.StringType),
 		ServiceNetworks: types.SetNull(types.ObjectType{AttrTypes: serviceNetworkAttrTypes}),
 		Git: &gitSource{

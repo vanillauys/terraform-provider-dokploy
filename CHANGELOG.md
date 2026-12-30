@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `github.trigger_tags` on `dokploy_application`, and `trigger_tags` on
+  `dokploy_compose` and its data source: glob patterns for the tag names that
+  start an auto-deploy when `trigger_type` is `tag`. It needs Dokploy v0.32.1
+  or later.
+- `dokploy_schedule` runs a job in a database container: `schedule_type` also
+  takes `postgres`, `mysql`, `mariadb`, `mongo`, `redis`, and `libsql`, and
+  the data source finds such a job. `shell_type` defaults to `sh` for a
+  database. It needs Dokploy v0.32.1 or later.
+- `onepassword` on `dokploy_vault_provider`: read runtime secrets from a
+  1Password Environment through a service account. It needs Dokploy v0.32.1 or
+  later.
+
+### Changed
+
+- The stated compatibility pin moves from Dokploy v0.32.0 to v0.32.1. The
+  census of a fresh v0.32.1 rig is in `internal/client/doc.go`
+  "v0.32.1 census".
+
 ## [1.17.0] - 2026-12-28
 
 ### Added

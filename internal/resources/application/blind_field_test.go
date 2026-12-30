@@ -25,6 +25,7 @@ func fullyPopulatedModel(t *testing.T) resourceModel {
 		BuildPath:   types.StringValue("/sub"),
 		GithubID:    types.StringValue("gh-1"),
 		TriggerType: types.StringValue("tag"),
+		TriggerTags: types.ListValueMust(types.StringType, []attr.Value{types.StringValue("v*")}),
 	})
 	if d.HasError() {
 		t.Fatalf("github object: %v", d)

@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -195,6 +196,7 @@ func TestAccCompose_optionalAttributesRevert(t *testing.T) {
   env                         = "KEY=value"
   auto_deploy                 = false
   trigger_type                = "tag"
+  trigger_tags                = ["v*", "!v0*"]
   watch_paths                 = ["src/**"]
   enable_submodules           = true
   randomize                   = true
@@ -207,6 +209,9 @@ func TestAccCompose_optionalAttributesRevert(t *testing.T) {
 					}
 					if c.PullImages == nil || !*c.PullImages {
 						return fmt.Errorf("pullImages = %v, want true", c.PullImages)
+					}
+					if !slices.Equal(c.TriggerTags, []string{"v*", "!v0*"}) {
+						return fmt.Errorf("triggerTags = %v, want the two configured patterns", c.TriggerTags)
 					}
 					return nil
 				},
@@ -249,6 +254,9 @@ func TestAccCompose_optionalAttributesRevert(t *testing.T) {
 					}
 					if len(c.WatchPaths) != 0 {
 						return fmt.Errorf("watchPaths = %v, want cleared", c.WatchPaths)
+					}
+					if len(c.TriggerTags) != 0 {
+						return fmt.Errorf("triggerTags = %v, want cleared", c.TriggerTags)
 					}
 					if c.PullImages == nil || *c.PullImages {
 						return fmt.Errorf("pullImages = %v, want the false default it reverts to", c.PullImages)

@@ -105,6 +105,7 @@ type resourceModel struct {
 
 	AutoDeploy       types.Bool   `tfsdk:"auto_deploy"`
 	TriggerType      types.String `tfsdk:"trigger_type"`
+	TriggerTags      types.List   `tfsdk:"trigger_tags"`
 	WatchPaths       types.List   `tfsdk:"watch_paths"`
 	EnableSubmodules types.Bool   `tfsdk:"enable_submodules"`
 	Randomize        types.Bool   `tfsdk:"randomize"`
@@ -168,6 +169,7 @@ func flatten(ctx context.Context, c *client.Compose, m *resourceModel) diag.Diag
 	// false or "".
 	m.AutoDeploy = types.BoolPointerValue(c.AutoDeploy)
 	m.TriggerType = tfutil.StringOrNull(c.TriggerType)
+	m.TriggerTags = tfutil.StringListOrNull(ctx, c.TriggerTags, &diags)
 
 	// The other two booleans are NOT NULL server-side - an explicit null is
 	// coerced to false on write (doc.go) - so they resolve to a concrete
@@ -355,6 +357,7 @@ func expandUpdate(ctx context.Context, m *resourceModel) (client.UpdateComposeRe
 
 		Description:      m.Description.ValueStringPointer(),
 		TriggerType:      m.TriggerType.ValueStringPointer(),
+		TriggerTags:      tfutil.StringListRequest(ctx, m.TriggerTags, &diags),
 		AutoDeploy:       m.AutoDeploy.ValueBoolPointer(),
 		EnableSubmodules: m.EnableSubmodules.ValueBoolPointer(),
 		Randomize:        m.Randomize.ValueBoolPointer(),

@@ -82,5 +82,6 @@ resource "dokploy_domain" "mail" {
 - `source_type` (String) Configured source type: `github`, `gitlab`, `bitbucket`, `gitea`, `azure-devops`, `git`, or `raw`.
 - `status` (String) Service status from Dokploy.
 - `suffix` (String) Suffix for the generated resource names, or null.
+- `trigger_tags` (List of String) Glob patterns for the tag names that start an auto-deploy, or null.
 - `trigger_type` (String) Git event that starts an auto-deploy: `push` or `tag`, or null.
 - `watch_paths` (List of String) Paths that limit an auto-deploy, or null.

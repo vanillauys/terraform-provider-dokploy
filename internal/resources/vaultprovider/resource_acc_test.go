@@ -652,6 +652,66 @@ resource "dokploy_vault_provider" "test" {
 	})
 }
 
+// TestAccVaultProvider_onePasswordFakeCredLifecycle covers the onepassword
+// block (Dokploy v0.32.1) with a fake token: create, the switch to the
+// write-only token with a new environment id, and a failed
+// verify_connection.
+func TestAccVaultProvider_onePasswordFakeCredLifecycle(t *testing.T) {
+	name := acctest.RandomName("vault-op")
+	cfg := func(block, extra string) string {
+		return fmt.Sprintf(`
+resource "dokploy_vault_provider" "test" {
+  name        = %q
+  onepassword = { %s }
+  assignments = []
+  %s
+}
+`, name, block, extra)
+	}
+	emptyPlan := []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}
+	const plain = `service_account_token = "ops_acceptance-only-fake", environment_id = "env-one"`
+
+	resource.ParallelTest(t, resource.TestCase{
+		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkVaultProviderDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: cfg(plain, ""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_vault_provider.test", "onepassword.environment_id", "env-one"),
+					checkVaultProviderType(t, "onepassword"),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: emptyPlan},
+			},
+			{
+				Config: cfg(`service_account_token_wo = "ops_acceptance-only-fake-2", service_account_token_wo_version = 1, environment_id = "env-two"`, ""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_vault_provider.test", "onepassword.environment_id", "env-two"),
+					resource.TestCheckNoResourceAttr("dokploy_vault_provider.test", "onepassword.service_account_token"),
+					resource.TestCheckNoResourceAttr("dokploy_vault_provider.test", "onepassword.service_account_token_wo"),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_vault_provider.test", plancheck.ResourceActionUpdate)},
+					PostApplyPostRefresh: emptyPlan,
+				},
+			},
+			{
+				Config:      cfg(plain, "verify_connection = true"),
+				ExpectError: regexp.MustCompile(`Verifying vault connection`),
+			},
+			{
+				// Gate R: import cannot recover the block or verify_connection.
+				ResourceName:            "dokploy_vault_provider.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"onepassword.", "verify_connection"},
+			},
+		},
+	})
+}
+
 // TestAccVaultProvider_awsParameterStoreFakeCredLifecycle covers the
 // aws_parameter_store block (#50): a plan-time rejection of a
 // parameter_path without the leading slash, create with parameter_path set

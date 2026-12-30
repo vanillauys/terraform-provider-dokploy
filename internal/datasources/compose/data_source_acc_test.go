@@ -26,6 +26,7 @@ resource "dokploy_compose" "test" {
   description      = "acceptance fixture"
   compose_type     = "stack"
   env              = "A=1"
+  trigger_tags     = ["v*"]
   deploy_on_change = false
   raw = {
     compose_file = "services:\n  web:\n    image: nginx:alpine\n"
@@ -99,6 +100,7 @@ data "dokploy_compose" "by_name" {
 					resource.TestCheckResourceAttr("data.dokploy_compose.by_id", "source_type", "raw"),
 					resource.TestCheckResourceAttr("data.dokploy_compose.by_id", "description", "acceptance fixture"),
 					resource.TestCheckResourceAttr("data.dokploy_compose.by_id", "env", "A=1"),
+					resource.TestCheckResourceAttr("data.dokploy_compose.by_id", "trigger_tags.0", "v*"),
 					resource.TestCheckResourceAttr("data.dokploy_compose.by_id", "create_env_file", "true"),
 					resource.TestCheckResourceAttr("data.dokploy_compose.by_id", "randomize", "false"),
 					resource.TestCheckNoResourceAttr("data.dokploy_compose.by_id", "server_id"),

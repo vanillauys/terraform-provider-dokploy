@@ -16,3 +16,12 @@ resource "dokploy_schedule" "host_df" {
   shell_type      = "sh"
   command         = "df -h /"
 }
+
+# A job in the container of a database (Dokploy v0.32.1 and later).
+resource "dokploy_schedule" "vacuum" {
+  name            = "weekly-vacuum"
+  schedule_type   = "postgres"
+  service_id      = dokploy_postgres.db.id
+  cron_expression = "0 4 * * 0"
+  command         = "psql -U app -d app -c 'VACUUM ANALYZE'"
+}

@@ -20,6 +20,9 @@ type Application struct {
 	BuildPath   *string `json:"buildPath"`
 	GithubID    *string `json:"githubId"`
 	TriggerType string  `json:"triggerType"` // "push" | "tag"
+	// TriggerTags (v0.32.1) reads null when unset, and [] when the
+	// dashboard cleared it.
+	TriggerTags []string `json:"triggerTags"`
 
 	// Shared by the github and git sources. watchPaths reads back as JSON
 	// null when unset, hence a nil slice rather than an empty one.
@@ -219,6 +222,7 @@ type SaveGithubProviderRequest struct {
 	BuildPath        string    `json:"buildPath"`
 	GithubID         string    `json:"githubId"`
 	TriggerType      string    `json:"triggerType"`
+	TriggerTags      *[]string `json:"triggerTags"` // v0.32.1; null clears, an absent key keeps
 	WatchPaths       *[]string `json:"watchPaths"`
 	EnableSubmodules *bool     `json:"enableSubmodules"`
 }

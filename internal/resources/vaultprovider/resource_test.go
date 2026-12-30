@@ -26,9 +26,10 @@ var blockSecrets = map[string][]string{
 	// aws_parameter_store.access_key_id is plain: Dokploy returns it in
 	// cleartext (doc.go, v0.30.6 census).
 	"aws_parameter_store": {"secret_access_key"},
+	"onepassword":         {"service_account_token"},
 }
 
-// TestSchema_WriteOnlyCompanions pins the D1(a) shape inside the eight config
+// TestSchema_WriteOnlyCompanions pins the D1(a) shape inside the nine config
 // blocks, runs the framework's own schema checks (which only an acceptance
 // run reached before), and pins that each block's attribute-type map in
 // model.go agrees with the schema: a mismatch fails flattenConfig at apply.
@@ -46,6 +47,7 @@ func TestSchema_WriteOnlyCompanions(t *testing.T) {
 		"hashicorp": hashicorpAttrTypes(), "infisical": infisicalAttrTypes(), "aws": awsAttrTypes(),
 		"doppler": dopplerAttrTypes(), "azure": azureAttrTypes(), "scaleway": scalewayAttrTypes(),
 		"phase": phaseAttrTypes(), "aws_parameter_store": awsParameterStoreAttrTypes(),
+		"onepassword": onePasswordAttrTypes(),
 	}
 	for block, secrets := range blockSecrets {
 		nested, ok := resp.Schema.Attributes[block].(schema.SingleNestedAttribute)
@@ -546,8 +548,32 @@ func TestExpandFlattenConfig_RoundTrip_PhaseAndParameterStore(t *testing.T) {
 	})
 }
 
+func TestExpandFlattenConfig_RoundTrip_OnePassword(t *testing.T) {
+	ctx := context.Background()
+	m := resourceModel{OnePassword: blockWithNullCompanions(onePasswordAttrTypes(), map[string]attr.Value{
+		"service_account_token": types.StringValue("ops_fake"),
+		"environment_id":        types.StringValue("env_123"),
+	})}
+	var diags diag.Diagnostics
+	cfg, providerType := expandConfig(ctx, m, resourceModel{}, &diags)
+	want := client.VaultOnePasswordConfig{ProviderType: "onepassword", ServiceAccountToken: "ops_fake", EnvironmentID: "env_123"}
+	c, ok := cfg.(*client.VaultOnePasswordConfig)
+	if diags.HasError() || !ok || *c != want || providerType != want.ProviderType {
+		t.Fatalf("expanded %q = %+v, diags = %v", providerType, cfg, diags)
+	}
+	var out resourceModel
+	flattenConfig(ctx, cfg, &out, &diags)
+	if diags.HasError() {
+		t.Fatalf("flattenConfig diags = %v", diags)
+	}
+	assertOnlyBlockSet(t, out, "onepassword")
+	if !out.OnePassword.Equal(m.OnePassword) {
+		t.Errorf("flattened onepassword = %v, want %v", out.OnePassword, m.OnePassword)
+	}
+}
+
 // assertOnlyBlockSet checks that exactly the named block is non-null in m
-// and every other one of the six is null - flattenConfig's "nulled sibling
+// and every other one is null - flattenConfig's "nulled sibling
 // blocks" guarantee.
 func assertOnlyBlockSet(t *testing.T, m resourceModel, want string) {
 	t.Helper()
@@ -560,6 +586,7 @@ func assertOnlyBlockSet(t *testing.T, m resourceModel, want string) {
 		"scaleway":            m.Scaleway,
 		"phase":               m.Phase,
 		"aws_parameter_store": m.AWSParameterStore,
+		"onepassword":         m.OnePassword,
 	}
 	for name, obj := range blocks {
 		if name == want {
@@ -622,6 +649,7 @@ func TestRedactSecrets(t *testing.T) {
 			{"phase", &client.VaultPhaseConfig{Token: "pss"}, []string{"pss"}},
 			// access_key_id is deliberately not a secret of this type.
 			{"aws_parameter_store", &client.VaultAWSParameterStoreConfig{AccessKeyID: "ak", SecretAccessKey: "sk"}, []string{"sk"}},
+			{"onepassword", &client.VaultOnePasswordConfig{ServiceAccountToken: "ops"}, []string{"ops"}},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {

@@ -1711,6 +1711,32 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.32.1 census (probed 2026-12-30)
+//
+// The pin moved from v0.32.0 to v0.32.1 against a fresh v0.32.1 rig. The
+// census agrees with the upstream v0.32.0...v0.32.1 compare of the db schema
+// and the routers.
+//
+// Changes, checked:
+//
+//   - application.saveGithubProvider and compose.update take triggerTags,
+//     glob patterns (micromatch) for the tag names that start a deploy. null
+//     clears, an absent key keeps the stored list, and [] is stored as []:
+//     both an empty and a null list match every tag. The server trims each
+//     pattern and rejects "" (HTTP 400). A change of the source or of
+//     triggerType keeps the list.
+//   - scheduleType gains postgres, mysql, mariadb, mongo, redis, and libsql,
+//     each with its own id column. A type without its id, or with another
+//     id, is an HTTP 400 "This redis schedule must target exactly one
+//     redis". An absent shellType is "sh" for a database and "bash" for each
+//     other type. The delete of a database deletes its schedules.
+//   - The vault config union gains providerType "onepassword":
+//     serviceAccountToken (masked on read) and environmentId, both required
+//     and not empty. create stores fake credentials without a check;
+//     testConnection answers HTTP 400 "1Password: authentication failed".
+//
+// Not modeled: deployment.lastByEnvironment, a read for the dashboard.
+//
 // # v0.32.0 census (probed 2026-12-24)
 //
 // The pin moved from v0.31.13 to v0.32.0 against a fresh v0.32.0 rig. The

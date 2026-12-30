@@ -2,10 +2,31 @@
 page_title: "Upgrade guide"
 subcategory: ""
 description: |-
-  What each release since v0.11.0 needs from your configuration: nothing for v1.17, v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
+  What each release since v0.11.0 needs from your configuration: nothing for v1.18, v1.17, v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
 ---
 
 # Upgrade guide
+
+## Upgrade to v1.18
+
+v1.18.0 has nothing breaking. A v1.17 configuration and state load with an
+empty plan. v1.18.0 targets Dokploy v0.32.1.
+
+1. Update the version constraint to `~> 1.18`.
+2. Run `terraform init -upgrade`.
+3. Run `terraform plan`. The plan must be empty.
+
+If you already run Dokploy v0.32.1 and set tag patterns in the Dokploy UI,
+the first plan is not empty: it removes the patterns. To keep them, set
+`trigger_tags` in your configuration before you apply.
+
+v1.18.0 adds these features. Each one needs Dokploy v0.32.1:
+
+- `github.trigger_tags` on `dokploy_application`, and `trigger_tags` on
+  `dokploy_compose`.
+- The database targets of `dokploy_schedule`, for example
+  `schedule_type = "postgres"`.
+- The `onepassword` block on `dokploy_vault_provider`.
 
 ## Upgrade to v1.17
 

@@ -8,8 +8,9 @@ import (
 // Schedule is a cron job Dokploy runs against a service, a remote server, or
 // the Dokploy host itself.
 //
-// schedule.one additionally returns expanded `application`, `compose` and
-// `server` objects, which are not modelled — see the same note on Mount.
+// schedule.one additionally returns expanded `application`, `compose`,
+// `server` and database objects, which are not modelled — see the same note
+// on Mount.
 type Schedule struct {
 	ScheduleID     string  `json:"scheduleId"`
 	Name           string  `json:"name"`
@@ -18,23 +19,38 @@ type Schedule struct {
 	Command        string  `json:"command"`
 	Script         *string `json:"script"`
 	ShellType      string  `json:"shellType"`    // bash | sh
-	ScheduleType   string  `json:"scheduleType"` // application | compose | server | dokploy-server
+	ScheduleType   string  `json:"scheduleType"` // one of ScheduleTypes
 	Enabled        *bool   `json:"enabled"`
 	Timezone       *string `json:"timezone"`
 	ServiceName    *string `json:"serviceName"`
 	AppName        string  `json:"appName"`
 	CreatedAt      string  `json:"createdAt"`
 
+	ScheduleParent
+}
+
+// ScheduleParent holds the per-type id columns of a schedule. The read
+// struct and the create request share it.
+type ScheduleParent struct {
 	ApplicationID *string `json:"applicationId"`
 	ComposeID     *string `json:"composeId"`
 	ServerID      *string `json:"serverId"`
+
+	// The database columns (v0.32.1). An older server strips the keys.
+	PostgresID *string `json:"postgresId"`
+	MysqlID    *string `json:"mysqlId"`
+	MariadbID  *string `json:"mariadbId"`
+	MongoID    *string `json:"mongoId"`
+	RedisID    *string `json:"redisId"`
+	LibsqlID   *string `json:"libsqlId"`
 }
 
 // Enums recovered from schedule.create's zod errors (rig, v0.29.13,
-// 2026-07-28).
+// 2026-07-28; the database types v0.32.1, 2026-12-30).
 var (
-	ScheduleTypes = []string{"application", "compose", "server", "dokploy-server"}
-	ShellTypes    = []string{"bash", "sh"}
+	ScheduleDatabaseTypes = []string{"postgres", "mysql", "mariadb", "mongo", "redis", "libsql"}
+	ScheduleTypes         = append([]string{"application", "compose", "server", "dokploy-server"}, ScheduleDatabaseTypes...)
+	ShellTypes            = []string{"bash", "sh"}
 )
 
 // ScheduleParentColumns is the per-type id column map for a schedule.
@@ -48,7 +64,28 @@ func (s *Schedule) ScheduleParentColumns() map[string]*string {
 		"application":    s.ApplicationID,
 		"compose":        s.ComposeID,
 		"server":         s.ServerID,
+		"postgres":       s.PostgresID,
+		"mysql":          s.MysqlID,
+		"mariadb":        s.MariadbID,
+		"mongo":          s.MongoID,
+		"redis":          s.RedisID,
+		"libsql":         s.LibsqlID,
 		"dokploy-server": nil,
+	}
+}
+
+// ScheduleParentFor builds the write side from ref: one id at most.
+func ScheduleParentFor(ref ParentRef) ScheduleParent {
+	return ScheduleParent{
+		ApplicationID: ref.ColumnFor("application"),
+		ComposeID:     ref.ColumnFor("compose"),
+		ServerID:      ref.ColumnFor("server"),
+		PostgresID:    ref.ColumnFor("postgres"),
+		MysqlID:       ref.ColumnFor("mysql"),
+		MariadbID:     ref.ColumnFor("mariadb"),
+		MongoID:       ref.ColumnFor("mongo"),
+		RedisID:       ref.ColumnFor("redis"),
+		LibsqlID:      ref.ColumnFor("libsql"),
 	}
 }
 
@@ -79,14 +116,12 @@ type CreateScheduleRequest struct {
 	Timezone       *string `json:"timezone"`
 	ServiceName    *string `json:"serviceName"`
 
-	ApplicationID *string `json:"applicationId"`
-	ComposeID     *string `json:"composeId"`
-	ServerID      *string `json:"serverId"`
+	ScheduleParent
 }
 
 // UpdateScheduleRequest carries no parent fields.
 //
-// schedule.update's own schema accepts applicationId/composeId/serverId, but
+// schedule.update's own schema accepts each column of ScheduleParent, but
 // this struct omits them for the same reason UpdateMountRequest does: the
 // endpoint sets the column it is given without clearing the others, so a
 // retarget leaves the record owned by two parents. The resource marks its

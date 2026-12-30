@@ -72,6 +72,7 @@ type Compose struct {
 
 	// Nullable operational columns. See the struct comment.
 	TriggerType               *string  `json:"triggerType"`
+	TriggerTags               []string `json:"triggerTags"` // v0.32.1
 	AutoDeploy                *bool    `json:"autoDeploy"`
 	EnableSubmodules          *bool    `json:"enableSubmodules"`
 	Randomize                 *bool    `json:"randomize"`
@@ -196,6 +197,7 @@ type UpdateComposeRequest struct {
 	AzureDevopsRepository     *string   `json:"azureDevopsRepository"`
 	AzureDevopsBranch         *string   `json:"azureDevopsBranch"`
 	TriggerType               *string   `json:"triggerType"`
+	TriggerTags               *[]string `json:"triggerTags"` // v0.32.1
 	AutoDeploy                *bool     `json:"autoDeploy"`
 	EnableSubmodules          *bool     `json:"enableSubmodules"`
 	Randomize                 *bool     `json:"randomize"`

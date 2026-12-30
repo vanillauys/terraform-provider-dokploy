@@ -41,6 +41,7 @@ type model struct {
 	Env              types.String `tfsdk:"env"`
 	AutoDeploy       types.Bool   `tfsdk:"auto_deploy"`
 	TriggerType      types.String `tfsdk:"trigger_type"`
+	TriggerTags      types.List   `tfsdk:"trigger_tags"`
 	WatchPaths       types.List   `tfsdk:"watch_paths"`
 	EnableSubmodules types.Bool   `tfsdk:"enable_submodules"`
 	Randomize        types.Bool   `tfsdk:"randomize"`
@@ -86,6 +87,7 @@ func (d *composeDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 	}
 	attrs["auto_deploy"] = dsutil.Bool("Whether a source change starts a redeploy, or null.")
 	attrs["trigger_type"] = dsutil.String("Git event that starts an auto-deploy: `push` or `tag`, or null.")
+	attrs["trigger_tags"] = dsutil.StringList("Glob patterns for the tag names that start an auto-deploy, or null.")
 	attrs["watch_paths"] = dsutil.StringList("Paths that limit an auto-deploy, or null.")
 	attrs["enable_submodules"] = dsutil.Bool("Whether Dokploy clones git submodules.")
 	attrs["randomize"] = dsutil.Bool("Whether Dokploy randomizes the generated resource names.")
@@ -141,6 +143,7 @@ func (d *composeDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	config.Env = tfutil.StringOrNull(co.Env)
 	config.AutoDeploy = boolOrNull(co.AutoDeploy)
 	config.TriggerType = tfutil.StringOrNull(co.TriggerType)
+	config.TriggerTags = tfutil.StringListOrNull(ctx, co.TriggerTags, &resp.Diagnostics)
 	config.WatchPaths = tfutil.StringListOrNull(ctx, co.WatchPaths, &resp.Diagnostics)
 	config.EnableSubmodules = types.BoolValue(co.EnableSubmodules != nil && *co.EnableSubmodules)
 	config.Randomize = types.BoolValue(co.Randomize != nil && *co.Randomize)

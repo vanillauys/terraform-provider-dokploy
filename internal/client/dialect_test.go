@@ -94,7 +94,7 @@ var mustAlwaysSend = []struct {
 	// The dialect A application endpoints. Until wave 3 none of them was in
 	// this table at all: it held only dialect B Update* structs, so the
 	// endpoints where an absent key is a hard 400 were entirely unguarded.
-	{SaveGithubProviderRequest{}, []string{"triggerType", "watchPaths", "enableSubmodules"}},
+	{SaveGithubProviderRequest{}, []string{"triggerType", "triggerTags", "watchPaths", "enableSubmodules"}},
 	{SaveGitlabProviderRequest{}, []string{"watchPaths", "enableSubmodules"}},
 	{SaveBitbucketProviderRequest{}, []string{"watchPaths", "enableSubmodules"}},
 	{SaveGiteaProviderRequest{}, []string{"watchPaths", "enableSubmodules"}},
@@ -153,7 +153,7 @@ var mustAlwaysSend = []struct {
 		"composeType", "sourceType",
 		"description", "repository", "owner", "branch", "githubId",
 		"customGitUrl", "customGitBranch", "customGitSSHKeyId",
-		"triggerType", "autoDeploy", "enableSubmodules", "randomize", "pullImages",
+		"triggerType", "triggerTags", "autoDeploy", "enableSubmodules", "randomize", "pullImages",
 		"watchPaths", "icon", "serviceNetworks",
 	}},
 	{SaveComposeEnvironmentRequest{}, []string{"env", "createEnvFile"}},
