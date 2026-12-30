@@ -72,23 +72,12 @@ jobs:
       # went on to run the whole suite with no credentials — surfacing as nine
       # baffling 0.00s test failures instead of "bootstrap failed" (observed
       # for real in nightly run 30190067403).
-      # The installer is downloaded to a file and checked against a pinned
-      # SHA-256 before it runs as root, so a changed script fails here with a
-      # clear message instead of running unseen. To move the pin, review the
-      # new script and paste its `sha256sum` below. --proto '=https' refuses a
-      # plain-HTTP redirect.
-      # DOKPLOY_VERSION is the Dokploy pin of the README. Without it the script
-      # installs the latest release, which the provider has not seen yet: on
+      # install.sh pins Dokploy and its images by digest. Without a pin the
+      # job gets the latest release, which the provider has not seen yet: on
       # the day it came out, Dokploy v0.31.9 broke sshKey.generate (HTTP 500).
-      # Move it when the pin moves.
       - name: Install Dokploy on the runner
-        env:
-          DOKPLOY_VERSION: v0.32.1
-        run: |
-          set -euo pipefail
-          curl --proto '=https' --tlsv1.2 -sSf -o "$RUNNER_TEMP/install.sh" https://dokploy.com/install.sh
-          echo "03f7cfb2e445f474b22add2df3564cb2f177d4f01fcec1a3a9575b679c803a3a  $RUNNER_TEMP/install.sh" | sha256sum -c -
-          sudo DOKPLOY_VERSION="$DOKPLOY_VERSION" bash "$RUNNER_TEMP/install.sh"
+        timeout-minutes: 10
+        run: sudo ./acceptance/install.sh
       # No separate "wait for Dokploy" step: `GET /` answering is not a
       # readiness signal for the auth stack, which is what we actually need.
       # bootstrap.sh polls that condition itself.

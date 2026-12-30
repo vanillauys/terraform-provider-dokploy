@@ -24,23 +24,11 @@ import (
 // complete for REQUEST bodies; its 200-response schemas are all empty
 // objects, which is why this package is still hand-written — see doc.go).
 //
+// TestAccCensus_matchesServer compares the file with the document of the rig.
 // Regenerate it against a rig whenever the pinned Dokploy version moves:
 //
 //	eval "$(./acceptance/bootstrap.sh)"
-//	curl -sS -H "x-api-key: $DOKPLOY_API_KEY" \
-//	  "$DOKPLOY_ENDPOINT/api/trpc/settings.getOpenApiDocument" \
-//	| python3 -c '
-//	import json,sys
-//	spec=json.load(sys.stdin)["result"]["data"]["json"]
-//	out={}
-//	for path,ops in spec["paths"].items():
-//	    name=path.strip("/").split("/")[-1]
-//	    for op in ops.values():
-//	        s=op.get("requestBody",{}).get("content",{}).get("application/json",{}).get("schema",{})
-//	        if s.get("properties"):
-//	            out[name]={"fields":sorted(s["properties"]),"required":sorted(s.get("required",[]))}
-//	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
-//	' > internal/client/testdata/endpoint-fields.json
+//	TF_ACC=1 go test ./internal/client -run TestAccCensus -update
 //
 // Snapshot taken against Dokploy v0.32.1 on 2026-12-30. Against the v0.32.0
 // snapshot, application.update, application.saveGithubProvider and
