@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -177,6 +178,24 @@ func TestFetchStatusWhenTheDeployStartsBetweenTheReads(t *testing.T) {
 		if status, _, err := fetch(context.Background()); err != nil || status != deploy.StatusRunning {
 			t.Fatalf("poll %d: status = %q, err = %v, want running", poll+1, status, err)
 		}
+	}
+}
+
+// An unreadable history opens the gate, but an unreadable service must stop
+// the wait with the error of the server.
+func TestFetchStatusReportsAnUnreadableService(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = fmt.Fprint(w, `{"message":"Compose not found"}`)
+	}))
+	defer srv.Close()
+	c, err := client.New(srv.URL, "k", false, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = (&composeResource{client: c}).fetchStatus("c1", "dep-old")(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "Compose not found") {
+		t.Fatalf("err = %v, want the message of the server", err)
 	}
 }
 

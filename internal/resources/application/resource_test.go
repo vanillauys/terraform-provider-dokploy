@@ -139,6 +139,24 @@ func TestFetchStatusWhenTheDeployStartsBetweenTheReads(t *testing.T) {
 	}
 }
 
+// An unreadable history opens the gate, but an unreadable service must stop
+// the wait with the error of the server.
+func TestFetchStatusReportsAnUnreadableService(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = fmt.Fprint(w, `{"message":"Application not found"}`)
+	}))
+	defer srv.Close()
+	c, err := client.New(srv.URL, "k", false, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = (&applicationResource{client: c}).fetchStatus("app1", "dep-old")(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "Application not found") {
+		t.Fatalf("err = %v, want the message of the server", err)
+	}
+}
+
 // On create there are no prior deployments, so there is nothing to gate on and
 // the first poll must be trusted immediately.
 func TestFetchStatusWithNoPriorDeploymentTrustsStatus(t *testing.T) {
