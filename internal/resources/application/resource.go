@@ -59,6 +59,29 @@ func (r *applicationResource) ConfigValidators(_ context.Context) []resource.Con
 			path.MatchRoot("docker"),
 		),
 		swarm.ReplicasConflict(),
+		railpackVersion{},
+	}
+}
+
+// railpackVersion demands build.railpack_version for the build type railpack.
+// The provider sends an omitted version as null, and Dokploy then builds with
+// the image tag "vnull" (utils/builders/railpack.ts, v0.32.1).
+type railpackVersion struct{}
+
+func (railpackVersion) Description(context.Context) string {
+	return "build.railpack_version is required for the build type railpack."
+}
+
+func (v railpackVersion) MarkdownDescription(ctx context.Context) string { return v.Description(ctx) }
+
+func (railpackVersion) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	build := path.Root("build")
+	var buildType, version types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, build.AtName("type"), &buildType)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, build.AtName("railpack_version"), &version)...)
+	if buildType.ValueString() == "railpack" && version.IsNull() {
+		resp.Diagnostics.AddAttributeError(build.AtName("railpack_version"), "Missing Railpack version",
+			"The build type `railpack` needs `railpack_version`, for example `0.15.4`: Dokploy has no fallback, and each build fails without it.")
 	}
 }
 
@@ -183,8 +206,8 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				"type": schema.StringAttribute{
 					Required: true,
 					Description: "Build type: one of `nixpacks`, `dockerfile`, `heroku_buildpacks`, `paketo_buildpacks`, `static`, `railpack`. " +
-						"`heroku_buildpacks` and `railpack` take a builder version: set `heroku_version` or `railpack_version`. " +
-						"If you omit the version attribute, the provider clears any version from the Dokploy UI.",
+						"`heroku_buildpacks` and `railpack` take a builder version: `heroku_version` is optional, and `railpack_version` is required. " +
+						"If you omit `heroku_version`, the provider clears any version from the Dokploy UI.",
 					Validators: []validator.String{
 						stringvalidator.OneOf("nixpacks", "dockerfile", "heroku_buildpacks", "paketo_buildpacks", "static", "railpack"),
 					},
@@ -210,7 +233,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				},
 				"railpack_version": schema.StringAttribute{
 					Optional: true,
-					Description: "Railpack version for build type `railpack`, for example `0.15.4`. Always set it for this build type: " +
+					Description: "Railpack version for build type `railpack`, for example `0.15.4`. Required for this build type: " +
 						"Dokploy has no fallback at build time for an omitted version.",
 				},
 			},
@@ -300,13 +323,13 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"title": schema.StringAttribute{
 			DeprecationMessage: tfutil.RemovedInDokployV032,
-			Optional: true,
+			Optional:           true,
 			Description: "Display title in the Dokploy UI. Omit it to show the name. Dokploy v0.32.0 removed this field: " +
 				"on v0.32.0 or later the value stays in the Terraform state only.",
 		},
 		"subtitle": schema.StringAttribute{
 			DeprecationMessage: tfutil.RemovedInDokployV032,
-			Optional: true,
+			Optional:           true,
 			Description: "Display subtitle in the Dokploy UI. Dokploy v0.32.0 removed this field: on v0.32.0 or later the " +
 				"value stays in the Terraform state only.",
 		},
@@ -470,7 +493,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"~> **Terraform owns the whole application.** An apply of this resource rewrites the source, build, and environment configuration of the application. " +
 			"The next apply therefore replaces each of those settings that changed in the Dokploy UI. Manage an application in Terraform or in the UI, not in both.\n\n" +
 			"When `deploy_on_change` is `true`, a change to the source, the build settings, the environment variables, the networks, or `swarm` starts a deploy. " +
-			"A change to `replicas`, `command`, `args`, a CPU or memory limit or reservation, a registry, or the build server starts no deploy. It applies on the next deploy.",
+			"The same applies to `replicas`, `command`, `args`, a CPU or memory limit or reservation, a registry, and the build server.",
 		Attributes: attrs,
 	}
 }

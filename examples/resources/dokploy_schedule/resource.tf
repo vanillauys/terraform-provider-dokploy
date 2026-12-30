@@ -9,12 +9,11 @@ resource "dokploy_schedule" "prune" {
 }
 
 # A job on the Dokploy host takes no service_id. Dokploy runs the script with
-# bash. The schema requires command, but Dokploy ignores it for this target.
+# bash, and it takes no command.
 resource "dokploy_schedule" "host_df" {
   name            = "disk-report"
   schedule_type   = "dokploy-server"
   cron_expression = "0 8 * * 1"
-  command         = "df -h /"
   script          = "df -h /"
 }
 

@@ -23,9 +23,31 @@ var (
 	_ resource.Resource                = (*volumeBackupResource)(nil)
 	_ resource.ResourceWithConfigure   = (*volumeBackupResource)(nil)
 	_ resource.ResourceWithImportState = (*volumeBackupResource)(nil)
+
+	_ resource.ResourceWithValidateConfig = (*volumeBackupResource)(nil)
 )
 
 type volumeBackupResource struct{ client *client.Client }
+
+// ValidateConfig rejects turn_off where Dokploy cannot stop the service: it
+// has a stop command only for an application and for a named service of a
+// compose file, and without one each run fails (volume-backups/backup.ts,
+// v0.32.1).
+func (r *volumeBackupResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var cfg resourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	if resp.Diagnostics.HasError() || !cfg.TurnOff.ValueBool() || cfg.ServiceType.IsUnknown() {
+		return
+	}
+	switch t := cfg.ServiceType.ValueString(); {
+	case t != "application" && t != "compose":
+		resp.Diagnostics.AddAttributeError(path.Root("turn_off"), "Invalid volume backup configuration",
+			"`turn_off = true` needs the `service_type` `application` or `compose`: Dokploy builds no backup command for a "+t+" service that it must stop.")
+	case t == "compose" && !cfg.ServiceName.IsUnknown() && cfg.ServiceName.ValueString() == "":
+		resp.Diagnostics.AddAttributeError(path.Root("service_name"), "Invalid volume backup configuration",
+			"`turn_off = true` needs `service_name` for a compose service: Dokploy stops the service with that name.")
+	}
+}
 
 func NewResource() resource.Resource { return &volumeBackupResource{} }
 
@@ -78,8 +100,8 @@ func (r *volumeBackupResource) Schema(_ context.Context, _ resource.SchemaReques
 			"turn_off": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 				Description: "Stop the service while Dokploy archives the volume, then start it again. This prevents writes " +
-					"during the archive, but the service is not available. Use it only when `service_type` is " +
-					"`application` or `compose`: for a database service, Dokploy builds no backup command. A compose " +
+					"during the archive, but the service is not available. It needs the `service_type` " +
+					"`application` or `compose`, because Dokploy cannot stop a database service for a backup. A compose " +
 					"service also needs `service_name`. Defaults to `false`.",
 			},
 			"keep_latest_count": schema.Int64Attribute{

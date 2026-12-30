@@ -36,7 +36,11 @@ func flatten(s *client.Schedule, out *resourceModel) {
 	out.ID = types.StringValue(s.ScheduleID)
 	out.Name = types.StringValue(s.Name)
 	out.CronExpression = types.StringValue(s.CronExpression)
-	out.Command = types.StringValue(s.Command)
+	// A host schedule needs no command, and the server stores "" for it. An
+	// explicit "" in the configuration stays "".
+	if s.Command != "" || !out.Command.IsNull() {
+		out.Command = types.StringValue(s.Command)
+	}
 	out.ScheduleType = types.StringValue(s.ScheduleType)
 	out.ShellType = types.StringValue(s.ShellType)
 	out.Description = tfutil.StringOrKept(s.Description, out.Description)

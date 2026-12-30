@@ -139,7 +139,6 @@ func TestAccCertificate_lifecycle(t *testing.T) {
 // an empty plan, and that auto_renew = true, which v1.15.0 answered with a
 // replacement on every plan of a Dokploy v0.32.0 server, updates in place.
 func TestAccCertificate_upgradeFromV1_15(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("cert-up")
 	plain := fmt.Sprintf("  private_key = %q", keyOne)
 	resource.ParallelTest(t, resource.TestCase{

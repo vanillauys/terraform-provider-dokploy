@@ -109,7 +109,8 @@ fi
 # (rather than exempting the attribute from this gate) is the fix. This
 # patches every `<attr> = null # sensitive` line back in from the same
 # read-only API this whole harness already uses, generically (by pattern,
-# not by attribute name).
+# not by attribute name). It also drops the `app_name` lines, which the
+# provider rejects.
 echo "==> patching Required+Sensitive attributes with live values (read-only)"
 python3 "$REPO_ROOT/dogfood/generate_imports.py" --patch-sensitive "$SCRATCH/imports.tf" "$SCRATCH/generated.tf"
 

@@ -41,23 +41,6 @@ func PreCheck(t *testing.T) {
 	}
 }
 
-// OpenTofu reports whether OpenTofu drives this run. The OpenTofu leg of the
-// nightly suite sets TF_ACC_PROVIDER_HOST to registry.opentofu.org, because
-// the OpenTofu CLI looks for the provider under test on that host.
-func OpenTofu() bool {
-	return os.Getenv("TF_ACC_PROVIDER_HOST") == "registry.opentofu.org"
-}
-
-// SkipWithoutTerraformRegistry skips a test that installs a released
-// vanillauys/dokploy through ExternalProviders. OpenTofu resolves that
-// source on registry.opentofu.org, where the provider is not published.
-func SkipWithoutTerraformRegistry(t *testing.T) {
-	t.Helper()
-	if OpenTofu() {
-		t.Skip("vanillauys/dokploy is not on registry.opentofu.org, so OpenTofu cannot install the released provider")
-	}
-}
-
 // UpgradeSteps applies config with a released provider version, then plans it
 // with the local build. The plan must be empty.
 func UpgradeSteps(version, config string) []resource.TestStep {
@@ -402,7 +385,6 @@ echo "$PUBLIC_KEY" > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authoriz
 		time.Sleep(time.Second)
 	}
 }
-
 
 // AssigneeConfig is a member account that the assigned_to tests (Dokploy
 // v0.31.9) assign items to: dokploy_user.assignee.

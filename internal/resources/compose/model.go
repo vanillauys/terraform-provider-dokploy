@@ -270,7 +270,6 @@ func flattenServiceNetworks(ctx context.Context, sns []client.ComposeServiceNetw
 	return set
 }
 
-
 // trueOrNull maps attachDokployNetwork onto attach_dokploy_network, which
 // accepts only true: false, the server value for an absent key, reads as
 // null.

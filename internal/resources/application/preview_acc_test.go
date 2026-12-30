@@ -379,7 +379,6 @@ data "dokploy_application" "test" {
 // The preview block of a v1.15.0 state has no isolated_volumes, and the
 // server reads true for it. The plan must stay empty.
 func TestAccApplication_upgradeFromV1_15(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("app-up")
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },

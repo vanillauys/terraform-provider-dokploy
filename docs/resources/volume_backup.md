@@ -70,7 +70,7 @@ resource "dokploy_volume_backup" "cache" {
 - `enabled` (Boolean) Whether the backup runs on its schedule. Defaults to `true`.
 - `keep_latest_count` (Number) Number of archives to keep. Omit it to keep all of them.
 - `service_name` (String) Name of the service in the compose file that uses the volume. With `turn_off = true`, Dokploy stops this service.
-- `turn_off` (Boolean) Stop the service while Dokploy archives the volume, then start it again. This prevents writes during the archive, but the service is not available. Use it only when `service_type` is `application` or `compose`: for a database service, Dokploy builds no backup command. A compose service also needs `service_name`. Defaults to `false`.
+- `turn_off` (Boolean) Stop the service while Dokploy archives the volume, then start it again. This prevents writes during the archive, but the service is not available. It needs the `service_type` `application` or `compose`, because Dokploy cannot stop a database service for a backup. A compose service also needs `service_name`. Defaults to `false`.
 
 ### Read-Only
 

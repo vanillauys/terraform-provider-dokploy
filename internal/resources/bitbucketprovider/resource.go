@@ -68,8 +68,9 @@ func (r *bitbucketResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 		},
 		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"username": schema.StringAttribute{
-			Optional:    true,
-			Description: "Bitbucket username, for the app-password shape. Set `username` with `app_password` (or `app_password_wo`), or `email` with `api_token` (or `api_token_wo`).",
+			Optional: true,
+			Description: "Bitbucket username. Set `username` with `app_password` (or `app_password_wo`), or `email` with `api_token` (or `api_token_wo`). " +
+				"With an API token, `username` is optional: Dokploy lists the repositories of this workspace if you do not set `workspace_name`.",
 		},
 		"app_password": schema.StringAttribute{
 			Optional: true, Sensitive: true,
@@ -90,7 +91,7 @@ func (r *bitbucketResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			Description: "Bitbucket workspace whose repositories Dokploy lists. If you remove it from the configuration, the provider clears it.",
 		},
 		"verify_connection": tfutil.VerifyConnectionAttribute("bitbucket.testConnection", true,
-			"The test lists the repositories of `workspace_name`, or of `username` if you do not set a workspace. With `email`, the test needs `workspace_name`."),
+			"The test lists the repositories of `workspace_name`, or of `username` if you do not set a workspace. With `email`, the test needs one of the two."),
 		"created_at": schema.StringAttribute{
 			Computed:      true,
 			Description:   "Creation timestamp from the server.",
@@ -115,9 +116,10 @@ func (r *bitbucketResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 	}
 }
 
-// ValidateConfig enforces the two shapes: a username needs an app password
-// and an email needs an API token, and exactly one shape is set. The check
-// reads the config so that a write-only value counts.
+// ValidateConfig enforces the two shapes: a username needs an app password,
+// and an email needs an API token. The API-token shape can also have a
+// username: the Dokploy UI stores one, and Dokploy uses it as the workspace.
+// The check reads the config so that a write-only value counts.
 func (r *bitbucketResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg resourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
@@ -128,13 +130,11 @@ func (r *bitbucketResource) ValidateConfig(ctx context.Context, req resource.Val
 	hasAppPassword := !cfg.AppPassword.IsNull() || !cfg.AppPasswordWo.IsNull()
 	hasEmail := !cfg.Email.IsNull()
 	hasToken := !cfg.APIToken.IsNull() || !cfg.APITokenWo.IsNull()
-	if cfg.VerifyConnection.ValueBool() && hasEmail && cfg.WorkspaceName.IsNull() {
-		resp.Diagnostics.AddAttributeError(path.Root("workspace_name"), "Missing workspace", "`verify_connection` with `email` needs `workspace_name`: the test lists the repositories of that workspace.")
+	if cfg.VerifyConnection.ValueBool() && !hasUser && hasEmail && cfg.WorkspaceName.IsNull() {
+		resp.Diagnostics.AddAttributeError(path.Root("workspace_name"), "Missing workspace", "`verify_connection` with `email` needs `workspace_name` or `username`: the test lists the repositories of that workspace.")
 	}
 	switch {
-	case hasUser && hasEmail:
-		resp.Diagnostics.AddError("Invalid Bitbucket credentials", "Set either `username` with an app password or `email` with an API token, not both.")
-	case hasUser && !hasAppPassword:
+	case hasUser && !hasEmail && !hasAppPassword:
 		resp.Diagnostics.AddAttributeError(path.Root("app_password"), "Missing app password", "`username` needs `app_password` or `app_password_wo`.")
 	case hasEmail && !hasToken:
 		resp.Diagnostics.AddAttributeError(path.Root("api_token"), "Missing API token", "`email` needs `api_token` or `api_token_wo`.")

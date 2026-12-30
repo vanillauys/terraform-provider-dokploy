@@ -166,7 +166,6 @@ func TestAccLibsql_writeOnlyPassword(t *testing.T) {
 	})
 }
 
-
 // TestAccLibsql_assignedTo is TestAccDatabase_assignedTo for libsql, which
 // has its own model: a create with assigned_to reassigns after the create,
 // the data source reports the value, and a removal keeps the server value
@@ -216,7 +215,6 @@ data "dokploy_libsql" "test" {
 // password in it loads under the companions with an empty plan, and that the
 // move to the companion is an in-place update.
 func TestAccLibsql_upgradeFromV0_11(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("ls-up")
 	// Dokploy v0.31.0 rejects a libsql.create without dockerImage, and
 	// v0.11.0 sends the key only when docker_image is set.
@@ -1316,7 +1314,6 @@ resource "dokploy_libsql" "test" {
 	})
 }
 
-
 // A change of deploy_on_change or deployment_timeout alone starts no deploy.
 // libsql has no deployment history, so the swarm service version on the rig
 // is the marker.
@@ -1347,6 +1344,8 @@ resource "dokploy_libsql" "test" {
 		Steps: acctest.ProviderOnlySteps("dokploy_libsql.test", config, version,
 			"  deployment_timeout = \"20m\"\n",
 			"  deploy_on_change = false\n",
+			// Not provider-only, but the container does not see it.
+			"  description = \"only on the record\"\n",
 		),
 	})
 }

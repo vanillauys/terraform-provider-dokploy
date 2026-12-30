@@ -105,8 +105,6 @@ jobs:
           ./acceptance/bootstrap.sh | sed 's/^export //' >> "$GITHUB_ENV"
       # OpenTofu looks for the provider under test on registry.opentofu.org,
       # so the test framework must register it there (TF_ACC_PROVIDER_HOST).
-      # The tests that install a released provider from the registry skip on
-      # OpenTofu: vanillauys/dokploy is not on that registry yet.
       - name: Run acceptance tests
         env:
           TOOL: ${{ inputs.tool }}

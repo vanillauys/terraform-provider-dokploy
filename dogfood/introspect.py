@@ -15,7 +15,7 @@ and size.
 Usage:
     export DOKPLOY_ENDPOINT=https://<your-dokploy-host>
     export DOKPLOY_API_KEY=<key>          # stays in your shell
-    python3 introspect-live.py
+    python3 introspect.py
 """
 
 import json
@@ -249,8 +249,8 @@ def main():
         print(f"  {k:14s} {v}")
 
     print("\nCOVERAGE")
-    # Everything with a dokploy_* resource as of v0.4.0.
-    have = {"applications", "postgres", "mysql", "mariadb", "mongo", "redis"}
+    # Every service kind has a dokploy_* resource as of v1.18.0.
+    have = set(SERVICE_KINDS)
     need = []
     if totals["environments"] > totals["projects"]:
         need.append("dokploy_environment (non-default environments in use)")

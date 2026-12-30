@@ -344,8 +344,8 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"Set exactly one of the `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `raw` source blocks.\n\n" +
 			"~> `dokploy_compose` owns the whole service. An apply of this resource rewrites the source and the operational " +
 			"configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.\n\n" +
-			"When `deploy_on_change` is `true`, each change to this resource starts a deploy, also a change to `name` or `description`. " +
-			"The exceptions are `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, `delete_volumes`, and `assigned_to`.",
+			"When `deploy_on_change` is `true`, each change to this resource starts a deploy. The exceptions are `name`, `description`, `icon`, " +
+			"`assigned_to`, `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, and `delete_volumes`.",
 		Attributes: attrs,
 	}
 }
@@ -613,7 +613,7 @@ func (r *composeResource) Update(ctx context.Context, req resource.UpdateRequest
 	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
 		current.AssignedTo, tfutil.ServiceTarget("compose", id))
 
-	if plan.DeployOnChange.ValueBool() {
+	if plan.DeployOnChange.ValueBool() && tfutil.UpdateNeedsDeploy(&resp.Diagnostics, req) {
 		if err := r.deployAndWait(ctx, &plan); err != nil {
 			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 			resp.Diagnostics.AddError("Deploying compose service", err.Error())

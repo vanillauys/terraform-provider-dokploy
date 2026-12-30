@@ -43,6 +43,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A `dokploy_vault_provider` with `assignments = []` serves no project.
 - The README and the secrets guide show how to read secrets from a secret
   manager, with 1Password as the example.
+- `command` on `dokploy_schedule` is optional for the targets `server` and
+  `dokploy-server`, which run `script`.
+- With `deploy_on_change`, a change of `name`, `description`, `icon`, or
+  `assigned_to` on `dokploy_compose` or `dokploy_libsql` no longer deploys the
+  service.
+- The plan rejects these configurations, which applied and then failed on each
+  run:
+  - `dokploy_backup` with `service_type = "compose"` and no `service_name`, or
+    with `compose_database_type = "libsql"`.
+  - `dokploy_volume_backup` with `turn_off = true` for a database, or for a
+    compose service and no `service_name`.
+  - `dokploy_schedule` for a service and no `command`, for a compose service
+    and no `service_name`, or for a host and no `script`.
+  - `dokploy_application` with the build type `railpack` and no
+    `railpack_version`.
 
 ### Fixed
 
@@ -56,9 +71,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Deploy semantics" guide.
 - `verify_connection` on `dokploy_bitbucket_provider` tests the configured
   workspace or username. Before, the test always failed. With `email`, it needs
-  `workspace_name`.
+  `workspace_name` or `username`.
+- `dokploy_bitbucket_provider` accepts a `username` together with `email` and
+  an API token, as the Dokploy UI stores it. Before, the provider rejected the
+  configuration of an imported connection.
 - `builds_concurrency` on `dokploy_server` rejects a value above 100 in the
   plan. Before, the apply failed.
+- With `deploy_on_change`, a change of `replicas`, `command`, `args`, a CPU or
+  memory setting, `registry_id`, `build_server_id`, or `build_registry_id` on
+  `dokploy_application` now deploys the application. Before, the running
+  service kept the old value until the next deploy.
+- `accessed_servers` and `accessed_git_providers` on `dokploy_user_permissions`
+  fail with an error that names the enterprise license. Before, Terraform
+  reported an inconsistent result.
+- The import scripts in `dogfood/` cover all source types, schedules on each
+  target, tags, patches, and the settings and backups of the Dokploy host.
 
 ## [1.17.0] - 2026-12-28
 

@@ -165,7 +165,6 @@ resource "dokploy_application" "test" {
 	})
 }
 
-
 // TestAccApplication_assignedTo covers the Dokploy v0.31.9 assignment of an
 // application: a create with assigned_to reassigns after the create, the
 // data source reports the value, a removal keeps the server value with an
@@ -245,7 +244,7 @@ data "dokploy_application" "test" {
 // reintroduce the perpetual non-empty plan it was added to cure.
 func TestAccApplication_deployOnChangeFlip(t *testing.T) {
 	name := acctest.RandomName("app-flip")
-	config := func(image string, deploy bool) string {
+	config := func(image string, deploy bool, replicas int) string {
 		return fmt.Sprintf(`
 resource "dokploy_project" "test" {
   name = %q
@@ -261,7 +260,8 @@ resource "dokploy_application" "test" {
 
   deploy_on_change   = %t
   deployment_timeout = "10m"
-}`, name+"-proj", name, image, deploy)
+  replicas           = %d
+}`, name+"-proj", name, image, deploy, replicas)
 	}
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -269,15 +269,34 @@ resource "dokploy_application" "test" {
 		CheckDestroy:             checkApplicationDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: config("traefik/whoami:v1.10", false),
+				Config: config("traefik/whoami:v1.10", false, 1),
 				Check:  resource.TestCheckResourceAttr("dokploy_application.test", "status", "idle"),
 			},
 			{
-				Config: config("traefik/whoami:v1.10.2", true),
+				Config: config("traefik/whoami:v1.10.2", true, 1),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 				Check: resource.TestCheckResourceAttr("dokploy_application.test", "status", "done"),
+			},
+			{
+				// A change of only the replica count deploys too: without a
+				// deploy, the running service keeps the old count.
+				Config: config("traefik/whoami:v1.10.2", true, 2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: func(s *terraform.State) error {
+					c, err := acctest.ClientFromEnv()
+					if err != nil {
+						return err
+					}
+					ds, err := c.ListDeployments(context.Background(), "application", s.RootModule().Resources["dokploy_application.test"].Primary.ID)
+					if err != nil || len(ds) != 2 {
+						return fmt.Errorf("deployments = %d (err %v), want 2", len(ds), err)
+					}
+					return nil
+				},
 			},
 		},
 	})
@@ -330,7 +349,6 @@ func TestAccApplication_githubSource(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("TF_ACC not set")
 	}
-	acctest.SkipWithoutTerraformRegistry(t)
 	githubID := acctest.SeedGithubProvider(t)
 	name := acctest.RandomName("app-gh")
 	config := func(trigger string) string {
@@ -555,6 +573,30 @@ resource "dokploy_application" "test" {
 				},
 			},
 		},
+	})
+}
+
+// Without a version, Dokploy builds a railpack application with the image tag
+// "vnull". The provider rejects that in the plan.
+func TestAccApplication_railpackNeedsAVersion(t *testing.T) {
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		Steps: []resource.TestStep{{
+			Config: `
+resource "dokploy_application" "nope" {
+  name           = "nope"
+  environment_id = "no-such-environment"
+  git = {
+    url    = "https://github.com/dokploy/dokploy.git"
+    branch = "canary"
+  }
+  build = { type = "railpack" }
+}
+`,
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile("Missing Railpack version"),
+		}},
 	})
 }
 
@@ -949,7 +991,6 @@ resource "dokploy_application" "test" {
 // creates the application with v0.13.0 from the registry; step 2 plans the
 // same configuration with the local build and expects no change.
 func TestAccApplication_upgradeFromV0_13(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("app-up")
 	cfg := fmt.Sprintf(`
 resource "dokploy_project" "test" {
@@ -995,7 +1036,6 @@ resource "dokploy_application" "test" {
 // v1.13.0 adds swarm.log_driver. A v1.12.1 state with a swarm block has no
 // log_driver key, and it must load with an empty plan.
 func TestAccApplication_upgradeFromV1_12(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("app-up")
 	cfg := fmt.Sprintf(`
 resource "dokploy_project" "test" {

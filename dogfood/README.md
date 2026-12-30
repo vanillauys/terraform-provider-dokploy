@@ -8,7 +8,7 @@ only, and Dokploy exposes each mutation as POST.
 |---|---|
 | `introspect.py` | List the contents of a server: projects, environments, services, domains, and their child resources. The script reports each secret as a length and never prints the value. |
 | `generate_imports.py` | Write Terraform `import` blocks for the live resources of a server. [What the generator leaves out](#what-the-generator-leaves-out) lists the exceptions. |
-| `dry-run.sh` | Build the provider, import the live stack into a throwaway state, let Terraform generate the configuration, patch in each live secret value that Terraform refused to write, and require an empty second plan. |
+| `dry-run.sh` | Build the provider, import the live stack into a throwaway state, let Terraform generate the configuration, patch in each live secret value that Terraform refused to write, delete the `app_name` lines, and require an empty second plan. |
 
 ## Run the harness
 
@@ -47,22 +47,19 @@ disposable one.
 - **A user.** Dokploy never returns a password. Import the user by hand and add
   `password` or `password_wo`. The script imports the permissions of the user.
 - **A GitHub App.** Only the `dokploy_github_provider` data source exists.
-- **A compose service without a usable source.** `dokploy_compose` requires
-  exactly one source block. The script knows the sources `github`, `git`, and
-  `raw`. It also skips a compose service with a GitLab, Bitbucket, Gitea, or
-  Azure DevOps source, which the provider supports. Import that one by hand.
+- **An Azure DevOps provider and a telemetry provider.** Dokploy never returns
+  their secrets. Import the record by hand and supply them.
+- **An application or a compose service without a complete source.**
+  `dokploy_application` and `dokploy_compose` require exactly one source block.
+  The script also skips the child records of that service.
 
-The script writes nothing for these records. Import them by hand:
+The script writes nothing for these resources:
 
-- `dokploy_azure_devops_provider`, `dokploy_tag`, `dokploy_patch`,
-  `dokploy_preview_deployment`, and `dokploy_telemetry_provider`.
-- `dokploy_web_server_backup`, `dokploy_web_server_settings`, and
-  `dokploy_organization_sign_in_requirement`.
-- A `dokploy_schedule` on a database, on a remote server, or on the Dokploy
-  host.
-
-The script also writes nothing for `dokploy_environment_variables`, because the
-import of the target already carries its `env`.
+- `dokploy_preview_deployment`. Dokploy also creates a preview deployment for
+  each pull request, and such a record does not belong in a configuration.
+- `dokploy_environment_variables`. The import of the target already carries its
+  `env`.
+- `dokploy_api_key`. It has no import.
 
 ## Database engines: the sensitive gap in `-generate-config-out`, and its fix
 
@@ -98,6 +95,8 @@ verifies that `generated.tf` exists. It then runs
 `generate_imports.py --patch-sensitive` on the file before the import loop.
 That function finds each `<attr> = null # sensitive` marker that the generator
 leaves behind. It matches the pattern and never a hardcoded attribute name.
+Two records need a different key: the credentials of a compose backup are in its
+`metadata`, and the secrets of the preview block have the prefix `preview`.
 For each marker, it reads the real value from the same live, read-only `.one`
 endpoint that the harness already calls, and writes the value into the
 configuration in place. The import loop and the final `-detailed-exitcode`
@@ -113,6 +112,10 @@ v0.31.0 and later masks the `api_key` of `dokploy_ai`, and v0.31.6 and later
 omits the `password` of `dokploy_registry`. The round trip of a server with one
 of these records cannot pass.
 
+**The same pass deletes each `app_name` line of a service.** Terraform writes
+the live value into `generated.tf`, because the attribute is `Optional`. Only
+Dokploy can set the name, so the provider rejects a configured value.
+
 **The patch does not add a new exposure of secrets.** The only secrets
 guarantee in this repository is the one in the table above: `introspect.py`
 never prints a secret value. That guarantee does not cover `dry-run.sh` or
@@ -122,11 +125,8 @@ keeps that file on each failure path. `.gitignore` excludes `dogfood/scratch/`
 and `*.tfstate` for this reason. The patched `generated.tf` holds the same
 secret, in the same directory, with the same lifecycle as the state file.
 
-**Verification scope:** a fixture stack with mysql, mariadb, mongo, and redis
-went through this mechanism end to end. The mechanism is generic over the
-resource-type table in `generate_imports.py`, which also covers
-`dokploy_postgres` and `dokploy_libsql`. No run has included a live
-`dokploy_postgres` or `dokploy_libsql` instance.
+**Verification scope:** a fixture stack with all six engines went through this
+mechanism end to end (Dokploy v0.32.1, 2026-12-31).
 
 ## Verified: `--patch-sensitive` also covers optional sensitive attributes
 
@@ -185,4 +185,5 @@ query with a type that the endpoint does not accept returns HTTP 400, not an
 empty list. The generator guards on each enum. Volume backups attach to any
 service with a volume, Redis included. Schedules attach to `application`,
 `compose`, `server`, and `dokploy-server`, and since Dokploy v0.32.1 to a
-database. The generator does not read the schedules of a database.
+database. An older server returns HTTP 400 for a database, and the generator
+then writes no schedule.

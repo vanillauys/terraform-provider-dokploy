@@ -5,7 +5,7 @@ subcategory: "Applications and compose"
 description: |-
   An application service in a Dokploy environment. One resource manages the source, the build settings, and the environment variables.
   ~> Terraform owns the whole application. An apply of this resource rewrites the source, build, and environment configuration of the application. The next apply therefore replaces each of those settings that changed in the Dokploy UI. Manage an application in Terraform or in the UI, not in both.
-  When deploy_on_change is true, a change to the source, the build settings, the environment variables, the networks, or swarm starts a deploy. A change to replicas, command, args, a CPU or memory limit or reservation, a registry, or the build server starts no deploy. It applies on the next deploy.
+  When deploy_on_change is true, a change to the source, the build settings, the environment variables, the networks, or swarm starts a deploy. The same applies to replicas, command, args, a CPU or memory limit or reservation, a registry, and the build server.
 ---
 
 # dokploy_application (Resource)
@@ -14,7 +14,7 @@ An application service in a Dokploy environment. One resource manages the source
 
 ~> **Terraform owns the whole application.** An apply of this resource rewrites the source, build, and environment configuration of the application. The next apply therefore replaces each of those settings that changed in the Dokploy UI. Manage an application in Terraform or in the UI, not in both.
 
-When `deploy_on_change` is `true`, a change to the source, the build settings, the environment variables, the networks, or `swarm` starts a deploy. A change to `replicas`, `command`, `args`, a CPU or memory limit or reservation, a registry, or the build server starts no deploy. It applies on the next deploy.
+When `deploy_on_change` is `true`, a change to the source, the build settings, the environment variables, the networks, or `swarm` starts a deploy. The same applies to `replicas`, `command`, `args`, a CPU or memory limit or reservation, a registry, and the build server.
 
 ## Example Usage
 
@@ -301,7 +301,7 @@ Optional:
 
 Required:
 
-- `type` (String) Build type: one of `nixpacks`, `dockerfile`, `heroku_buildpacks`, `paketo_buildpacks`, `static`, `railpack`. `heroku_buildpacks` and `railpack` take a builder version: set `heroku_version` or `railpack_version`. If you omit the version attribute, the provider clears any version from the Dokploy UI.
+- `type` (String) Build type: one of `nixpacks`, `dockerfile`, `heroku_buildpacks`, `paketo_buildpacks`, `static`, `railpack`. `heroku_buildpacks` and `railpack` take a builder version: `heroku_version` is optional, and `railpack_version` is required. If you omit `heroku_version`, the provider clears any version from the Dokploy UI.
 
 Optional:
 
@@ -311,7 +311,7 @@ Optional:
 - `heroku_version` (String) Builder version for build type `heroku_buildpacks`. If you omit it, Dokploy uses `24`.
 - `is_static_spa` (Boolean) Serve the static files as a single-page application: an unknown path returns `index.html`. Applies to build type `static`, and to `nixpacks` with a `publish_directory`. Defaults to `false`.
 - `publish_directory` (String) Directory with the static files that NGINX serves, for build types `static` and `nixpacks`. For `static`, it defaults to the build path. For `nixpacks`, omit it to run the application itself.
-- `railpack_version` (String) Railpack version for build type `railpack`, for example `0.15.4`. Always set it for this build type: Dokploy has no fallback at build time for an omitted version.
+- `railpack_version` (String) Railpack version for build type `railpack`, for example `0.15.4`. Required for this build type: Dokploy has no fallback at build time for an omitted version.
 
 
 <a id="nestedatt--docker"></a>

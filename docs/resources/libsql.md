@@ -6,7 +6,7 @@ description: |-
   A Dokploy libsql service: a distributed SQLite (sqld) database.
   ~> A replica (sqld_node = "replica") requires sqld_primary_url and cannot set an external port. A primary (sqld_node unset or "primary") must not set sqld_primary_url. Dokploy rejects all three violations at apply time. The provider rejects them earlier, at plan time.
   ~> A replica does not replicate without command. This applies up to Dokploy v0.32.1. Dokploy stores the role and the URL and passes them to the container as SQLD_NODE and SQLD_PRIMARY_URL. It also starts sqld with a fixed command that bypasses the image entrypoint, and sqld reads neither variable. The container then runs as a second primary. Set command to sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001.
-  When deploy_on_change is true, each change to this resource starts a deploy, except a change to only deploy_on_change or deployment_timeout.
+  When deploy_on_change is true, each change to this resource starts a deploy. The exceptions are name, description, assigned_to, deploy_on_change, and deployment_timeout.
 ---
 
 # dokploy_libsql (Resource)
@@ -17,7 +17,7 @@ A Dokploy libsql service: a distributed SQLite (`sqld`) database.
 
 ~> **A replica does not replicate without `command`.** This applies up to Dokploy v0.32.1. Dokploy stores the role and the URL and passes them to the container as `SQLD_NODE` and `SQLD_PRIMARY_URL`. It also starts `sqld` with a fixed command that bypasses the image entrypoint, and `sqld` reads neither variable. The container then runs as a second primary. Set `command` to `sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001`.
 
-When `deploy_on_change` is `true`, each change to this resource starts a deploy, except a change to only `deploy_on_change` or `deployment_timeout`.
+When `deploy_on_change` is `true`, each change to this resource starts a deploy. The exceptions are `name`, `description`, `assigned_to`, `deploy_on_change`, and `deployment_timeout`.
 
 ## Example Usage
 

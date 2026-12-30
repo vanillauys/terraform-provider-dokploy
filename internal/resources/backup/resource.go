@@ -82,8 +82,8 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"compose_database_type": schema.StringAttribute{
 				Optional: true,
 				Description: "Database engine that runs in the compose service: one of `postgres`, `mysql`, `mariadb`, " +
-					"`mongo`, `libsql`. Required when `service_type` is `compose`, and invalid otherwise. Dokploy accepts " +
-					"`libsql` but has no dump command for it in a compose service, so each run fails. A change forces a " +
+					"`mongo`. Required when `service_type` is `compose`, and invalid otherwise. The provider rejects " +
+					"`libsql`, because Dokploy has no dump command for it in a compose service. A change forces a " +
 					"replacement.",
 				PlanModifiers: requiresReplace,
 				Validators:    []validator.String{stringvalidator.OneOf(client.BackupDatabaseTypes...)},
@@ -113,7 +113,7 @@ func (r *backupResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"service_name": schema.StringAttribute{
 				Optional:    true,
-				Description: "Name of the service in the compose file that runs the database. Set it when `service_type` is `compose`: without it, Dokploy finds no container and each run fails.",
+				Description: "Name of the service in the compose file that runs the database. Required when `service_type` is `compose`: without it, Dokploy finds no container.",
 			},
 			"custom_name": tfutil.BackupCustomNameAttribute(),
 			"compose_database_user": schema.StringAttribute{
@@ -221,6 +221,23 @@ func validateComposeDatabaseType(m resourceModel) error {
 	return nil
 }
 
+// validateComposeTarget rejects the two compose backups that Dokploy stores
+// but can never run: it finds no container without a service name, and it has
+// no dump command for libsql (generateBackupCommand, v0.32.1). The returned
+// name is the attribute that the diagnostic points at.
+func validateComposeTarget(m resourceModel) (string, error) {
+	switch {
+	case m.ServiceType.ValueString() != "compose":
+		return "", nil
+	case m.ComposeDatabaseType.ValueString() == "libsql":
+		return "compose_database_type", errors.New("`compose_database_type` cannot be `libsql`: Dokploy has no dump command for it in a compose service, so each run fails. " +
+			"Use `dokploy_volume_backup` for the volume of the database")
+	case !m.ServiceName.IsUnknown() && m.ServiceName.ValueString() == "":
+		return "service_name", errors.New("`service_name` is required when `service_type` is `compose`: Dokploy finds no container without it, so each run fails")
+	}
+	return "", nil
+}
+
 // validateComposeCredentials enforces the pairing between the engine inside
 // a compose parent and the three credential attributes: each engine needs
 // exactly the attributes of its dump command (client.BackupMetadata), and a
@@ -293,6 +310,10 @@ func (r *backupResource) ValidateConfig(ctx context.Context, req resource.Valida
 	}
 	if err := validateComposeDatabaseType(cfg); err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("compose_database_type"), "Invalid backup configuration", err.Error())
+		return
+	}
+	if attr, err := validateComposeTarget(cfg); err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root(attr), "Invalid backup configuration", err.Error())
 		return
 	}
 	if hasUnknownCredential(cfg) {

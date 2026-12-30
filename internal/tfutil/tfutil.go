@@ -129,6 +129,19 @@ func OnlyProviderAttributesChanged(req resource.UpdateRequest, names ...string) 
 	return true, nil
 }
 
+// UpdateNeedsDeploy reports whether an update of a service changes an
+// attribute that the container sees. The others stay on the Dokploy record.
+// environment_id needs a deploy: the env of a service can refer to the
+// variables of its environment.
+func UpdateNeedsDeploy(diags *diag.Diagnostics, req resource.UpdateRequest) bool {
+	recordOnly, err := OnlyProviderAttributesChanged(req, "deploy_on_change", "deployment_timeout", "fresh_volumes", "delete_volumes",
+		"name", "description", "icon", "assigned_to")
+	if err != nil {
+		diags.AddError("Comparing the plan with the state", err.Error())
+	}
+	return err == nil && !recordOnly
+}
+
 // ClientFromProviderData converts a provider's ProviderData into a
 // *client.Client. It returns a nil client with no diagnostics when
 // providerData is nil, which the framework does on the first Configure pass

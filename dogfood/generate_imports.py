@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -62,6 +63,9 @@ ONE = {
     "dokploy_gitea_provider": ("gitea.one", "giteaId"),
     "dokploy_ai": ("ai.one", "aiId"),
     "dokploy_organization": ("organization.one", "organizationId"),
+    "dokploy_web_server_backup": ("backup.one", "backupId"),
+    "dokploy_tag": ("tag.one", "tagId"),
+    "dokploy_patch": ("patch.one", "patchId"),
 }
 # The twelve notification resources share notification.one. The record
 # nests the channel fields (the webhook URL, the token) under the channel
@@ -132,37 +136,71 @@ def emit_mounts(prefix, service, mounts, *, skip_data_mount):
         emit("dokploy_mount", label(prefix, mount.get("mountPath") or "mount", mid), mid)
 
 
-# Recovered from each endpoint's own zod error (v0.29.13, 2026-07-28). They
-# are deliberately different: a schedule runs a command somewhere, a volume
-# backup archives a volume, and databases have volumes but do not run
-# commands.
-SCHEDULE_TYPES = {"application", "compose", "server", "dokploy-server"}
+# Recovered from each endpoint's own zod error (v0.29.13, 2026-07-28; the
+# database schedules v0.32.1). They are deliberately different: a volume
+# backup has no server type.
+DATABASE_SCHEDULE_TYPES = {"postgres", "mysql", "mariadb", "mongo", "redis", "libsql"}
+SCHEDULE_TYPES = {"application", "compose", "server", "dokploy-server"} | DATABASE_SCHEDULE_TYPES
 VOLUME_BACKUP_TYPES = {
     "application", "postgres", "mysql", "mariadb", "mongo", "redis", "compose", "libsql",
 }
 
+# sourceType -> the columns behind the Required attributes of the matching
+# source block of dokploy_application and dokploy_compose.
+SOURCE_COLUMNS = {
+    "raw": ("composeFile",),
+    "docker": ("dockerImage",),
+    "git": ("customGitUrl", "customGitBranch"),
+    "github": ("githubId", "owner", "repository", "branch"),
+    "gitlab": ("gitlabId", "gitlabOwner", "gitlabRepository", "gitlabBranch",
+               "gitlabProjectId", "gitlabPathNamespace"),
+    "bitbucket": ("bitbucketId", "bitbucketOwner", "bitbucketRepository",
+                  "bitbucketRepositorySlug", "bitbucketBranch"),
+    "gitea": ("giteaId", "giteaOwner", "giteaRepository", "giteaBranch"),
+    "azure-devops": ("azureDevopsId", "azureDevopsProject", "azureDevopsRepository",
+                     "azureDevopsBranch"),
+}
 
-def compose_source_gap(detail):
-    """Why a compose record cannot be imported, or None when it can.
 
-    dokploy_compose models the github, git and raw sources and requires
-    exactly one of them. A record whose source columns are still empty, or
-    whose sourceType this provider does not model, has no valid Terraform
-    configuration.
+def source_gap(detail):
+    """Why an application or compose record cannot be imported, or None.
+
+    Both resources require exactly one source block. A record whose source
+    columns are still empty, or whose sourceType this provider does not
+    model, has no valid Terraform configuration: `-generate-config-out`
+    writes a block of null Required attributes and the second plan errors
+    (seen live, v0.30.5, 2026-09-05, on a compose created through the API and
+    never configured).
     """
     source = detail.get("sourceType")
-    if source == "github":
-        if not detail.get("repository"):
-            return "has sourceType github but no repository yet; configure the source in Dokploy first"
-    elif source == "git":
-        if not detail.get("customGitUrl"):
-            return "has sourceType git but no repository URL yet; configure the source in Dokploy first"
-    elif source == "raw":
-        if not detail.get("composeFile"):
-            return "has sourceType raw but an empty compose file; add the file in Dokploy first"
-    else:
+    if source not in SOURCE_COLUMNS:
         return f"has sourceType {source}, which this provider does not model"
+    missing = [c for c in SOURCE_COLUMNS[source] if not detail.get(c)]
+    if missing:
+        return (f"has sourceType {source} but no {', '.join(missing)} yet; "
+                f"configure the source in Dokploy first")
     return None
+
+
+def emit_schedules(prefix, schedule_type, parent_id):
+    """Emit import blocks for the schedules of one parent."""
+    try:
+        schedules = get("schedule.list", id=parent_id, scheduleType=schedule_type)
+    except urllib.error.HTTPError as e:
+        # Dokploy before v0.32.1 has no database schedules and answers 400.
+        if e.code != 400 or schedule_type not in DATABASE_SCHEDULE_TYPES:
+            raise
+        return
+    for sc in schedules or []:
+        sid = sc["scheduleId"]
+        emit("dokploy_schedule", label(prefix, sc.get("name") or "schedule", sid), sid)
+
+
+def emit_patches(prefix, entity_type, entity_id):
+    """Emit import blocks for the patches of an application or a compose."""
+    for patch in get("patch.byEntityId", id=entity_id, type=entity_type) or []:
+        pid = patch["patchId"]
+        emit("dokploy_patch", label(prefix, patch["filePath"], pid), pid)
 
 
 def emit_backup_plane(prefix, service_type, service_id, detail):
@@ -188,14 +226,10 @@ def emit_backup_plane(prefix, service_type, service_id, detail):
 
     # The two list endpoints validate their type against DIFFERENT enums, and
     # querying one with a type it does not accept is an HTTP 400, not an
-    # empty list. Schedules attach only to applications, compose services and
-    # servers -- never to a database -- while volume backups attach to any
-    # service with a volume. Guard on each enum rather than discovering the
-    # difference as a crash.
+    # empty list. Guard on each enum rather than discovering the difference
+    # as a crash.
     if service_type in SCHEDULE_TYPES:
-        for sc in get("schedule.list", id=service_id, scheduleType=service_type) or []:
-            sid = sc["scheduleId"]
-            emit("dokploy_schedule", label(prefix, sc.get("name") or "schedule", sid), sid)
+        emit_schedules(prefix, service_type, service_id)
 
     if service_type in VOLUME_BACKUP_TYPES:
         for vb in get("volumeBackups.list", id=service_id, volumeBackupType=service_type) or []:
@@ -263,14 +297,17 @@ def parse_imports(imports_path):
 
 _RESOURCE_RE = re.compile(r'^resource\s+"([a-zA-Z0-9_]+)"\s+"([a-zA-Z0-9_]+)"\s*\{')
 _SENSITIVE_NULL_RE = re.compile(r'^(\s*)([a-zA-Z0-9_]+)(\s*=\s*)null\s*#\s*sensitive\s*$')
+_APP_NAME_RE = re.compile(r'^  app_name\s*=')
+_BLOCK_RE = re.compile(r'^  ([a-zA-Z0-9_]+)\s*=\s*\{\s*$')
 
 
 def patch_sensitive(imports_path, generated_path):
     """Rewrite every `<attr> = null # sensitive` line in generated_path with
-    the live value the corresponding `.one` endpoint already returns.
+    the live value the corresponding `.one` endpoint already returns, and
+    drop every `app_name` line, which the provider rejects.
 
-    Generic by construction: it does not name `database_password` or any
-    other attribute anywhere in this function. It only recognizes the
+    The secrets are generic by construction: apart from the two record
+    layouts noted below, no attribute is named here. It only recognizes the
     textual pattern Terraform's own config generation emits for ANY
     Sensitive attribute it could not populate, and backfills whichever
     attribute that turns out to be from the live record for the enclosing
@@ -288,6 +325,7 @@ def patch_sensitive(imports_path, generated_path):
         lines = f.readlines()
 
     current_addr = None
+    current_block = None
     one_cache = {}
     patched = 0
     out = []
@@ -295,6 +333,14 @@ def patch_sensitive(imports_path, generated_path):
         m = _RESOURCE_RE.match(line)
         if m:
             current_addr = f"{m.group(1)}.{m.group(2)}"
+        bm = _BLOCK_RE.match(line)
+        if bm or line.startswith("  }"):
+            current_block = bm.group(1) if bm else None
+
+        # Terraform writes app_name because it is Optional, but only Dokploy
+        # can set it: the provider rejects a configured value.
+        if _APP_NAME_RE.match(line):
+            continue
 
         sm = _SENSITIVE_NULL_RE.match(line)
         if sm and current_addr:
@@ -317,6 +363,13 @@ def patch_sensitive(imports_path, generated_path):
                         if resource_type.endswith("_notification") and isinstance(rec, dict):
                             channel = resource_type[len("dokploy_"):-len("_notification")]
                             rec = {**rec, **(rec.get(channel) or {})}
+                        # A compose backup keeps its credentials in
+                        # metadata.<databaseType>; compose_database_password
+                        # reads composeDatabasePassword.
+                        if resource_type == "dokploy_backup" and isinstance(rec, dict):
+                            creds = (rec.get("metadata") or {}).get(rec.get("databaseType")) or {}
+                            rec = {**rec, **{f"compose{k[0].upper()}{k[1:]}": v
+                                             for k, v in creds.items()}}
                         one_cache[current_addr] = rec
                     except Exception as e:                      # noqa: BLE001
                         print(f"    !! {path} failed for {current_addr}: {e}",
@@ -324,6 +377,10 @@ def patch_sensitive(imports_path, generated_path):
                         one_cache[current_addr] = {}
                 rec = one_cache[current_addr]
                 key = snake_to_camel(attr)
+                # application.one stores the preview block flat, as
+                # previewBuildSecrets next to buildSecrets.
+                if current_block == "preview_deployments":
+                    key = snake_to_camel(f"preview_{attr}")
                 # An EMPTY live value must be left as null, not written as "".
                 #
                 # The provider maps both JSON null and "" to a null Terraform
@@ -372,6 +429,11 @@ def main():
             full = get("environment.one", environmentId=eid)
             for app in full.get("applications") or []:
                 aid = app["applicationId"]
+                detail = get("application.one", applicationId=aid)
+                reason = source_gap(detail)
+                if reason:
+                    print(f"# skipped {aid}: dokploy_application {label(pname, app['name'], aid)} {reason}")
+                    continue
                 emit("dokploy_application", label(pname, app["name"], aid), aid)
                 for dom in get("domain.byApplicationId", applicationId=aid) or []:
                     emit("dokploy_domain", label(pname, dom["host"], dom["domainId"]), dom["domainId"])
@@ -380,7 +442,6 @@ def main():
                 # parent: there is no port.all / redirects.all / security.all,
                 # and redirects.create/security.create do not even return the
                 # records they make.
-                detail = get("application.one", applicationId=aid)
                 for port in detail.get("ports") or []:
                     emit("dokploy_port", label(pname, app["name"], port["portId"]), port["portId"])
                 for red in detail.get("redirects") or []:
@@ -392,6 +453,7 @@ def main():
                 emit_mounts(f"{pname}-{app['name']}", detail, detail.get("mounts"),
                             skip_data_mount=False)
                 emit_backup_plane(f"{pname}-{app['name']}", "application", aid, detail)
+                emit_patches(f"{pname}-{app['name']}", "application", aid)
 
             # compose.one embeds its domains, unlike application.one, so no
             # domain.byComposeId call exists or is needed (checked on the
@@ -400,14 +462,8 @@ def main():
             for comp in full.get("compose") or []:
                 cid = comp["composeId"]
                 detail = get("compose.one", composeId=cid)
-                reason = compose_source_gap(detail)
+                reason = source_gap(detail)
                 if reason:
-                    # dokploy_compose requires exactly one source block, so a
-                    # record without a usable source has no valid configuration:
-                    # `-generate-config-out` writes a block of null Required
-                    # attributes and the second plan errors (seen live,
-                    # v0.30.5, 2026-09-05, on a compose created through the API
-                    # and never configured).
                     print(f"# skipped {cid}: dokploy_compose {label(pname, comp['name'], cid)} {reason}")
                     continue
                 emit("dokploy_compose", label(pname, comp["name"], cid), cid)
@@ -416,6 +472,7 @@ def main():
                 emit_mounts(f"{pname}-{comp['name']}", detail, detail.get("mounts"),
                             skip_data_mount=False)
                 emit_backup_plane(f"{pname}-{comp['name']}", "compose", cid, detail)
+                emit_patches(f"{pname}-{comp['name']}", "compose", cid)
 
             for collection_key, resource_type, id_key in DATABASE_ENGINES:
                 for db in full.get(collection_key) or []:
@@ -461,6 +518,28 @@ def main():
 
     for srv in get("server.all") or []:
         emit("dokploy_server", label(srv["name"], srv["serverId"]), srv["serverId"])
+        emit_schedules(srv["name"], "server", srv["serverId"])
+
+    # The schedules, the backups and the settings of the Dokploy host. The
+    # endpoint ignores the id for this schedule type but requires the key.
+    emit_schedules("dokploy_server", "dokploy-server", "dokploy-server")
+    for b in (get("user.getBackups") or {}).get("backups") or []:
+        emit("dokploy_web_server_backup", label("dokploy_host", b["backupId"]), b["backupId"])
+    settings = get("settings.getWebServerSettings")
+    emit("dokploy_web_server_settings", label("dokploy_host", settings["id"]), settings["id"])
+
+    for tag in get("tag.all") or []:
+        emit("dokploy_tag", label(tag["name"], tag["tagId"]), tag["tagId"])
+
+    # Like a vault provider: the server returns neither the endpoint nor the
+    # secrets.
+    for tp in get("telemetryProvider.all") or []:
+        tid = tp["telemetryProviderId"]
+        print(
+            f"# not imported: dokploy_telemetry_provider {label(tp['name'], tid)} "
+            f'(id "{tid}", type {tp.get("providerType")}). The server returns no endpoint and '
+            f"no secret, so import it by hand and supply them."
+        )
 
     for reg in get("registry.all") or []:
         emit("dokploy_registry", label(reg["registryName"], reg["registryId"]), reg["registryId"])
@@ -481,6 +560,13 @@ def main():
         elif kind == "gitea" and gp.get("gitea"):
             tid = gp["gitea"]["giteaId"]
             emit("dokploy_gitea_provider", label(gp["name"], tid), tid)
+        elif kind == "azure-devops" and gp.get("azureDevops"):
+            aid = gp["azureDevops"]["azureDevopsId"]
+            print(
+                f"# not imported: dokploy_azure_devops_provider {label(gp['name'], aid)} "
+                f'(id "{aid}"). Dokploy never returns the token, so import it by hand and '
+                f"add personal_access_token or personal_access_token_wo."
+            )
         elif kind == "github":
             print(
                 f"# not imported: GitHub App {label(gp['name'], gp['gitProviderId'])}. "
@@ -497,6 +583,10 @@ def main():
 
     for org in get("organization.all") or []:
         emit("dokploy_organization", label(org["name"], org["id"]), org["id"])
+
+    # The sign-in requirement exists for the active organization only.
+    active = get("organization.active")
+    emit("dokploy_organization_sign_in_requirement", label(active["name"], active["id"]), active["id"])
 
     # user.all lists the members of the active organization. The owner has
     # no permission set to manage.

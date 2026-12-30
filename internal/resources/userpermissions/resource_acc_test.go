@@ -5,6 +5,7 @@ package userpermissions_test
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -93,6 +94,11 @@ func TestAccUserPermissions_lifecycle(t *testing.T) {
 					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction("dokploy_user_permissions.test", plancheck.ResourceActionUpdate)},
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
+			},
+			{
+				// The rig has no enterprise license, so Dokploy ignores the set.
+				Config:      config(name, `  accessed_servers = ["no-such-server"]`),
+				ExpectError: regexp.MustCompile(`needs a Dokploy\s+enterprise\s+license`),
 			},
 			{
 				ResourceName:      "dokploy_user_permissions.test",

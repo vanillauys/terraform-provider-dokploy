@@ -158,6 +158,19 @@ func TestAccBitbucketProvider_apiTokenWriteOnly(t *testing.T) {
 				ConfigPlanChecks: update,
 				Check:            resource.ComposeAggregateTestCheckFunc(noSecretInState, stored("token-2")),
 			},
+			{
+				// The Dokploy UI stores a username next to the email.
+				Config:           config(name+"-renamed", "  username = \"bbuser\"\n"+wo("token-2", 2)),
+				ConfigPlanChecks: update,
+				Check: resource.ComposeAggregateTestCheckFunc(stored("token-2"),
+					resource.TestCheckResourceAttr("dokploy_bitbucket_provider.test", "username", "bbuser")),
+			},
+			{
+				Config:           config(name+"-renamed", wo("token-2", 2)),
+				ConfigPlanChecks: update,
+				Check: resource.ComposeAggregateTestCheckFunc(stored("token-2"),
+					resource.TestCheckNoResourceAttr("dokploy_bitbucket_provider.test", "username")),
+			},
 		},
 	})
 }
@@ -168,8 +181,8 @@ func TestAccBitbucketProvider_rejectsAMixedShape(t *testing.T) {
 		ProtoV6ProviderFactories: acctest.ProviderFactories(),
 		Steps: []resource.TestStep{
 			{
-				Config:      config("mixed", "  username  = \"u\"\n  email     = \"e@example.com\"\n  api_token = \"t\""),
-				ExpectError: regexp.MustCompile(`Invalid Bitbucket credentials`),
+				Config:      config("mixed", "  username     = \"u\"\n  app_password = \"p\"\n  email        = \"e@example.com\""),
+				ExpectError: regexp.MustCompile(`Missing API token`),
 			},
 			{
 				Config:      config("no-password", "  username = \"u\""),

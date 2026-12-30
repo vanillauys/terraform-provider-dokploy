@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -158,15 +159,17 @@ resource "dokploy_schedule" "test" {
 // service_id rather than an empty string.
 func TestAccSchedule_onTheDokployHost(t *testing.T) {
 	name := acctest.RandomName("sched-host")
-	cfg := fmt.Sprintf(`
+	cfg := func(body string) string {
+		return fmt.Sprintf(`
 resource "dokploy_schedule" "host" {
   name            = %q
   schedule_type   = "dokploy-server"
   cron_expression = "0 8 * * 1"
   shell_type      = "sh"
-  command         = "df -h /"
+%s
 }
-`, name)
+`, name, body)
+	}
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -174,7 +177,11 @@ resource "dokploy_schedule" "host" {
 		CheckDestroy:             checkScheduleDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: cfg,
+				Config:      cfg("  command = \"df -h /\""),
+				ExpectError: regexp.MustCompile("`script` is required"),
+			},
+			{
+				Config: cfg("  command = \"df -h /\"\n  script  = \"df -h /\""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_schedule.host", "schedule_type", "dokploy-server"),
 					resource.TestCheckNoResourceAttr("dokploy_schedule.host", "service_id"),
@@ -192,6 +199,47 @@ resource "dokploy_schedule" "host" {
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 			},
+			{
+				// Dokploy ignores the command of a host schedule, so the
+				// configuration can drop it.
+				Config: cfg("  script = \"df -h /\""),
+				Check:  resource.TestCheckNoResourceAttr("dokploy_schedule.host", "command"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				ResourceName:      "dokploy_schedule.host",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// A container job needs a command, and a compose job also needs the service
+// name. The provider rejects both in the plan.
+func TestAccSchedule_rejectsIncompleteTargetsAtPlanTime(t *testing.T) {
+	step := func(body, message string) resource.TestStep {
+		return resource.TestStep{
+			Config: fmt.Sprintf(`
+resource "dokploy_schedule" "nope" {
+  name            = "nope"
+  service_id      = "no-such-service"
+  cron_expression = "0 8 * * 1"
+%s
+}
+`, body),
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(message),
+		}
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		Steps: []resource.TestStep{
+			step("  schedule_type = \"application\"", "`command` is required"),
+			step("  schedule_type = \"compose\"\n  command = \"ls\"", "`service_name` is required"),
 		},
 	})
 }
@@ -266,7 +314,6 @@ data "dokploy_schedule" "test" {
 // The shell_type default moved from the schema into a plan modifier after
 // v1.17.0. A state from that release must plan no change.
 func TestAccSchedule_upgradeFromV1_17(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkScheduleDestroy,
@@ -276,6 +323,7 @@ resource "dokploy_schedule" "host" {
   schedule_type   = "dokploy-server"
   cron_expression = "0 8 * * 1"
   command         = "df -h /"
+  script          = "df -h /"
 }
 `, acctest.RandomName("sched-up"))),
 	})
