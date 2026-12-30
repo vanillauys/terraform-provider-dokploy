@@ -4,6 +4,7 @@ package gitlabprovider
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -87,9 +88,7 @@ func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"GitLab answers the test only after you authorize the OAuth application in the Dokploy UI. A new record has no access token, so a test on the first apply always fails."),
 		"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
-	for name, attr := range tfutil.WriteOnlyCompanions("secret", tfutil.WriteOnlyOptions{ExactlyOne: true}) {
-		attrs[name] = attr
-	}
+	maps.Copy(attrs, tfutil.WriteOnlyCompanions("secret", tfutil.WriteOnlyOptions{ExactlyOne: true}))
 	resp.Schema = schema.Schema{
 		Description: tfutil.OAuthProviderDescription("GitLab", "gitlab", "OAuth application", "secret"),
 		Attributes:  attrs,

@@ -4,6 +4,7 @@ package sshkey
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -72,13 +73,11 @@ func (r *sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 		"organization_id": tfutil.ServerStringAttribute("Id of the organization that owns the key. The provider fills it from the API key's active organization."),
 		"created_at":      tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
-	for name, attr := range tfutil.WriteOnlyCompanions("private_key", tfutil.WriteOnlyOptions{
+	maps.Copy(attrs, tfutil.WriteOnlyCompanions("private_key", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,
 		Replace:    true,
 		Effect:     "A version change replaces the resource, because Dokploy cannot change a stored key pair.",
-	}) {
-		attrs[name] = attr
-	}
+	}))
 	resp.Schema = schema.Schema{
 		Description: "An SSH key pair that Dokploy uses to reach a remote server (`dokploy_server`) or a private git " +
 			"repository (the `git` source of an application or a compose).\n\n" +

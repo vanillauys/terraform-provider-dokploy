@@ -4,6 +4,7 @@ package user
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -66,13 +67,11 @@ func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 		},
 		"created_at": tfutil.ServerStringAttribute("Creation timestamp of the membership from the server."),
 	}
-	for name, attr := range tfutil.WriteOnlyCompanions("password", tfutil.WriteOnlyOptions{
+	maps.Copy(attrs, tfutil.WriteOnlyCompanions("password", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,
 		Replace:    true,
 		Effect:     "A version change replaces the resource, because Dokploy cannot reset another user's password.",
-	}) {
-		attrs[name] = attr
-	}
+	}))
 	resp.Schema = schema.Schema{
 		Description: "A user account with an initial password, added to the API key's active organization with a member " +
 			"role. The user signs in with the email and the password and can change the password afterwards.\n\n" +

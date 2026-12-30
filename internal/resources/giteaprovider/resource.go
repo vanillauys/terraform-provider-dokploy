@@ -4,6 +4,7 @@ package giteaprovider
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -83,9 +84,7 @@ func (r *giteaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"Gitea answers the test only after you authorize the OAuth2 application in the Dokploy UI. A new record has no access token, so a test on the first apply always fails."),
 		"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
-	for name, attr := range tfutil.WriteOnlyCompanions("client_secret", tfutil.WriteOnlyOptions{ExactlyOne: true}) {
-		attrs[name] = attr
-	}
+	maps.Copy(attrs, tfutil.WriteOnlyCompanions("client_secret", tfutil.WriteOnlyOptions{ExactlyOne: true}))
 	resp.Schema = schema.Schema{
 		Description: tfutil.OAuthProviderDescription("Gitea", "gitea", "OAuth2 application", "client_secret"),
 		Attributes:  attrs,
