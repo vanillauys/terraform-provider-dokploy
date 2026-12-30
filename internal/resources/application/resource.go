@@ -65,7 +65,8 @@ func (r *applicationResource) ConfigValidators(_ context.Context) []resource.Con
 
 // railpackVersion demands build.railpack_version for the build type railpack.
 // The provider sends an omitted version as null, and Dokploy then builds with
-// the image tag "vnull" (utils/builders/railpack.ts, v0.32.1).
+// the image tag "vnull" (utils/builders/railpack.ts, v0.32.1). An application
+// with a docker source has no build, so the type has no effect there.
 type railpackVersion struct{}
 
 func (railpackVersion) Description(context.Context) string {
@@ -77,9 +78,11 @@ func (v railpackVersion) MarkdownDescription(ctx context.Context) string { retur
 func (railpackVersion) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	build := path.Root("build")
 	var buildType, version types.String
+	var docker types.Object
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("docker"), &docker)...)
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, build.AtName("type"), &buildType)...)
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, build.AtName("railpack_version"), &version)...)
-	if buildType.ValueString() == "railpack" && version.IsNull() {
+	if docker.IsNull() && buildType.ValueString() == "railpack" && version.IsNull() {
 		resp.Diagnostics.AddAttributeError(build.AtName("railpack_version"), "Missing Railpack version",
 			"The build type `railpack` needs `railpack_version`, for example `0.15.4`: Dokploy has no fallback, and each build fails without it.")
 	}
@@ -841,7 +844,6 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	inUse := previewSecretInUse(ctx, cfg, &resp.Diagnostics)
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, []string{previewSecretName}, inUse)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -871,6 +873,7 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 			return
 		}
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, []string{previewSecretName}, inUse)...)
 	// watch_paths and enable_submodules live on the application row, not
 	// inside a source block, but they are only writable through the source
 	// save* endpoints. Leaving them out of this guard makes a change to

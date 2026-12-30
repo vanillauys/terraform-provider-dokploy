@@ -206,7 +206,6 @@ func (r *gitlabResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 	inUse := map[string]bool{"secret": !cfg.SecretWo.IsNull()}
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	secret, send := tfutil.SecretToUpdate(plan.Secret, cfg.SecretWo, state.Secret, plan.SecretWoVersion, state.SecretWoVersion)
 	if !send {
 		// gitlab.update rejects a null string and keeps an absent one, so
@@ -232,6 +231,7 @@ func (r *gitlabResource) Update(ctx context.Context, req resource.UpdateRequest,
 		resp.Diagnostics.AddError("Updating GitLab provider", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	g, err := r.client.GetGitlab(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading GitLab provider after update", err.Error())

@@ -65,3 +65,21 @@ func TestAccRegistry_verifyConnection(t *testing.T) {
 		},
 	})
 }
+
+// Dokploy does not return the password, so the planned update is the proof.
+func TestAccRegistry_failedMoveToCompanion(t *testing.T) {
+	url := acctest.StartRigRegistry(t)
+	name := acctest.RandomName("reg-fm")
+	moved := "  password_wo = \"acceptance-only-2\""
+	resource.ParallelTest(t, resource.TestCase{
+		TerraformVersionChecks:   acctest.WriteOnlyVersionChecks(),
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkRegistryDestroy,
+		Steps: acctest.FailedMoveSteps("dokploy_registry.test",
+			registryConfig(name, url, "  password = \"acceptance-only\""),
+			registryConfig(name, "127.0.0.1:1", moved+"\n  verify_connection = true"),
+			registryConfig(name, url, moved),
+			regexp.MustCompile("Verifying registry connection"), nil),
+	})
+}

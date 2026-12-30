@@ -54,4 +54,4 @@ resource "dokploy_application" "api" {
 - `is_configured` (Boolean) Whether Dokploy holds usable credentials.
 - `is_deprecated` (Boolean) Whether the record uses the deprecated app-password shape.
 - `shared_with_organization` (Boolean) Whether the provider is shared with the whole organization.
-- `username` (String) Bitbucket username, or null for the API-token shape.
+- `username` (String) Bitbucket username. It can be null for a connection with an API token.

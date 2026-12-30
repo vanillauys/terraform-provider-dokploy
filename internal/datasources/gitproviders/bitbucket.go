@@ -47,7 +47,7 @@ func (d *bitbucketDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 			"~> **`id` is the `bitbucketId`, not the `gitProviderId`.** An application references the Bitbucket-specific record.\n\n" +
 			"~> The data source does not expose the app password or the API token.",
 		Attributes: lookupAttributes("bitbucketId", map[string]schema.Attribute{
-			"username":      schema.StringAttribute{Computed: true, Description: "Bitbucket username, or null for the API-token shape."},
+			"username":      schema.StringAttribute{Computed: true, Description: "Bitbucket username. It can be null for a connection with an API token."},
 			"is_configured": schema.BoolAttribute{Computed: true, Description: "Whether Dokploy holds usable credentials."},
 			"is_deprecated": schema.BoolAttribute{Computed: true, Description: "Whether the record uses the deprecated app-password shape."},
 		}),

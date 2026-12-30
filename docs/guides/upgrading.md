@@ -9,12 +9,37 @@ description: |-
 
 ## Upgrade to v1.18
 
-v1.18.0 has nothing breaking. A v1.17 configuration and state load with an
-empty plan. v1.18.0 targets Dokploy v0.32.1.
+v1.18.0 has nothing breaking for a configuration that works. A v1.17
+configuration and state load with an empty plan. v1.18.0 targets Dokploy
+v0.32.1.
 
 1. Update the version constraint to `~> 1.18`.
 2. Run `terraform init -upgrade`.
 3. Run `terraform plan`. The plan must be empty.
+
+The plan now shows an error for these configurations. v1.17 applied them, but
+Dokploy cannot run them:
+
+| Resource | Configuration | Correction |
+|----------|---------------|------------|
+| `dokploy_schedule` | `schedule_type` is `server` or `dokploy-server`, and `script` is not set | Set `script`. Dokploy ignores `command` for these two, so the job did nothing. You can remove `command`. |
+| `dokploy_schedule` | `schedule_type` is `compose`, and `service_name` is not set | Set `service_name`. |
+| `dokploy_backup` | `service_type` is `compose`, and `service_name` is not set | Set `service_name`. |
+| `dokploy_backup` | `compose_database_type` is `libsql` | Use `dokploy_volume_backup`. |
+| `dokploy_volume_backup` | `turn_off` is `true` for a database | Remove `turn_off`. |
+| `dokploy_volume_backup` | `turn_off` is `true` for a compose service, and `service_name` is not set | Set `service_name`. |
+| `dokploy_application` | `build.type` is `railpack`, and `build.railpack_version` is not set | Set `railpack_version`. |
+
+Three behaviors change:
+
+- A new `database_password` now reaches a running PostgreSQL, MySQL, MariaDB,
+  or MongoDB database. If an earlier release changed the password of a
+  database with data, that database still has its old password. See
+  [A new database password](deploy-semantics#a-new-database-password).
+- A change of `replicas`, `command`, `args`, a CPU or memory setting, a
+  registry, or the build server of `dokploy_application` now starts a deploy.
+- A change of only `name`, `description`, `icon`, or `assigned_to` of
+  `dokploy_compose` or `dokploy_libsql` no longer starts a deploy.
 
 If you already run Dokploy v0.32.1 and set tag patterns in the Dokploy UI,
 the first plan is not empty: it removes the patterns, and each tag then starts

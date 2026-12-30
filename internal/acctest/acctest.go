@@ -653,3 +653,23 @@ func ProviderOnlySteps(addr string, config func(extra string) string, marker fun
 	}
 	return steps
 }
+
+// FailedMoveSteps prove that a failed update does not lose the move of a
+// secret to its write-only companion. plain sets the secret in the plain
+// attribute. failing moves it to the companion without a version, together
+// with a setting that makes the update fail. moved is failing without that
+// setting: its plan must still hold the update.
+func FailedMoveSteps(addr, plain, failing, moved string, failure *regexp.Regexp, check resource.TestCheckFunc) []resource.TestStep {
+	return []resource.TestStep{
+		{Config: plain},
+		{Config: failing, ExpectError: failure},
+		{
+			Config: moved,
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate)},
+				PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+			Check: check,
+		},
+	}
+}

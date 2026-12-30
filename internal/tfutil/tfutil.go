@@ -873,7 +873,11 @@ func WriteOnlyFlag(ctx context.Context, p PrivateState, name string) (bool, diag
 	return string(v) == "true", diags
 }
 
-// SetWriteOnlyFlags records one flag per secret in names, from inUse.
+// SetWriteOnlyFlags records one flag per secret in names, from inUse. An
+// update calls it only after Dokploy accepted the write. The framework keeps
+// the private state of a failed update, and with the flag the next refresh
+// hides the old plain secret: no difference remains, so a move to the
+// companion would be lost.
 func SetWriteOnlyFlags(ctx context.Context, p PrivateState, names []string, inUse map[string]bool) diag.Diagnostics {
 	var diags diag.Diagnostics
 	for _, name := range names {

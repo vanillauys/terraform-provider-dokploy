@@ -122,10 +122,12 @@ func checkLogin(engine, user, want, old string) resource.TestCheckFunc {
 			err = c.Post(ctx, "/schedule.runManually", map[string]string{"scheduleId": schedule.ScheduleID}, &run)
 			return err == nil && run.Status == "done", nil
 		}
-		// Two passes in a row: during its first start, an engine can accept a
-		// login on a temporary server that then stops.
+		// Five passes in a row, because one pass can come from a server that
+		// then stops: the temporary server of a first start, or the old
+		// container. Dokploy counts the running tasks directly after the
+		// service update, so a deploy can be "done" before the swap.
 		deadline := time.Now().Add(90 * time.Second)
-		for passes := 0; passes < 2; time.Sleep(time.Second) {
+		for passes := 0; passes < 5; time.Sleep(time.Second) {
 			ok, err := login(want)
 			if err != nil {
 				return err

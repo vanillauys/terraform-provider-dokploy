@@ -74,6 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   memory setting, `registry_id`, `build_server_id`, or `build_registry_id` on
   `dokploy_application` now deploys the application. Before, the running
   service kept the old value until the next deploy.
+- A failed update no longer loses the move of a secret to its write-only
+  attribute. Before, if you set `password_wo` without `password_wo_version`
+  and the update failed, the next plan showed no changes, and Dokploy kept
+  the old secret. This applied to each resource with a write-only secret that
+  Dokploy can change in place.
 - `accessed_servers` and `accessed_git_providers` on `dokploy_user_permissions`
   fail with an error that names the enterprise license. Before, Terraform
   reported an inconsistent result.

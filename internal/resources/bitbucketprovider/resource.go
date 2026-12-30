@@ -289,7 +289,6 @@ func (r *bitbucketResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	inUse := map[string]bool{"app_password": !cfg.AppPasswordWo.IsNull(), "api_token": !cfg.APITokenWo.IsNull()}
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	current, err := r.client.GetBitbucket(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading Bitbucket provider before update", err.Error())
@@ -308,6 +307,7 @@ func (r *bitbucketResource) Update(ctx context.Context, req resource.UpdateReque
 		resp.Diagnostics.AddError("Updating Bitbucket provider", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	b, err := r.client.GetBitbucket(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading Bitbucket provider after update", err.Error())

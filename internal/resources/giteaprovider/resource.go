@@ -194,7 +194,6 @@ func (r *giteaResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 	inUse := map[string]bool{"client_secret": !cfg.ClientSecretWo.IsNull()}
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	secret, send := tfutil.SecretToUpdate(plan.ClientSecret, cfg.ClientSecretWo, state.ClientSecret, plan.ClientSecretWoVersion, state.ClientSecretWoVersion)
 	if !send {
 		current, err := r.client.GetGitea(ctx, plan.ID.ValueString())
@@ -218,6 +217,7 @@ func (r *giteaResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		resp.Diagnostics.AddError("Updating Gitea provider", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	g, err := r.client.GetGitea(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading Gitea provider after update", err.Error())

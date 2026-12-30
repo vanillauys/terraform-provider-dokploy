@@ -191,7 +191,6 @@ func (r *registryResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	inUse := map[string]bool{"password": !cfg.PasswordWo.IsNull()}
-	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	body := client.UpdateRegistryRequest{
 		RegistryID:   plan.ID.ValueString(),
 		RegistryName: plan.Name.ValueString(),
@@ -214,6 +213,7 @@ func (r *registryResource) Update(ctx context.Context, req resource.UpdateReques
 		resp.Diagnostics.AddError("Updating registry", err.Error())
 		return
 	}
+	resp.Diagnostics.Append(tfutil.SetWriteOnlyFlags(ctx, resp.Private, secretNames, inUse)...)
 	reg, err := r.client.GetRegistry(ctx, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Reading registry after update", err.Error())
