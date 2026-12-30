@@ -195,3 +195,88 @@ resource "dokploy_schedule" "host" {
 		},
 	})
 }
+
+// TestAccSchedule_onADatabase covers a database target (Dokploy v0.32.1):
+// the shell defaults to sh, a configured bash wins, and its removal goes
+// back to sh.
+func TestAccSchedule_onADatabase(t *testing.T) {
+	name := acctest.RandomName("sched-db")
+	step := func(extra, wantShell string) resource.TestStep {
+		return resource.TestStep{
+			Config: fmt.Sprintf(`
+resource "dokploy_project" "test" {
+  name = %q
+}
+
+resource "dokploy_redis" "test" {
+  name              = %q
+  environment_id    = dokploy_project.test.production_environment_id
+  database_password = "acceptance-only"
+  deploy_on_change  = false
+}
+
+resource "dokploy_schedule" "test" {
+  name            = %q
+  schedule_type   = "redis"
+  service_id      = dokploy_redis.test.id
+  cron_expression = "0 3 * * *"
+  command         = "redis-cli ping"
+  %s
+}
+
+data "dokploy_schedule" "test" {
+  service_id    = dokploy_redis.test.id
+  schedule_type = "redis"
+  name          = dokploy_schedule.test.name
+}
+`, name+"-proj", name, name, extra),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr("dokploy_schedule.test", "shell_type", wantShell),
+				resource.TestCheckResourceAttrPair("data.dokploy_schedule.test", "id", "dokploy_schedule.test", "id"),
+				resource.TestCheckResourceAttrPair("data.dokploy_schedule.test", "service_id", "dokploy_redis.test", "id"),
+				checkScheduleServer("dokploy_schedule.test", func(s *client.Schedule) error {
+					if s.RedisID == nil || s.ShellType != wantShell {
+						return fmt.Errorf("server redisId = %v, shellType = %q, want an id and %q", s.RedisID, s.ShellType, wantShell)
+					}
+					return nil
+				}),
+			),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+		}
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		CheckDestroy:             checkScheduleDestroy,
+		Steps: []resource.TestStep{
+			step("", "sh"),
+			step(`shell_type = "bash"`, "bash"),
+			step("", "sh"),
+			{
+				ResourceName:      "dokploy_schedule.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// The shell_type default moved from the schema into a plan modifier after
+// v1.17.0. A state from that release must plan no change.
+func TestAccSchedule_upgradeFromV1_17(t *testing.T) {
+	acctest.SkipWithoutTerraformRegistry(t)
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkScheduleDestroy,
+		Steps: acctest.UpgradeSteps("1.17.0", fmt.Sprintf(`
+resource "dokploy_schedule" "host" {
+  name            = %q
+  schedule_type   = "dokploy-server"
+  cron_expression = "0 8 * * 1"
+  command         = "df -h /"
+}
+`, acctest.RandomName("sched-up"))),
+	})
+}

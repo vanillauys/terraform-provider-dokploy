@@ -21,6 +21,9 @@ import (
 func volumeState(t *testing.T, m resourceModel) tfsdk.State {
 	t.Helper()
 	s := tfsdk.State{Schema: testSchema(t)}
+	if m.TriggerTags.ElementType(context.Background()) == nil {
+		m.TriggerTags = types.ListNull(types.StringType)
+	}
 	if m.WatchPaths.ElementType(context.Background()) == nil {
 		m.WatchPaths = types.ListNull(types.StringType)
 	}

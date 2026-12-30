@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -476,6 +477,24 @@ func BuildPathAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
 		Optional: true, Computed: true, Default: stringdefault.StaticString("/"),
 		Description: "Path inside the repository to build from.",
+	}
+}
+
+// TriggerTagsAttribute is the trigger_tags of a GitHub source. The server
+// trims each pattern and rejects an empty one, so the validator refuses a
+// value that could not round-trip.
+func TriggerTagsAttribute() schema.ListAttribute {
+	return schema.ListAttribute{
+		Optional:    true,
+		ElementType: types.StringType,
+		Description: "Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` " +
+			"excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = \"tag\"`. " +
+			"Omit it to deploy on every tag. Dokploy v0.32.1 added this attribute.",
+		Validators: []validator.List{
+			listvalidator.SizeAtLeast(1),
+			listvalidator.ValueStringsAre(stringvalidator.RegexMatches(
+				regexp.MustCompile(`^\S(.*\S)?$`), "must not be empty, and must not start or end with a space")),
+		},
 	}
 }
 

@@ -69,7 +69,6 @@ func parentRef(m resourceModel) client.ParentRef {
 }
 
 func createRequest(m resourceModel) client.CreateScheduleRequest {
-	ref := parentRef(m)
 	return client.CreateScheduleRequest{
 		Name:           m.Name.ValueString(),
 		CronExpression: m.CronExpression.ValueString(),
@@ -81,9 +80,7 @@ func createRequest(m resourceModel) client.CreateScheduleRequest {
 		Enabled:        m.Enabled.ValueBoolPointer(),
 		Timezone:       m.Timezone.ValueStringPointer(),
 		ServiceName:    m.ServiceName.ValueStringPointer(),
-		ApplicationID:  ref.ColumnFor("application"),
-		ComposeID:      ref.ColumnFor("compose"),
-		ServerID:       ref.ColumnFor("server"),
+		ScheduleParent: client.ScheduleParentFor(parentRef(m)),
 	}
 }
 

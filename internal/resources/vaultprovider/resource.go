@@ -1,7 +1,7 @@
 // Package vaultprovider holds the dokploy_vault_provider resource: a
 // secret-vault connection Dokploy can pull runtime secrets from, one of
-// eight provider types (hashicorp, infisical, aws, doppler, azure, scaleway,
-// phase, aws_parameter_store).
+// nine provider types (hashicorp, infisical, aws, doppler, azure, scaleway,
+// phase, aws_parameter_store, onepassword).
 //
 // Config is REDACT, not ECHO (internal/client/doc.go, wave 6c gate R):
 // every secret field reads back masked as the literal string "********" on
@@ -99,17 +99,22 @@ func (r *vaultProviderResource) ConfigValidators(_ context.Context) []resource.C
 			path.MatchRoot("scaleway"),
 			path.MatchRoot("phase"),
 			path.MatchRoot("aws_parameter_store"),
+			path.MatchRoot("onepassword"),
 		),
 	}
 }
+
+// blockChoice ends the description of each config block.
+const blockChoice = "Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`."
 
 func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "A secret-vault connection. Dokploy pulls runtime secrets from it at deploy time. Other resources reference a secret in their " +
 			"`env` attribute as `${{vault.<name>.<key>}}`, a plain string that this provider does not parse or validate. " +
-			"The resource models eight provider types: `hashicorp` (also OpenBao, which uses the same wire protocol), " +
-			"`infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase` (Phase.dev, Dokploy v0.30.5 and later), and " +
-			"`aws_parameter_store` (AWS Systems Manager Parameter Store, Dokploy v0.30.6 and later).\n\n" +
+			"The resource models nine provider types: `hashicorp` (also OpenBao, which uses the same wire protocol), " +
+			"`infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase` (Phase.dev, Dokploy v0.30.5 and later), " +
+			"`aws_parameter_store` (AWS Systems Manager Parameter Store, Dokploy v0.30.6 and later), and " +
+			"`onepassword` (1Password Environments, Dokploy v0.32.1 and later).\n\n" +
 			"~> **Dokploy masks each secret on each read.** Dokploy returns each secret field in the config blocks of this resource " +
 			"as the literal string `********`, on create, read, and update alike. The provider therefore cannot detect a " +
 			"config value that changed in the Dokploy UI. Read keeps each config block exactly as Terraform last wrote it, secret " +
@@ -144,7 +149,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"hashicorp": schema.SingleNestedAttribute{
 				Optional:    true,
-				Description: "HashiCorp Vault or OpenBao connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.",
+				Description: "HashiCorp Vault or OpenBao connection. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"url":   schema.StringAttribute{Required: true, Description: "Vault or OpenBao server URL, for example `https://vault.example.com:8200`."},
 					"token": schema.StringAttribute{Optional: true, Sensitive: true, Description: "Vault authentication token. Set this attribute or `token_wo`."},
@@ -165,7 +170,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"infisical": schema.SingleNestedAttribute{
 				Optional:    true,
-				Description: "Infisical connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.",
+				Description: "Infisical connection. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"site_url": schema.StringAttribute{
 						Optional: true, Computed: true,
@@ -188,7 +193,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"aws": schema.SingleNestedAttribute{
 				Optional: true,
-				Description: "AWS Secrets Manager connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.\n\n" +
+				Description: "AWS Secrets Manager connection. " + blockChoice + "\n\n" +
 					"~> The shape of this block comes from the OpenAPI contract, not from a live probe. " +
 					"The acceptance tests of this resource are the first live confirmation of it.",
 				Attributes: map[string]schema.Attribute{
@@ -205,7 +210,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"doppler": schema.SingleNestedAttribute{
 				Optional:    true,
-				Description: "Doppler connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.",
+				Description: "Doppler connection. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"service_token": schema.StringAttribute{Optional: true, Sensitive: true, Description: "Doppler service token. Set this attribute or `service_token_wo`."},
 					"project": schema.StringAttribute{
@@ -225,7 +230,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"azure": schema.SingleNestedAttribute{
 				Optional: true,
-				Description: "Azure Key Vault connection. The API requires each field; Azure has no optional field here. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.\n\n" +
+				Description: "Azure Key Vault connection. The API requires each field; Azure has no optional field here. " + blockChoice + "\n\n" +
 					"~> The shape of this block comes from the OpenAPI contract, not from a live probe.",
 				Attributes: map[string]schema.Attribute{
 					"vault_uri":     schema.StringAttribute{Required: true, Description: "Azure Key Vault URI, for example `https://myvault.vault.azure.net/`."},
@@ -236,7 +241,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"scaleway": schema.SingleNestedAttribute{
 				Optional:    true,
-				Description: "Scaleway Secret Manager connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.",
+				Description: "Scaleway Secret Manager connection. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"project_id": schema.StringAttribute{Required: true, Description: "Scaleway project id."},
 					"secret_key": schema.StringAttribute{Optional: true, Sensitive: true, Description: "Scaleway API secret key. Set this attribute or `secret_key_wo`."},
@@ -254,7 +259,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"phase": schema.SingleNestedAttribute{
 				Optional:    true,
-				Description: "Phase.dev connection. Needs Dokploy v0.30.5 or later. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.",
+				Description: "Phase.dev connection. Needs Dokploy v0.30.5 or later. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"token":  schema.StringAttribute{Optional: true, Sensitive: true, Description: "Phase service token. Set this attribute or `token_wo`."},
 					"app_id": schema.StringAttribute{Required: true, Description: "Phase application id."},
@@ -273,7 +278,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			},
 			"aws_parameter_store": schema.SingleNestedAttribute{
 				Optional:    true,
-				Description: "AWS Systems Manager Parameter Store connection. Needs Dokploy v0.30.6 or later. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws_parameter_store`.",
+				Description: "AWS Systems Manager Parameter Store connection. Needs Dokploy v0.30.6 or later. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"region":            schema.StringAttribute{Required: true, Description: "AWS region for Parameter Store, for example `eu-west-1`."},
 					"access_key_id":     schema.StringAttribute{Required: true, Description: "AWS access key id. Dokploy stores and returns it in cleartext."},
@@ -292,6 +297,18 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 						// census). An empty string cannot round-trip either (flattenAWSParameterStoreConfig collapses it to
 						// null), so one regex rejects both shapes at plan time.
 						Validators: []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^/`), "must start with /")},
+					},
+				},
+			},
+			"onepassword": schema.SingleNestedAttribute{
+				Optional:    true,
+				Description: "1Password connection, through a service account. Needs Dokploy v0.32.1 or later. " + blockChoice,
+				Attributes: map[string]schema.Attribute{
+					"service_account_token": schema.StringAttribute{Optional: true, Sensitive: true, Description: "Token of a 1Password service account that can read the 1Password Environment. Set this attribute or `service_account_token_wo`."},
+					"environment_id": schema.StringAttribute{
+						Required:    true,
+						Description: "Id of the 1Password Environment that holds the variables. This is not a Dokploy environment id.",
+						Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 					},
 				},
 			},
@@ -342,6 +359,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 		// cleartext (doc.go, v0.30.6 census), unlike the aws block, which
 		// was never probed live.
 		"aws_parameter_store": {"secret_access_key"},
+		"onepassword":         {"service_account_token"},
 	} {
 		nested := resp.Schema.Attributes[block].(schema.SingleNestedAttribute)
 		for _, secret := range secrets {
@@ -382,6 +400,8 @@ func populatedBlockType(m resourceModel) string {
 		return client.VaultProviderTypePhase
 	case !m.AWSParameterStore.IsNull():
 		return client.VaultProviderTypeAWSParameterStore
+	case !m.OnePassword.IsNull():
+		return client.VaultProviderTypeOnePassword
 	default:
 		return ""
 	}

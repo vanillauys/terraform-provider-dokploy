@@ -647,6 +647,11 @@
                   "required": true
                 },
                 {
+                  "name": "trigger_tags",
+                  "type": "tftypes.List[tftypes.String]",
+                  "optional": true
+                },
+                {
                   "name": "trigger_type",
                   "type": "tftypes.String",
                   "optional": true,
@@ -1992,6 +1997,11 @@
           {
             "name": "suffix",
             "type": "tftypes.String",
+            "optional": true
+          },
+          {
+            "name": "trigger_tags",
+            "type": "tftypes.List[tftypes.String]",
             "optional": true
           },
           {
@@ -8530,6 +8540,38 @@
             "required": true
           },
           {
+            "name": "onepassword",
+            "nested": {
+              "nesting": "SINGLE",
+              "attributes": [
+                {
+                  "name": "environment_id",
+                  "type": "tftypes.String",
+                  "required": true
+                },
+                {
+                  "name": "service_account_token",
+                  "type": "tftypes.String",
+                  "optional": true,
+                  "sensitive": true
+                },
+                {
+                  "name": "service_account_token_wo",
+                  "type": "tftypes.String",
+                  "optional": true,
+                  "sensitive": true,
+                  "write_only": true
+                },
+                {
+                  "name": "service_account_token_wo_version",
+                  "type": "tftypes.Number",
+                  "optional": true
+                }
+              ]
+            },
+            "optional": true
+          },
+          {
             "name": "phase",
             "nested": {
               "nesting": "SINGLE",
@@ -9409,6 +9451,11 @@
           {
             "name": "suffix",
             "type": "tftypes.String",
+            "computed": true
+          },
+          {
+            "name": "trigger_tags",
+            "type": "tftypes.List[tftypes.String]",
             "computed": true
           },
           {

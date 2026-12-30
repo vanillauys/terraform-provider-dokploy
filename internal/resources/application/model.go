@@ -79,6 +79,7 @@ type githubModel struct {
 	BuildPath   types.String `tfsdk:"build_path"`
 	GithubID    types.String `tfsdk:"github_id"`
 	TriggerType types.String `tfsdk:"trigger_type"`
+	TriggerTags types.List   `tfsdk:"trigger_tags"`
 }
 
 type gitModel struct {
@@ -109,7 +110,7 @@ type buildModel struct {
 var githubAttrTypes = map[string]attr.Type{
 	"owner": types.StringType, "repository": types.StringType, "branch": types.StringType,
 	"build_path": types.StringType, "github_id": types.StringType,
-	"trigger_type": types.StringType,
+	"trigger_type": types.StringType, "trigger_tags": types.ListType{ElemType: types.StringType},
 }
 
 var gitAttrTypes = map[string]attr.Type{
@@ -325,6 +326,7 @@ func githubRequest(ctx context.Context, id string, m resourceModel) (client.Save
 		BuildPath:        gh.BuildPath.ValueString(),
 		GithubID:         gh.GithubID.ValueString(),
 		TriggerType:      gh.TriggerType.ValueString(),
+		TriggerTags:      tfutil.StringListRequest(ctx, gh.TriggerTags, &diags),
 		WatchPaths:       watchPathsRequest(ctx, m.WatchPaths, &diags),
 		EnableSubmodules: m.EnableSubmodules.ValueBoolPointer(),
 	}, diags
@@ -675,6 +677,7 @@ func flatten(ctx context.Context, app *client.Application, m *resourceModel) dia
 			BuildPath:   strOrNull(app.BuildPath),
 			GithubID:    strOrNull(app.GithubID),
 			TriggerType: types.StringValue(app.TriggerType),
+			TriggerTags: tfutil.StringListOrNull(ctx, app.TriggerTags, &diags),
 		})
 		diags.Append(d...)
 		m.Github = obj

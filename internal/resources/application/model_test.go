@@ -48,9 +48,6 @@ func TestFlattenSourceDockerOnly(t *testing.T) {
 	}
 }
 
-// The github source has no automated coverage anywhere else: its acceptance
-// test is gated behind DOKPLOY_ACC_GITHUB_ID (a GitHub App must be installed
-// in the instance by hand), which CI never sets, so that test always skips.
 func TestFlattenSourceGithubOnly(t *testing.T) {
 	app := &client.Application{
 		ApplicationID:     "app1",

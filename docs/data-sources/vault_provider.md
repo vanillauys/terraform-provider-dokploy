@@ -60,7 +60,7 @@ resource "dokploy_application" "api" {
 
 - `assignments` (Attributes List) Projects, and optionally specific environments in them, that can use this vault provider. (see [below for nested schema](#nestedatt--assignments))
 - `created_at` (String) Creation timestamp from the server.
-- `provider_type` (String) Kind of vault: `hashicorp` (also OpenBao), `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, or `aws-parameter-store`.
+- `provider_type` (String) Kind of vault: `hashicorp` (also OpenBao), `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws-parameter-store`, or `onepassword`.
 
 <a id="nestedatt--assignments"></a>
 ### Nested Schema for `assignments`

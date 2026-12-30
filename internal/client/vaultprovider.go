@@ -20,6 +20,7 @@ const (
 	// type, phase" and "an eighth type, aws-parameter-store").
 	VaultProviderTypePhase             = "phase"
 	VaultProviderTypeAWSParameterStore = "aws-parameter-store"
+	VaultProviderTypeOnePassword       = "onepassword" // v0.32.1
 )
 
 // VaultHashicorpConfig also covers OpenBao - the wire type is "hashicorp".
@@ -135,6 +136,15 @@ type VaultAWSParameterStoreConfig struct {
 	SecretAccessKey string `json:"secretAccessKey"`
 	Endpoint        string `json:"endpoint,omitempty"`
 	ParameterPath   string `json:"parameterPath,omitempty"`
+}
+
+// VaultOnePasswordConfig is the 1Password type, added in Dokploy v0.32.1.
+// EnvironmentID names a 1Password Environment, not a Dokploy environment.
+// Both values are required and the server rejects "".
+type VaultOnePasswordConfig struct {
+	ProviderType        string `json:"providerType"` // always "onepassword"
+	ServiceAccountToken string `json:"serviceAccountToken"`
+	EnvironmentID       string `json:"environmentId"`
 }
 
 // VaultAssignment is one project this vault provider is assigned to. No

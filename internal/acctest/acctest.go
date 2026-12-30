@@ -237,6 +237,36 @@ func SetTwoFactor(enabled bool) error {
 	return nil
 }
 
+// SeedGithubProvider stores a GitHub provider row in the Dokploy database of
+// the rig and returns its github_id. A real one needs a GitHub App and a
+// browser. The row satisfies the foreign key of a github source; a deploy
+// from it cannot clone.
+func SeedGithubProvider(t *testing.T) string {
+	t.Helper()
+	c, err := ClientFromEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, err := c.GetActiveOrganization(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := RandomName("acc-github")
+	query := fmt.Sprintf(`WITH p AS (
+		INSERT INTO git_provider ("gitProviderId", name, "providerType", "createdAt", "organizationId", "userId")
+		VALUES ('%[1]s', '%[1]s', 'github', now()::text, '%[2]s', '%[3]s') RETURNING "gitProviderId")
+		INSERT INTO github ("githubId", "gitProviderId") SELECT '%[1]s', "gitProviderId" FROM p`, id, o.ID, o.OwnerID)
+	if _, err := rigSQL(query); err != nil {
+		t.Fatalf("seeding a GitHub provider: %v", err)
+	}
+	t.Cleanup(func() {
+		if _, err := rigSQL(fmt.Sprintf(`DELETE FROM git_provider WHERE "gitProviderId" = '%s'`, id)); err != nil {
+			t.Logf("removing the GitHub provider %s: %v", id, err)
+		}
+	})
+	return id
+}
+
 // StartRigVault starts a disposable OpenBao dev-mode container as a sibling
 // of the acceptance rig, joined to dokploy-network, and returns the address
 // vaultProvider.testConnection can reach it at plus its root token. It

@@ -24,6 +24,7 @@ type resourceModel struct {
 	Scaleway          types.Object `tfsdk:"scaleway"`
 	Phase             types.Object `tfsdk:"phase"`
 	AWSParameterStore types.Object `tfsdk:"aws_parameter_store"`
+	OnePassword       types.Object `tfsdk:"onepassword"`
 	Assignments       types.List   `tfsdk:"assignments"`
 	VerifyConnection  types.Bool   `tfsdk:"verify_connection"`
 	CreatedAt         types.String `tfsdk:"created_at"`
@@ -108,6 +109,13 @@ type awsParameterStoreModel struct {
 	SecretAccessKeyWoVersion types.Int64  `tfsdk:"secret_access_key_wo_version"`
 	Endpoint                 types.String `tfsdk:"endpoint"`
 	ParameterPath            types.String `tfsdk:"parameter_path"`
+}
+
+type onePasswordModel struct {
+	ServiceAccountToken          types.String `tfsdk:"service_account_token"`
+	ServiceAccountTokenWo        types.String `tfsdk:"service_account_token_wo"`
+	ServiceAccountTokenWoVersion types.Int64  `tfsdk:"service_account_token_wo_version"`
+	EnvironmentID                types.String `tfsdk:"environment_id"`
 }
 
 type assignmentModel struct {
@@ -205,6 +213,15 @@ func awsParameterStoreAttrTypes() map[string]attr.Type {
 		"secret_access_key_wo_version": types.Int64Type,
 		"endpoint":                     types.StringType,
 		"parameter_path":               types.StringType,
+	}
+}
+
+func onePasswordAttrTypes() map[string]attr.Type {
+	return map[string]attr.Type{
+		"service_account_token":            types.StringType,
+		"service_account_token_wo":         types.StringType,
+		"service_account_token_wo_version": types.Int64Type,
+		"environment_id":                   types.StringType,
 	}
 }
 
@@ -390,6 +407,22 @@ func expandAWSParameterStoreConfig(ctx context.Context, obj, cfgObj types.Object
 	}
 }
 
+func expandOnePasswordConfig(ctx context.Context, obj, cfgObj types.Object, diags *diag.Diagnostics) *client.VaultOnePasswordConfig {
+	var m, wo onePasswordModel
+	if !decodeBlock(ctx, obj, &m, diags) {
+		return nil
+	}
+	decodeBlock(ctx, cfgObj, &wo, diags)
+	if diags.HasError() {
+		return nil
+	}
+	return &client.VaultOnePasswordConfig{
+		ProviderType:        client.VaultProviderTypeOnePassword,
+		ServiceAccountToken: tfutil.SecretToCreate(m.ServiceAccountToken, wo.ServiceAccountTokenWo),
+		EnvironmentID:       m.EnvironmentID.ValueString(),
+	}
+}
+
 // expandConfig picks the one populated config block out of m (the
 // ConfigValidators ExactlyOneOf on the resource guarantees exactly one is
 // set by the time Create/Update run) and returns the built client struct
@@ -414,10 +447,12 @@ func expandConfig(ctx context.Context, m, cfg resourceModel, diags *diag.Diagnos
 		return expandPhaseConfig(ctx, m.Phase, cfg.Phase, diags), client.VaultProviderTypePhase
 	case !m.AWSParameterStore.IsNull():
 		return expandAWSParameterStoreConfig(ctx, m.AWSParameterStore, cfg.AWSParameterStore, diags), client.VaultProviderTypeAWSParameterStore
+	case !m.OnePassword.IsNull():
+		return expandOnePasswordConfig(ctx, m.OnePassword, cfg.OnePassword, diags), client.VaultProviderTypeOnePassword
 	default:
 		diags.AddError(
 			"Building vault provider config",
-			"exactly one of hashicorp, infisical, aws, doppler, azure, scaleway, phase, or aws_parameter_store must be set; "+
+			"exactly one of hashicorp, infisical, aws, doppler, azure, scaleway, phase, aws_parameter_store, or onepassword must be set; "+
 				"the resource's ConfigValidators should have caught this before Create or Update ran",
 		)
 		return nil, ""
@@ -602,7 +637,23 @@ func flattenAWSParameterStoreConfig(ctx context.Context, c *client.VaultAWSParam
 	return obj
 }
 
-// flattenConfig nulls all six config blocks in m, then sets whichever one
+func flattenOnePasswordConfig(ctx context.Context, c *client.VaultOnePasswordConfig, planObj types.Object, diags *diag.Diagnostics) types.Object {
+	if c == nil {
+		return types.ObjectNull(onePasswordAttrTypes())
+	}
+	var p onePasswordModel
+	hasPlan := decodeBlock(ctx, planObj, &p, diags)
+	obj, d := types.ObjectValue(onePasswordAttrTypes(), map[string]attr.Value{
+		"service_account_token":            secretState(hasPlan, p.ServiceAccountToken, c.ServiceAccountToken),
+		"service_account_token_wo":         types.StringNull(),
+		"service_account_token_wo_version": p.ServiceAccountTokenWoVersion,
+		"environment_id":                   types.StringValue(c.EnvironmentID),
+	})
+	diags.Append(d...)
+	return obj
+}
+
+// flattenConfig nulls all config blocks in m, then sets whichever one
 // matches cfg's concrete type - the union round-trip's inverse of
 // expandConfig. Create and Update call it on the very struct they just sent
 // the server, to normalize state to a byte-perfect reflection of what was
@@ -618,6 +669,7 @@ func flattenConfig(ctx context.Context, cfg any, m *resourceModel, diags *diag.D
 	m.Scaleway = types.ObjectNull(scalewayAttrTypes())
 	m.Phase = types.ObjectNull(phaseAttrTypes())
 	m.AWSParameterStore = types.ObjectNull(awsParameterStoreAttrTypes())
+	m.OnePassword = types.ObjectNull(onePasswordAttrTypes())
 
 	switch c := cfg.(type) {
 	case *client.VaultHashicorpConfig:
@@ -636,6 +688,8 @@ func flattenConfig(ctx context.Context, cfg any, m *resourceModel, diags *diag.D
 		m.Phase = flattenPhaseConfig(ctx, c, plan.Phase, diags)
 	case *client.VaultAWSParameterStoreConfig:
 		m.AWSParameterStore = flattenAWSParameterStoreConfig(ctx, c, plan.AWSParameterStore, diags)
+	case *client.VaultOnePasswordConfig:
+		m.OnePassword = flattenOnePasswordConfig(ctx, c, plan.OnePassword, diags)
 	}
 }
 
@@ -661,6 +715,8 @@ func secretsOf(cfg any) []string {
 		return []string{c.Token}
 	case *client.VaultAWSParameterStoreConfig:
 		return []string{c.SecretAccessKey}
+	case *client.VaultOnePasswordConfig:
+		return []string{c.ServiceAccountToken}
 	default:
 		return nil
 	}

@@ -52,7 +52,7 @@ func flatten(s *client.Schedule, out *model) {
 func NewDataSource() datasource.DataSource {
 	child := dsutil.Child{
 		Kind: "schedule",
-		What: "a scheduled job of an application, a compose service or a server that already exists in Dokploy",
+		What: "a scheduled job of an application, a compose service, a database or a server that already exists in Dokploy",
 		Example: "data \"dokploy_schedule\" \"cleanup\" {\n  service_id    = data.dokploy_application.web.id\n" +
 			"  schedule_type = \"application\"\n  name          = \"cleanup\"\n}",
 		Note: "A schedule of type `dokploy-server` has no parent. Look it up by `id`.",
@@ -62,8 +62,8 @@ func NewDataSource() datasource.DataSource {
 		Description: child.Description(),
 		Attributes: map[string]schema.Attribute{
 			"id":              child.IDAttribute("service_id"),
-			"service_id":      dsutil.LookupString("Id of the application, compose service or server that owns the schedule. Set it with `schedule_type` and `name`."),
-			"schedule_type":   dsutil.LookupString("Type of the parent: `application`, `compose`, `server` or `dokploy-server`."),
+			"service_id":      dsutil.LookupString("Id of the application, compose service, database or server that owns the schedule. Set it with `schedule_type` and `name`."),
+			"schedule_type":   dsutil.LookupString("Type of the parent: `application`, `compose`, `server`, `dokploy-server`, `postgres`, `mysql`, `mariadb`, `mongo`, `redis` or `libsql`."),
 			"name":            dsutil.LookupString("Display name of the schedule."),
 			"cron_expression": dsutil.String("Cron expression of the schedule."),
 			"command":         dsutil.String("Command that the job runs."),

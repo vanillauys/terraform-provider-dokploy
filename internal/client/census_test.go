@@ -42,7 +42,12 @@ import (
 //	json.dump(dict(sorted(out.items())),sys.stdout,indent=1)
 //	' > internal/client/testdata/endpoint-fields.json
 //
-// Snapshot taken against Dokploy v0.32.0 on 2026-12-24. Against the
+// Snapshot taken against Dokploy v0.32.1 on 2026-12-30. Against the v0.32.0
+// snapshot, application.update, application.saveGithubProvider and
+// compose.update gain triggerTags, and schedule.create and schedule.update
+// gain the six database id columns. See doc.go "# v0.32.1 census".
+//
+// The v0.32.0 snapshot of 2026-12-24: against the
 // v0.31.13 snapshot it adds mcp.updateSettings, mcp.revokeConnection,
 // previewDeployment.create and deploy, and the resourceLimitProfile
 // endpoints. The notification endpoints gain projectIds, user.createApiKey
@@ -296,12 +301,13 @@ var censusExempt = map[string]map[string]string{
 	// schedule.update accepts the parent columns but sets one without
 	// clearing the others, so a retarget leaves two parents on the record.
 	// schedule_type and service_id are RequiresReplace instead.
-	"schedule.update": {
-		"applicationId": "parent is RequiresReplace; schedule.update corrupts on retarget",
-		"composeId":     "parent is RequiresReplace; schedule.update corrupts on retarget",
-		"serverId":      "parent is RequiresReplace; schedule.update corrupts on retarget",
-		"createdAt":     "server-generated; not user configuration",
-	},
+	"schedule.update": mergeExemptions(
+		map[string]string{"createdAt": "server-generated; not user configuration"},
+		sameReason("parent is RequiresReplace; schedule.update corrupts on retarget",
+			"applicationId", "composeId", "serverId",
+			"postgresId", "mysqlId", "mariadbId", "mongoId", "redisId", "libsqlId",
+		),
+	),
 	"schedule.create": {
 		"createdAt":  "server-generated; not user configuration",
 		"scheduleId": "server-generated; the create endpoint assigns it",
@@ -483,7 +489,7 @@ var censusExempt = map[string]map[string]string{
 			"shmSize":           shmSizeReason,
 		},
 		sameReason("set through the application.save*Provider endpoints (dialect A), which the Dokploy UI uses",
-			"sourceType", "triggerType", "watchPaths", "enableSubmodules",
+			"sourceType", "triggerType", "triggerTags", "watchPaths", "enableSubmodules",
 			"repository", "owner", "branch", "buildPath", "githubId",
 			"gitlabId", "gitlabProjectId", "gitlabRepository", "gitlabOwner", "gitlabBranch", "gitlabBuildPath", "gitlabPathNamespace",
 			"bitbucketId", "bitbucketRepository", "bitbucketOwner", "bitbucketBranch", "bitbucketBuildPath", "bitbucketRepositorySlug",

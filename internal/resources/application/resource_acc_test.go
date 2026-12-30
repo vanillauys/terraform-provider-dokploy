@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -322,21 +323,18 @@ resource "dokploy_application" "test" {
 	})
 }
 
-// GitHub source needs a GitHub App installed in the instance — a manual,
-// browser-bound prerequisite (spec §12). Gated behind an env var.
+// TestAccApplication_githubSource runs the github block against a seeded
+// provider row. A v1.17.0 state has no trigger_tags in the block, so the
+// first two steps also prove that the upgrade plans no change.
 func TestAccApplication_githubSource(t *testing.T) {
-	githubID := os.Getenv("DOKPLOY_ACC_GITHUB_ID")
-	if githubID == "" {
-		t.Skip("DOKPLOY_ACC_GITHUB_ID not set; skipping github-source test (requires a GitHub App in the instance)")
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("TF_ACC not set")
 	}
+	acctest.SkipWithoutTerraformRegistry(t)
+	githubID := acctest.SeedGithubProvider(t)
 	name := acctest.RandomName("app-gh")
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheck(t) },
-		ProtoV6ProviderFactories: acctest.ProviderFactories(),
-		CheckDestroy:             checkApplicationDestroy,
-		Steps: []resource.TestStep{
-			{
-				Config: fmt.Sprintf(`
+	config := func(trigger string) string {
+		return fmt.Sprintf(`
 resource "dokploy_project" "test" {
   name = %q
 }
@@ -350,13 +348,43 @@ resource "dokploy_application" "test" {
     repository = "vanillauys-app"
     branch     = "master"
     github_id  = %q
+%s
   }
 
   deploy_on_change = false
-}`, name+"-proj", name, githubID),
-				Check: resource.TestCheckResourceAttr("dokploy_application.test", "github.owner", "vanillauys"),
+}`, name+"-proj", name, githubID, trigger)
+	}
+	step := func(trigger string, wantTags ...string) resource.TestStep {
+		return resource.TestStep{
+			ProtoV6ProviderFactories: acctest.ProviderFactories(),
+			Config:                   config(trigger),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr("dokploy_application.test", "github.owner", "vanillauys"),
+				checkApplicationServer("dokploy_application.test", func(a *client.Application) error {
+					if !slices.Equal(a.TriggerTags, wantTags) {
+						return fmt.Errorf("server triggerTags = %v, want %v", a.TriggerTags, wantTags)
+					}
+					return nil
+				}),
+			),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 			},
-		},
+		}
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkApplicationDestroy,
+		Steps: append(acctest.UpgradeSteps("1.17.0", config("")),
+			step(`    trigger_type = "tag"
+    trigger_tags = ["v*", "!v0*"]`, "v*", "!v0*"),
+			resource.TestStep{
+				ProtoV6ProviderFactories: acctest.ProviderFactories(),
+				Config:                   config(`    trigger_tags = [" v1"]`),
+				ExpectError:              regexp.MustCompile(`trigger_tags\[0\] must not be empty`),
+			},
+			step(`    trigger_type = "tag"`),
+		),
 	})
 }
 

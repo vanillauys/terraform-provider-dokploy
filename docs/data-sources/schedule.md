@@ -3,7 +3,7 @@
 page_title: "dokploy_schedule Data Source - dokploy"
 subcategory: "Schedules and networks"
 description: |-
-  Looks up a scheduled job of an application, a compose service or a server that already exists in Dokploy:
+  Looks up a scheduled job of an application, a compose service, a database or a server that already exists in Dokploy:
   
   data "dokploy_schedule" "cleanup" {
     service_id    = data.dokploy_application.web.id
@@ -17,7 +17,7 @@ description: |-
 
 # dokploy_schedule (Data Source)
 
-Looks up a scheduled job of an application, a compose service or a server that already exists in Dokploy:
+Looks up a scheduled job of an application, a compose service, a database or a server that already exists in Dokploy:
 
 ```terraform
 data "dokploy_schedule" "cleanup" {
@@ -52,8 +52,8 @@ data "dokploy_schedule" "cleanup" {
 
 - `id` (String) Schedule id. Set it for a lookup by id, or leave it unset and set `service_id` with the distinguishing attributes.
 - `name` (String) Display name of the schedule.
-- `schedule_type` (String) Type of the parent: `application`, `compose`, `server` or `dokploy-server`.
-- `service_id` (String) Id of the application, compose service or server that owns the schedule. Set it with `schedule_type` and `name`.
+- `schedule_type` (String) Type of the parent: `application`, `compose`, `server`, `dokploy-server`, `postgres`, `mysql`, `mariadb`, `mongo`, `redis` or `libsql`.
+- `service_id` (String) Id of the application, compose service, database or server that owns the schedule. Set it with `schedule_type` and `name`.
 
 ### Read-Only
 

@@ -17,14 +17,14 @@ Manage [Dokploy](https://dokploy.com) resources with Terraform:
 - **Routing**: domains, published ports, Traefik redirects, HTTP basic auth, and TLS certificates
 - **Storage**: bind, volume, and file mounts on any service
 - **Backups**: S3-compatible destinations, scheduled database dumps, Docker volume archives, and a scheduled backup of the Dokploy host
-- **Schedules**: cron jobs on a service, a remote server, or the Dokploy host
+- **Schedules**: cron jobs on a service, a database, a remote server, or the Dokploy host
 - **Networks**: Docker bridge and overlay networks, attached to any service
 - **Servers**: remote worker and build servers, the SSH keys that reach them, and the settings of the Dokploy host (dashboard domain, server IP, cleanup, build concurrency, telemetry providers)
 - **Telemetry**: Loki, Datadog, Better Stack, Elasticsearch, Splunk HEC, AWS CloudWatch, Prometheus remote write, New Relic, and InfluxDB destinations for the container logs and host metrics that a Vector agent on the Dokploy host ships
 - **Git providers**: GitLab, Bitbucket, Gitea, and Azure DevOps connections, and lookups of GitHub Apps
 - **Registries**: container registry logins for private images and built images
 - **Notifications**: Slack, Discord, Telegram, email, Resend, Gotify, ntfy, Mattermost, Lark, Microsoft Teams, Pushover, and custom webhooks
-- **Vault providers**: HashiCorp Vault or OpenBao, Infisical, AWS Secrets Manager, Doppler, Azure Key Vault, Scaleway, Phase.dev, and AWS Systems Manager Parameter Store connections for runtime secrets
+- **Vault providers**: HashiCorp Vault or OpenBao, Infisical, AWS Secrets Manager, Doppler, Azure Key Vault, Scaleway, Phase.dev, AWS Systems Manager Parameter Store, and 1Password connections for runtime secrets
 - **Organization and access**: the organization record and its sign-in requirement, users with an initial password, per-user permissions, and API keys with full or limited access
 - **AI settings**: OpenAI-compatible endpoints for Dokploy's AI features
 - **Connection checks**: `verify_connection` tests the credentials of a registry, a destination, an AI endpoint, a git provider, or a notification channel, and the SSH connection of a server
@@ -37,7 +37,7 @@ once.
 The provider works with Terraform 1.5 or later and with OpenTofu. The
 write-only companions of the secret attributes (`<name>_wo`) need Terraform
 1.11 or later; a configuration without them works on 1.5. The provider targets
-**Dokploy v0.32.0**. The acceptance suite tests the pinned Dokploy release on
+**Dokploy v0.32.1**. The acceptance suite tests the pinned Dokploy release on
 every pull request and every night. The suite does not test older releases. A
 server older than the pinned version can reject a field that a newer Dokploy
 introduced. If your server is older, upgrade it to the pinned version or later

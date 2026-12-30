@@ -69,3 +69,16 @@ resource "dokploy_vault_provider" "ssm" {
 
   assignments = []
 }
+
+# 1Password Environments, through a service account (Dokploy v0.32.1 and later).
+resource "dokploy_vault_provider" "onepassword" {
+  name = "onepassword"
+
+  onepassword = {
+    service_account_token_wo         = var.onepassword_token
+    service_account_token_wo_version = 1
+    environment_id                   = var.onepassword_environment_id
+  }
+
+  assignments = []
+}

@@ -17,8 +17,8 @@ func TestFlattenReadsTheParentNamedByScheduleType(t *testing.T) {
 	s := &client.Schedule{
 		ScheduleID: "s1", Name: "nightly", CronExpression: "0 3 * * *",
 		Command: "echo hi", ShellType: "bash", ScheduleType: "compose",
-		ApplicationID: strPtr("stale-app"), ComposeID: strPtr("comp1"),
-		Enabled: boolPtr(true),
+		ScheduleParent: client.ScheduleParent{ApplicationID: strPtr("stale-app"), ComposeID: strPtr("comp1")},
+		Enabled:        boolPtr(true),
 	}
 	var out resourceModel
 	flatten(s, &out)
@@ -64,6 +64,12 @@ func TestCreateRequestPopulatesExactlyOneParentColumn(t *testing.T) {
 		{"application", "app1", "applicationId"},
 		{"compose", "comp1", "composeId"},
 		{"server", "srv1", "serverId"},
+		{"postgres", "pg1", "postgresId"},
+		{"mysql", "my1", "mysqlId"},
+		{"mariadb", "ma1", "mariadbId"},
+		{"mongo", "mo1", "mongoId"},
+		{"redis", "re1", "redisId"},
+		{"libsql", "li1", "libsqlId"},
 		{"dokploy-server", "", ""},
 	} {
 		t.Run(tc.schedType, func(t *testing.T) {
@@ -76,6 +82,17 @@ func TestCreateRequestPopulatesExactlyOneParentColumn(t *testing.T) {
 				"applicationId": req.ApplicationID,
 				"composeId":     req.ComposeID,
 				"serverId":      req.ServerID,
+				"postgresId":    req.PostgresID,
+				"mysqlId":       req.MysqlID,
+				"mariadbId":     req.MariadbID,
+				"mongoId":       req.MongoID,
+				"redisId":       req.RedisID,
+				"libsqlId":      req.LibsqlID,
+			}
+			var out resourceModel
+			flatten(&client.Schedule{ScheduleType: tc.schedType, ScheduleParent: req.ScheduleParent}, &out)
+			if out.ServiceID.ValueString() != tc.id {
+				t.Errorf("service_id reads back as %q, want %q", out.ServiceID.ValueString(), tc.id)
 			}
 			var set []string
 			for col, v := range got {
@@ -174,7 +191,7 @@ func TestFlattenEmptyStringsBecomeNull(t *testing.T) {
 func TestFlattenEmptyParentColumnBecomesNullServiceID(t *testing.T) {
 	s := &client.Schedule{
 		ScheduleID: "s1", ScheduleType: "application",
-		ApplicationID: strPtr(""), Enabled: boolPtr(true),
+		ScheduleParent: client.ScheduleParent{ApplicationID: strPtr("")}, Enabled: boolPtr(true),
 	}
 
 	var out resourceModel

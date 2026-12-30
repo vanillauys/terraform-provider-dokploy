@@ -56,7 +56,7 @@ func (d *vaultProviderDataSource) Schema(_ context.Context, _ datasource.SchemaR
 	}
 	attrs := lookup.Attributes()
 	attrs["provider_type"] = dsutil.String("Kind of vault: `hashicorp` (also OpenBao), `infisical`, `aws`, `doppler`, `azure`, `scaleway`, " +
-		"`phase`, or `aws-parameter-store`.")
+		"`phase`, `aws-parameter-store`, or `onepassword`.")
 	attrs["assignments"] = schema.ListNestedAttribute{
 		Computed:    true,
 		Description: "Projects, and optionally specific environments in them, that can use this vault provider.",

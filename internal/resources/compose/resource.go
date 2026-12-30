@@ -221,6 +221,7 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			Description: "Which git event triggers an auto-deploy: `push` or `tag`.",
 			Validators:  []validator.String{stringvalidator.OneOf("push", "tag")},
 		},
+		"trigger_tags": tfutil.TriggerTagsAttribute(),
 		"watch_paths": schema.ListAttribute{
 			Optional:    true,
 			ElementType: types.StringType,

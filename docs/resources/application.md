@@ -349,6 +349,7 @@ Required:
 Optional:
 
 - `build_path` (String) Path inside the repository to build from.
+- `trigger_tags` (List of String) Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = "tag"`. Omit it to deploy on every tag. Dokploy v0.32.1 added this attribute.
 - `trigger_type` (String) The git event that starts an auto-deploy: `push` or `tag`. Dokploy writes this field on each source save, whether or not the request carries it. The field therefore always has a value, and Terraform must manage it.
 
 

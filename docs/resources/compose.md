@@ -66,8 +66,8 @@ resource "dokploy_compose" "from_github" {
 
   compose_path = "./deploy/docker-compose.yml"
   auto_deploy  = true
-  trigger_type = "push"
-  watch_paths  = ["deploy/**"]
+  trigger_type = "tag"
+  trigger_tags = ["v*"] # Dokploy v0.32.1 and later.
 }
 
 # From a plain git remote, run as a Docker Swarm stack.
@@ -172,6 +172,7 @@ output "compose_deploy_webhook" {
 - `server_id` (String) Id of the remote server that runs the service. Defaults to the Dokploy host.
 - `service_networks` (Attributes Set) Docker network attachments per compose service, available since Dokploy v0.30.0. Each entry names one compose service, the Dokploy network ids to attach, and the `dokploy-network` setting. The attachments apply on the next deploy. (see [below for nested schema](#nestedatt--service_networks))
 - `suffix` (String) Suffix for the generated resource names when `randomize` is `true`.
+- `trigger_tags` (List of String) Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = "tag"`. Omit it to deploy on every tag. Dokploy v0.32.1 added this attribute.
 - `trigger_type` (String) Which git event triggers an auto-deploy: `push` or `tag`.
 - `watch_paths` (List of String) Auto-deploy only when a change touches one of these paths.
 

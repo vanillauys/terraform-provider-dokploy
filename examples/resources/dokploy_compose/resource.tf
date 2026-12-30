@@ -45,8 +45,8 @@ resource "dokploy_compose" "from_github" {
 
   compose_path = "./deploy/docker-compose.yml"
   auto_deploy  = true
-  trigger_type = "push"
-  watch_paths  = ["deploy/**"]
+  trigger_type = "tag"
+  trigger_tags = ["v*"] # Dokploy v0.32.1 and later.
 }
 
 # From a plain git remote, run as a Docker Swarm stack.

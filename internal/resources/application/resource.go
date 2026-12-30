@@ -105,6 +105,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 						"The field therefore always has a value, and Terraform must manage it.",
 					Validators: []validator.String{stringvalidator.OneOf("push", "tag")},
 				},
+				"trigger_tags": tfutil.TriggerTagsAttribute(),
 			},
 		},
 		"git": schema.SingleNestedAttribute{
