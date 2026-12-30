@@ -673,11 +673,8 @@ func (r *applicationResource) newestDeploymentID(ctx context.Context, id string)
 // only change because this deploy created a record. On create the id is empty
 // (no deployments yet), so the gate is inert and the first poll is trusted.
 //
-// Measured against the live rig (v0.29.13, 2026-07-25), application.deploy
-// commits both status="running" and the new deployment row before its HTTP
-// response returns, so the gate is already satisfied on the very first poll
-// and costs no wall-clock time — but nothing in the API contract promises that
-// ordering, and this makes the waiter correct without relying on it.
+// The deploy endpoint only adds a job to a queue (v0.32.1), so the first polls
+// can still see the previous deploy.
 //
 // Deployment history is read at most twice per wait, not once per poll as
 // before: once for the gate (which then latches) and once more only if the
@@ -688,11 +685,6 @@ func (r *applicationResource) newestDeploymentID(ctx context.Context, id string)
 func (r *applicationResource) fetchStatus(id, priorDeploymentID string) deploy.Fetch {
 	started := priorDeploymentID == ""
 	return func(ctx context.Context) (deploy.Status, string, error) {
-		app, err := r.client.GetApplication(ctx, id)
-		if err != nil {
-			return "", "", err
-		}
-		status := deploy.Status(app.ApplicationStatus)
 		if !started {
 			ds, derr := r.client.ListDeployments(ctx, "application", id)
 			// Fail open. If the history cannot be read we have no way to gate,
@@ -706,6 +698,15 @@ func (r *applicationResource) fetchStatus(id, priorDeploymentID string) deploy.F
 				return deploy.StatusRunning, "", nil
 			}
 		}
+		// Read the status after the gate, never before it. The Dokploy worker
+		// sets "running" and then creates the deployment row, so a status read
+		// after the new row is about this deploy. A status read before it can
+		// be the "done" of the previous one.
+		app, err := r.client.GetApplication(ctx, id)
+		if err != nil {
+			return "", "", err
+		}
+		status := deploy.Status(app.ApplicationStatus)
 		if status != deploy.StatusError {
 			return status, "", nil
 		}
