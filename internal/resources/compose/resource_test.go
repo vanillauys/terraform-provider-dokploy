@@ -2,7 +2,12 @@ package compose
 
 import (
 	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -11,6 +16,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+
+	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
+	"github.com/vanillauys/terraform-provider-dokploy/internal/deploy"
 )
 
 // nullObjectValue builds an all-null tftypes value matching the schema, the
@@ -141,6 +149,53 @@ func TestSourceBlocksRoundTripThroughState(t *testing.T) {
 	}
 	if back.Raw != nil {
 		t.Errorf("raw block = %+v, want nil", back.Raw)
+	}
+}
+
+// The deploy can start between the two reads of one poll. The server here
+// starts it directly after the first read, whichever read that is. A status
+// read before the gate is then the "done" of the previous deploy.
+func TestFetchStatusWhenTheDeployStartsBetweenTheReads(t *testing.T) {
+	var reads atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		status, id := "done", "dep-old"
+		if reads.Add(1) > 1 {
+			status, id = "running", "dep-new"
+		}
+		if r.URL.Path == "/api/deployment.allByType" {
+			_, _ = fmt.Fprintf(w, `[{"deploymentId":%q}]`, id)
+			return
+		}
+		_, _ = fmt.Fprintf(w, `{"composeId":"c1","composeStatus":%q}`, status)
+	}))
+	defer srv.Close()
+	c, err := client.New(srv.URL, "k", false, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fetch := (&composeResource{client: c}).fetchStatus("c1", "dep-old")
+	for poll := range 3 {
+		if status, _, err := fetch(context.Background()); err != nil || status != deploy.StatusRunning {
+			t.Fatalf("poll %d: status = %q, err = %v, want running", poll+1, status, err)
+		}
+	}
+}
+
+// An unreadable history opens the gate, but an unreadable service must stop
+// the wait with the error of the server.
+func TestFetchStatusReportsAnUnreadableService(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = fmt.Fprint(w, `{"message":"Compose not found"}`)
+	}))
+	defer srv.Close()
+	c, err := client.New(srv.URL, "k", false, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = (&composeResource{client: c}).fetchStatus("c1", "dep-old")(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "Compose not found") {
+		t.Fatalf("err = %v, want the message of the server", err)
 	}
 }
 

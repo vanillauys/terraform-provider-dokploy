@@ -86,6 +86,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the update failed, the next plan showed no changes, and Dokploy kept
   the old secret. This applied to each resource with a write-only secret that
   Dokploy can change in place.
+- An update of `dokploy_application` or `dokploy_compose` with
+  `deploy_on_change` always waits for its own deploy. Before, if the deploy
+  started between two reads of one status check, the provider took the result
+  of the previous deploy. The apply then ended too early, and a failed deploy
+  could look like a success.
 - `accessed_servers` and `accessed_git_providers` on `dokploy_user_permissions`
   fail with an error that names the enterprise license. Before, Terraform
   reported an inconsistent result.

@@ -390,11 +390,6 @@ func (r *composeResource) newestDeploymentID(ctx context.Context, id string) str
 func (r *composeResource) fetchStatus(id, priorDeploymentID string) deploy.Fetch {
 	started := priorDeploymentID == ""
 	return func(ctx context.Context) (deploy.Status, string, error) {
-		c, err := r.client.GetCompose(ctx, id)
-		if err != nil {
-			return "", "", err
-		}
-		status := deploy.Status(c.ComposeStatus)
 		if !started {
 			ds, derr := r.client.ListDeployments(ctx, "compose", id)
 			// Fail open: if the history cannot be read there is no way to
@@ -406,6 +401,12 @@ func (r *composeResource) fetchStatus(id, priorDeploymentID string) deploy.Fetch
 				return deploy.StatusRunning, "", nil
 			}
 		}
+		// Read the status after the gate, as application does.
+		c, err := r.client.GetCompose(ctx, id)
+		if err != nil {
+			return "", "", err
+		}
+		status := deploy.Status(c.ComposeStatus)
 		if status != deploy.StatusError {
 			return status, "", nil
 		}
