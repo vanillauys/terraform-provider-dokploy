@@ -33,6 +33,24 @@ func TestRequestSendsEmptyListsNotNull(t *testing.T) {
 	}
 }
 
+// TestCheckLicensed pins the error for a set that Dokploy dropped. The order
+// of the ids does not count.
+func TestCheckLicensed(t *testing.T) {
+	for name, tc := range map[string]struct {
+		want, got []string
+		wantErr   bool
+	}{
+		"both empty":  {[]string{}, nil, false},
+		"other order": {[]string{"a", "b"}, []string{"b", "a"}, false},
+		"dropped":     {[]string{"a"}, nil, true},
+	} {
+		var diags diag.Diagnostics
+		if checkLicensed(&diags, "accessed_servers", tc.want, tc.got); diags.HasError() != tc.wantErr {
+			t.Errorf("%s: checkLicensed gave %v, want an error: %v", name, diags, tc.wantErr)
+		}
+	}
+}
+
 func TestFlattenMapsEveryFlag(t *testing.T) {
 	var diags diag.Diagnostics
 	var m resourceModel

@@ -142,7 +142,6 @@ func TestAccSecurity_writeOnlyPassword(t *testing.T) {
 // password in it loads under the companions with an empty plan, and that
 // the move to the companion is an in-place update.
 func TestAccSecurity_upgradeFromV0_11(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("sec-up")
 	plain := "  password = \"acc-pass-12345\""
 	resource.ParallelTest(t, resource.TestCase{

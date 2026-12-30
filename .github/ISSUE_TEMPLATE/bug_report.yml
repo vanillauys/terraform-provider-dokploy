@@ -20,8 +20,8 @@ body:
     id: dokploy_version
     attributes:
       label: Dokploy version
-      description: Settings > Server in the Dokploy UI.
-      placeholder: "v0.31.4"
+      description: Settings > Web Server in the Dokploy UI.
+      placeholder: "v0.32.1"
     validations:
       required: true
   - type: textarea

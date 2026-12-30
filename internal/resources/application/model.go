@@ -194,7 +194,9 @@ var buildAttrTypes = map[string]attr.Type{
 // deployNeeded: sources, build settings, env and build args trigger deploys.
 // network_ids / detach_dokploy_network are here too: the v0.30.0 release
 // notes say a network attachment change only takes effect on the next
-// deploy.
+// deploy. The settings of the running service (replicas, command, args, the
+// limits, the registries, the build server) follow the same rule:
+// application.update stores them, and only a deploy applies them.
 func deployNeeded(plan, state resourceModel) bool {
 	return !plan.Github.Equal(state.Github) ||
 		!plan.Git.Equal(state.Git) ||
@@ -212,6 +214,16 @@ func deployNeeded(plan, state resourceModel) bool {
 		!plan.EnableSubmodules.Equal(state.EnableSubmodules) ||
 		!plan.NetworkIDs.Equal(state.NetworkIDs) ||
 		!plan.DetachDokployNetwork.Equal(state.DetachDokployNetwork) ||
+		!plan.Replicas.Equal(state.Replicas) ||
+		!plan.CPULimit.Equal(state.CPULimit) ||
+		!plan.MemoryLimit.Equal(state.MemoryLimit) ||
+		!plan.CPUReservation.Equal(state.CPUReservation) ||
+		!plan.MemoryReservation.Equal(state.MemoryReservation) ||
+		!plan.Command.Equal(state.Command) ||
+		!plan.Args.Equal(state.Args) ||
+		!plan.RegistryID.Equal(state.RegistryID) ||
+		!plan.BuildServerID.Equal(state.BuildServerID) ||
+		!plan.BuildRegistryID.Equal(state.BuildRegistryID) ||
 		!plan.Swarm.Equal(state.Swarm)
 }
 

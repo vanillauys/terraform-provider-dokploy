@@ -4,6 +4,8 @@ package userpermissions
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -80,7 +82,7 @@ func (r *permissionsResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"~> The API key's user must be the owner or an admin of the organization, or have a custom role that can " +
 			"update members. Dokploy refuses the call otherwise.\n\n" +
 			"~> `accessed_servers` and `accessed_git_providers` need a Dokploy enterprise license. Without a license, " +
-			"Dokploy ignores the two sets, and the apply of a set with an id fails.",
+			"Dokploy ignores the two sets, and the apply of a set with an id fails with an error that names the license.",
 		Attributes: map[string]schema.Attribute{
 			"id": tfutil.ServerStringAttribute("Same as `user_id`."),
 			"user_id": schema.StringAttribute{
@@ -159,6 +161,18 @@ func flatten(ctx context.Context, m *resourceModel, mem *client.Member, diags *d
 	m.CanDeleteServices = types.BoolValue(mem.CanDeleteServices)
 }
 
+// checkLicensed reports a set that user.assignPermissions dropped. Without an
+// enterprise license the endpoint answers 200 and ignores the two sets, and
+// Terraform would only say that the provider gave an inconsistent result.
+func checkLicensed(diags *diag.Diagnostics, name string, want, got []string) {
+	want, got = slices.Sorted(slices.Values(want)), slices.Sorted(slices.Values(got))
+	if !slices.Equal(want, got) {
+		diags.AddAttributeError(path.Root(name), "Dokploy did not store "+name,
+			fmt.Sprintf("The configuration asks for %q, but Dokploy holds %q after the update. `%s` needs a Dokploy enterprise license: "+
+				"without one, Dokploy ignores the value. Remove the attribute, or activate a license.", want, got, name))
+	}
+}
+
 func request(ctx context.Context, m resourceModel, diags *diag.Diagnostics) client.AssignPermissionsRequest {
 	return client.AssignPermissionsRequest{
 		ID:                      m.UserID.ValueString(),
@@ -194,6 +208,11 @@ func (r *permissionsResource) apply(ctx context.Context, m *resourceModel, diags
 	mem, err := r.client.GetMember(ctx, m.UserID.ValueString())
 	if err != nil {
 		diags.AddError("Reading user permissions after write", err.Error())
+		return
+	}
+	checkLicensed(diags, "accessed_servers", req.AccessedServers, mem.AccessedServers)
+	checkLicensed(diags, "accessed_git_providers", req.AccessedGitProviders, mem.AccessedGitProviders)
+	if diags.HasError() {
 		return
 	}
 	flatten(ctx, m, mem, diags)

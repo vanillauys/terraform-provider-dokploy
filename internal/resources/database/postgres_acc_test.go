@@ -152,7 +152,6 @@ func TestAccPostgres_writeOnlyPassword(t *testing.T) {
 // and that the move to the companion is an in-place update. The pattern is
 // TestAccBackup_upgradeFromV0's.
 func TestAccPostgres_upgradeFromV0_11(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("pg-up")
 	plain := "  database_password = \"acc-password-1\"\n  deploy_on_change  = false"
 	resource.ParallelTest(t, resource.TestCase{

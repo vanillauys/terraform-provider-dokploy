@@ -125,22 +125,15 @@ supports. Copy `imports.tf` into your configuration, and continue with
 The script writes a comment instead of a block for these records:
 
 - The data mount of each database engine.
-- Each vault provider and each user. Dokploy does not return their secrets, so
-  import them by hand.
+- Each vault provider, telemetry provider, Azure DevOps provider, and user.
+  Dokploy does not return their secrets, so import them by hand.
 - Each GitHub App, which has only a data source.
-- A compose service without a complete source, or with a GitLab, Bitbucket,
-  Gitea, or Azure DevOps source. `dokploy_compose` supports these four sources,
-  so import such a service by hand.
+- An application or a compose service without a complete source. The script
+  also skips the child records of that service.
 
-The script does not mention these records at all. Import them by hand:
-
-- Schedules of a database, a remote server, or the Dokploy host.
-- Azure DevOps providers, telemetry providers, tags, patches, and preview
-  deployments.
-- The settings and the backup of the Dokploy host, and the sign-in requirement
-  of an organization.
-
-An API key cannot be imported, because Dokploy returns the key only once.
+The script does not mention preview deployments. Import one by hand if it
+belongs in your configuration. An API key cannot be imported, because Dokploy
+returns the key only once.
 
 ### Import the backup of the Dokploy host
 
@@ -163,20 +156,12 @@ DOKPLOY_DOGFOOD=1 ./dogfood/dry-run.sh
 ```
 
 The script imports the resources, generates the configuration, writes the live
-value of each sensitive attribute into it, and requires an empty second plan.
+value of each sensitive attribute into it, deletes the `app_name` lines, and
+requires an empty second plan.
 It never runs `terraform apply`. On success, it deletes `dogfood/scratch/`. On
 failure, it keeps the directory for inspection. The state and the
 configuration in it hold secrets in cleartext, so delete the directory after
 the inspection.
-
-The script does not delete the `app_name` lines. For a server with services,
-it therefore stops at the second plan with `Dokploy generates app_name`.
-Delete these lines from `dogfood/scratch/generated.tf`, and run the plan again:
-
-```bash
-export TF_CLI_CONFIG_FILE="$PWD/dogfood/scratch/.terraformrc"
-terraform -chdir=dogfood/scratch plan
-```
 
 ## Reference a record without an import
 

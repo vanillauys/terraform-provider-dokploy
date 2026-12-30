@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -225,6 +226,37 @@ resource "dokploy_volume_backup" "redis" {
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 			},
+		},
+	})
+}
+
+// Dokploy cannot stop a database for a backup, and it needs the service name
+// to stop a compose service. The provider rejects both in the plan.
+func TestAccVolumeBackup_rejectsTurnOffAtPlanTime(t *testing.T) {
+	step := func(serviceType, message string) resource.TestStep {
+		return resource.TestStep{
+			Config: fmt.Sprintf(`
+resource "dokploy_volume_backup" "nope" {
+  name            = "nope"
+  service_id      = "no-such-service"
+  service_type    = %q
+  volume_name     = "data"
+  prefix          = "volumes/"
+  cron_expression = "0 6 * * *"
+  destination_id  = "no-such-destination"
+  turn_off        = true
+}
+`, serviceType),
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(message),
+		}
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProviderFactories(),
+		Steps: []resource.TestStep{
+			step("redis", "needs the `service_type`\\s+`application` or `compose`"),
+			step("compose", "needs `service_name`"),
 		},
 	})
 }

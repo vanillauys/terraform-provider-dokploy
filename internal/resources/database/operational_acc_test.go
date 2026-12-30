@@ -309,7 +309,6 @@ resource "dokploy_mongo" "test" {
 // never start a redeploy on the first apply after the upgrade. The pattern
 // is TestAccPostgres_upgradeFromV0_11's.
 func TestAccPostgres_upgradeFromV1_2(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("pg-up12")
 	config := fmt.Sprintf(`
 resource "dokploy_project" "test" {

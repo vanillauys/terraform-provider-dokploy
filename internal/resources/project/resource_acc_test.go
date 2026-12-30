@@ -254,7 +254,6 @@ data "dokploy_environment" "production" {
 // creates the project with v0.13.0 from the registry; step 2 plans the same
 // configuration with the local build and expects no change.
 func TestAccProject_upgradeFromV0_13(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("proj-up")
 	cfg := fmt.Sprintf(`
 resource "dokploy_project" "test" {
@@ -291,7 +290,6 @@ resource "dokploy_project" "test" {
 // service. A v1.13.0 state of each has no value, so step 2 must refresh it
 // in and plan no change. TestAccCompose_upgradeFromV1_13 covers compose.
 func TestAccProject_upgradeFromV1_13(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("proj-up")
 	cfg := fmt.Sprintf(`
 resource "dokploy_project" "test" {

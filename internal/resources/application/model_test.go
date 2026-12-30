@@ -132,11 +132,30 @@ func TestDeployNeededApplication(t *testing.T) {
 			// trap.
 			WatchPaths: types.ListNull(types.StringType),
 			NetworkIDs: types.SetNull(types.StringType),
+			Args:       types.ListNull(types.StringType),
 		}
 	}
 	state, plan := base(), base()
 	if deployNeeded(plan, state) {
 		t.Error("identical models must not trigger a deploy")
+	}
+	for name, change := range map[string]func(*resourceModel){
+		"replicas":           func(m *resourceModel) { m.Replicas = types.Int64Value(2) },
+		"cpu_limit":          func(m *resourceModel) { m.CPULimit = types.StringValue("1") },
+		"memory_limit":       func(m *resourceModel) { m.MemoryLimit = types.StringValue("1") },
+		"cpu_reservation":    func(m *resourceModel) { m.CPUReservation = types.StringValue("1") },
+		"memory_reservation": func(m *resourceModel) { m.MemoryReservation = types.StringValue("1") },
+		"command":            func(m *resourceModel) { m.Command = types.StringValue("sh") },
+		"args":               func(m *resourceModel) { m.Args = types.ListValueMust(types.StringType, nil) },
+		"registry_id":        func(m *resourceModel) { m.RegistryID = types.StringValue("r1") },
+		"build_server_id":    func(m *resourceModel) { m.BuildServerID = types.StringValue("s1") },
+		"build_registry_id":  func(m *resourceModel) { m.BuildRegistryID = types.StringValue("r1") },
+	} {
+		plan = base()
+		change(&plan)
+		if !deployNeeded(plan, state) {
+			t.Errorf("a change of %s must trigger a deploy", name)
+		}
 	}
 	plan = base()
 	plan.Name = types.StringValue("renamed")

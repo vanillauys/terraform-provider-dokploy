@@ -179,6 +179,26 @@ func TestValidateComposeDatabaseType(t *testing.T) {
 	}
 }
 
+// TestValidateComposeTarget pins the two compose backups that Dokploy stores
+// but can never run.
+func TestValidateComposeTarget(t *testing.T) {
+	str := types.StringValue
+	for name, tc := range map[string]struct {
+		m        resourceModel
+		wantAttr string
+	}{
+		"complete":             {resourceModel{ServiceType: str("compose"), ComposeDatabaseType: str("mariadb"), ServiceName: str("db")}, ""},
+		"unknown service name": {resourceModel{ServiceType: str("compose"), ComposeDatabaseType: str("mariadb"), ServiceName: types.StringUnknown()}, ""},
+		"no service name":      {resourceModel{ServiceType: str("compose"), ComposeDatabaseType: str("mariadb")}, "service_name"},
+		"libsql":               {resourceModel{ServiceType: str("compose"), ComposeDatabaseType: str("libsql"), ServiceName: str("db")}, "compose_database_type"},
+		"database parent":      {resourceModel{ServiceType: str("libsql")}, ""},
+	} {
+		if attr, err := validateComposeTarget(tc.m); attr != tc.wantAttr || (err != nil) != (tc.wantAttr != "") {
+			t.Errorf("%s: validateComposeTarget = %q, %v; want %q", name, attr, err, tc.wantAttr)
+		}
+	}
+}
+
 // TestValidateComposeCredentials pins the pairing rule between the engine
 // inside a compose parent and the three credential attributes (issue #71):
 // each engine needs exactly the attributes of its dump command, a database

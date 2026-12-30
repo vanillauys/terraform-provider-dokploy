@@ -214,7 +214,6 @@ func TestAccAPIKey_access(t *testing.T) {
 
 // A v1.15.0 state has no access key. A difference on it would replace the key.
 func TestAccAPIKey_upgradeFromV1_15(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkDestroy,

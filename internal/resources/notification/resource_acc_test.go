@@ -421,7 +421,6 @@ func TestAccNotification_unknownProject(t *testing.T) {
 
 // A v1.15.0 state has no project_ids, and the server reads null.
 func TestAccNotification_upgradeFromV1_15(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkDestroy,

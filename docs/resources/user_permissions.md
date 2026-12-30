@@ -6,7 +6,7 @@ description: |-
   The permissions of one member of the active organization: what a user with the member role can see and do. An admin or the owner has every permission, and Dokploy ignores these flags for them.
   ~> Destroying this resource resets every permission to the Dokploy default: no access. The user account stays.
   ~> The API key's user must be the owner or an admin of the organization, or have a custom role that can update members. Dokploy refuses the call otherwise.
-  ~> accessed_servers and accessed_git_providers need a Dokploy enterprise license. Without a license, Dokploy ignores the two sets, and the apply of a set with an id fails.
+  ~> accessed_servers and accessed_git_providers need a Dokploy enterprise license. Without a license, Dokploy ignores the two sets, and the apply of a set with an id fails with an error that names the license.
 ---
 
 # dokploy_user_permissions (Resource)
@@ -17,7 +17,7 @@ The permissions of one member of the active organization: what a user with the `
 
 ~> The API key's user must be the owner or an admin of the organization, or have a custom role that can update members. Dokploy refuses the call otherwise.
 
-~> `accessed_servers` and `accessed_git_providers` need a Dokploy enterprise license. Without a license, Dokploy ignores the two sets, and the apply of a set with an id fails.
+~> `accessed_servers` and `accessed_git_providers` need a Dokploy enterprise license. Without a license, Dokploy ignores the two sets, and the apply of a set with an id fails with an error that names the license.
 
 ## Example Usage
 

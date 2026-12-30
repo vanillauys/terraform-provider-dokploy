@@ -6,7 +6,7 @@ description: |-
   A Dokploy compose service: a docker-compose project or a Docker Swarm stack.
   Set exactly one of the github, gitlab, bitbucket, gitea, azure_devops, git, or raw source blocks.
   ~> dokploy_compose owns the whole service. An apply of this resource rewrites the source and the operational configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.
-  When deploy_on_change is true, each change to this resource starts a deploy, also a change to name or description. The exceptions are deploy_on_change, deployment_timeout, fresh_volumes, delete_volumes, and assigned_to.
+  When deploy_on_change is true, each change to this resource starts a deploy. The exceptions are name, description, icon, assigned_to, deploy_on_change, deployment_timeout, fresh_volumes, and delete_volumes.
 ---
 
 # dokploy_compose (Resource)
@@ -17,7 +17,7 @@ Set exactly one of the `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`,
 
 ~> `dokploy_compose` owns the whole service. An apply of this resource rewrites the source and the operational configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.
 
-When `deploy_on_change` is `true`, each change to this resource starts a deploy, also a change to `name` or `description`. The exceptions are `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, `delete_volumes`, and `assigned_to`.
+When `deploy_on_change` is `true`, each change to this resource starts a deploy. The exceptions are `name`, `description`, `icon`, `assigned_to`, `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, and `delete_volumes`.
 
 ## Example Usage
 

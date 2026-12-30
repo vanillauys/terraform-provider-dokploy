@@ -145,7 +145,6 @@ func TestAccDestination_writeOnlyKeys(t *testing.T) {
 // credentials in it loads under the companions with an empty plan, and that
 // the move to the companions is an in-place update.
 func TestAccDestination_upgradeFromV0_11(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("dest-up")
 	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\""
 	resource.ParallelTest(t, resource.TestCase{
@@ -187,7 +186,6 @@ func TestAccDestination_upgradeFromV0_11(t *testing.T) {
 // TestAccDestination_upgradeFromV1_12 proves that a v1.12.1 state, which has
 // no encryption attributes, loads with an empty plan.
 func TestAccDestination_upgradeFromV1_12(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	name := acctest.RandomName("dest-up")
 	plain := "  access_key        = \"AKIAACCEPTANCEONLY\"\n  secret_access_key = \"acceptance-only-not-a-real-secret\""
 	resource.ParallelTest(t, resource.TestCase{

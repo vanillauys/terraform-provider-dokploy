@@ -285,7 +285,7 @@ func (r *libsqlResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"command that bypasses the image entrypoint, and `sqld` reads neither variable. The container then runs as a " +
 			"second primary. Set `command` to `sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 " +
 			"--primary-grpc-url http://<primary app_name>:5001`.\n\n" +
-			"When `deploy_on_change` is `true`, each change to this resource starts a deploy, except a change to only `deploy_on_change` or `deployment_timeout`.",
+			"When `deploy_on_change` is `true`, each change to this resource starts a deploy. The exceptions are `name`, `description`, `assigned_to`, `deploy_on_change`, and `deployment_timeout`.",
 		Attributes: attrs,
 	}
 }
@@ -669,7 +669,7 @@ func (r *libsqlResource) Update(ctx context.Context, req resource.UpdateRequest,
 	plan.AssignedTo = tfutil.ApplyAssignment(ctx, &resp.Diagnostics, r.client, plan.AssignedTo, state.AssignedTo,
 		current.AssignedTo, tfutil.ServiceTarget("libsql", id))
 
-	if plan.DeployOnChange.ValueBool() {
+	if plan.DeployOnChange.ValueBool() && tfutil.UpdateNeedsDeploy(&resp.Diagnostics, req) {
 		if err := r.deployAndWait(ctx, &plan); err != nil {
 			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 			resp.Diagnostics.AddError("Deploying libsql service", err.Error())

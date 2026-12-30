@@ -278,7 +278,6 @@ resource "dokploy_web_server_settings" "test" {
 // [], which is also the default. The state also lacks s3_env_auth (v1.15.0),
 // and mcp_enabled (v1.16.0), which the server reads as false, also their default.
 func TestAccWebServerSettings_upgradeFromV1_10(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	config := `resource "dokploy_web_server_settings" "test" {}`
 
 	resource.Test(t, resource.TestCase{

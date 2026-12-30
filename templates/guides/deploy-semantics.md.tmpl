@@ -30,23 +30,19 @@ the resource decides which change deploys:
 
 | Resource | A change that starts a deploy |
 |----------|-------------------------------|
-| `dokploy_application` | The source block, `build`, `env`, `build_args`, `build_secrets`, `create_env_file`, `watch_paths`, `enable_submodules`, `network_ids`, `detach_dokploy_network`, and `swarm` |
+| `dokploy_application` | The source block, `build`, `env`, `build_args`, `build_secrets`, `create_env_file`, `watch_paths`, `enable_submodules`, `network_ids`, `detach_dokploy_network`, `replicas`, `command`, `args`, the CPU and memory settings, `registry_id`, `build_server_id`, `build_registry_id`, and `swarm` |
 | `dokploy_postgres`, `dokploy_mysql`, `dokploy_mariadb`, `dokploy_mongo`, `dokploy_redis` | `docker_image`, the passwords and their `_wo_version`, `env`, `external_port`, `network_ids`, `detach_dokploy_network`, `command`, `args`, the CPU and memory settings, `replicas`, `replica_sets` (MongoDB), and `swarm` |
-| `dokploy_compose` | Each attribute except `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, `delete_volumes`, and `assigned_to` |
-| `dokploy_libsql` | Each attribute except `deploy_on_change` and `deployment_timeout` |
+| `dokploy_compose` | Each attribute except `name`, `description`, `icon`, `assigned_to`, `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, and `delete_volumes` |
+| `dokploy_libsql` | Each attribute except `name`, `description`, `assigned_to`, `deploy_on_change`, and `deployment_timeout` |
 
-Four results of these rules are easy to miss:
+Three results of these rules are easy to miss:
 
-- **On `dokploy_application`, a change of `replicas`, `command`, `args`, or a
-  CPU or memory setting does not deploy.** The provider stores the value, and
-  the value takes effect on the next deploy. Use `swarm.mode` for a replica
-  count that deploys on change.
 - **A change of `trigger_type` or `trigger_tags` deploys at once.** These
   attributes select the git events that start an auto-deploy. On
   `dokploy_application`, they are part of the `github` block, and
   `dokploy_compose` deploys on almost every change.
-- **A change of `name` or `environment_id` also deploys a `dokploy_compose` or
-  a `dokploy_libsql`.** It does not deploy the other services.
+- **A change of `environment_id` also deploys a `dokploy_compose` or a
+  `dokploy_libsql`.** It does not deploy the other services.
 - **A change of `dokploy_environment_variables` or `dokploy_patch` never
   deploys.** Dokploy applies it on the next deploy of the service.
 

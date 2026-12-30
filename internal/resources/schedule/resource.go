@@ -26,6 +26,8 @@ var (
 	_ resource.Resource                = (*scheduleResource)(nil)
 	_ resource.ResourceWithConfigure   = (*scheduleResource)(nil)
 	_ resource.ResourceWithImportState = (*scheduleResource)(nil)
+
+	_ resource.ResourceWithValidateConfig = (*scheduleResource)(nil)
 )
 
 type scheduleResource struct{ client *client.Client }
@@ -53,9 +55,9 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Description: tfutil.CronDescription("0 3 * * *"),
 			},
 			"command": schema.StringAttribute{
-				Required: true,
-				Description: "Command that the job runs in the container of the service. Required for each target, but Dokploy ignores it for " +
-					"`server` and `dokploy-server`. For these two, set `script`.",
+				Optional: true,
+				Description: "Command that the job runs in the container of the service. Required for each target except `server` and " +
+					"`dokploy-server`: Dokploy ignores it for these two, which need `script`.",
 			},
 			"schedule_type": schema.StringAttribute{
 				Required: true,
@@ -84,13 +86,13 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"description": schema.StringAttribute{
 				DeprecationMessage: tfutil.RemovedInDokployV032,
-				Optional: true,
+				Optional:           true,
 				Description: "Free-form description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value " +
 					"stays in the Terraform state only.",
 			},
 			"script": schema.StringAttribute{
 				Optional:    true,
-				Description: "Bash script that a `server` or `dokploy-server` job runs on the host. Dokploy ignores it for each other target.",
+				Description: "Bash script that a `server` or `dokploy-server` job runs on the host. Required for these two, and Dokploy ignores it for each other target.",
 			},
 			"timezone": schema.StringAttribute{
 				Optional: true,
@@ -99,7 +101,7 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"service_name": schema.StringAttribute{
 				Optional:    true,
-				Description: "Name of the service in the compose file whose container runs the command. Set it for each `compose` job: without it, Dokploy finds no container.",
+				Description: "Name of the service in the compose file whose container runs the command. Required for a `compose` job: without it, Dokploy finds no container.",
 			},
 			"app_name": schema.StringAttribute{
 				Computed:      true,
@@ -147,6 +149,31 @@ func (shellDefault) PlanModifyString(ctx context.Context, req planmodifier.Strin
 		resp.PlanValue = types.StringValue("sh")
 	default:
 		resp.PlanValue = types.StringValue("bash")
+	}
+}
+
+// ValidateConfig demands the attribute that the target runs: a job without it
+// applies, and then does nothing or fails on each run.
+func (r *scheduleResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var cfg resourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	if resp.Diagnostics.HasError() || cfg.ScheduleType.IsUnknown() {
+		return
+	}
+	scheduleType := cfg.ScheduleType.ValueString()
+	need := func(name string, value types.String, reason string) {
+		if !value.IsUnknown() && value.ValueString() == "" {
+			resp.Diagnostics.AddAttributeError(path.Root(name), "Invalid schedule configuration",
+				fmt.Sprintf("`%s` is required when `schedule_type` is `%s`: %s.", name, scheduleType, reason))
+		}
+	}
+	if scheduleType == "server" || scheduleType == "dokploy-server" {
+		need("script", cfg.Script, "Dokploy runs the script on the host and ignores `command`")
+		return
+	}
+	need("command", cfg.Command, "Dokploy runs the command in the container of the service")
+	if scheduleType == "compose" {
+		need("service_name", cfg.ServiceName, "Dokploy finds no container without it")
 	}
 }
 

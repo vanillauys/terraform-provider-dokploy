@@ -277,7 +277,6 @@ func TestAccCompose_optionalAttributesRevert(t *testing.T) {
 // dialect B, an omitted key keeps the stored value, verified live on
 // v0.30.5 (2026-09-05).
 func TestAccCompose_upgradeFromV0(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	projectName := acctest.RandomName("compose-proj")
 	name := acctest.RandomName("compose-up")
 
@@ -312,7 +311,6 @@ func TestAccCompose_upgradeFromV0(t *testing.T) {
 // The plan must be empty: the attribute reads the server's false, which is
 // also its default.
 func TestAccCompose_upgradeFromV1_10(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	projectName := acctest.RandomName("compose-proj")
 	name := acctest.RandomName("compose-up")
 
@@ -520,7 +518,6 @@ func TestAccCompose_v030Fields(t *testing.T) {
 	})
 }
 
-
 // TestAccCompose_v0319Fields covers the two Dokploy v0.31.9 additions:
 //
 //   - service_networks.attach_dokploy_network, in an entry without
@@ -615,7 +612,6 @@ data "dokploy_compose" "test" {
 // v1.14.0 adds attach_dokploy_network to service_networks and assigned_to.
 // A v1.13.0 state with a service network entry must plan no change.
 func TestAccCompose_upgradeFromV1_13(t *testing.T) {
-	acctest.SkipWithoutTerraformRegistry(t)
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
 	}
@@ -975,6 +971,8 @@ func TestAccCompose_providerOnlyChangeNoDeploy(t *testing.T) {
 			"  deployment_timeout = \"20m\"\n",
 			"  fresh_volumes = true\n",
 			"  deploy_on_change = false\n",
+			// Not provider-only, but the container does not see it.
+			"  description = \"only on the record\"\n",
 		),
 	})
 }
