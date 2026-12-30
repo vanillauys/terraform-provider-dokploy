@@ -126,7 +126,7 @@ func (d *applicationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 					"certificate_type":                 schema.StringAttribute{Computed: true, Description: "Certificate strategy for the preview domains: `letsencrypt`, `none`, or `custom`."},
 					"custom_cert_resolver":             schema.StringAttribute{Computed: true, Description: "Traefik certificate resolver name, or null."},
 					"https":                            schema.BoolAttribute{Computed: true, Description: "Whether the preview domains are served over HTTPS."},
-					"labels":                           schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Docker labels for the preview containers, or null."},
+					"labels":                           schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "Labels of the pull requests that get a preview, or null for each pull request."},
 					"limit":                            schema.Int64Attribute{Computed: true, Description: "Maximum number of preview deployments that exist at once."},
 					"path":                             schema.StringAttribute{Computed: true, Description: "External path that the preview domains match."},
 					"port":                             schema.Int64Attribute{Computed: true, Description: "Container port that the preview domains forward to."},
@@ -139,14 +139,14 @@ func (d *applicationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Computed:    true,
 				Description: "Rollback settings.",
 				Attributes: map[string]schema.Attribute{
-					"enabled":     schema.BoolAttribute{Computed: true, Description: "Whether Dokploy keeps the image of each successful deploy for a rollback."},
+					"enabled":     schema.BoolAttribute{Computed: true, Description: "Whether Dokploy keeps the image of each deploy for a rollback. It has an effect only together with `registry_id`."},
 					"registry_id": schema.StringAttribute{Computed: true, Description: "Id of the registry that stores the rollback images, or null."},
 				},
 			},
 			"build_server_id":   schema.StringAttribute{Computed: true, Description: "Id of the build server, or null."},
 			"build_registry_id": schema.StringAttribute{Computed: true, Description: "Id of the registry that hands the image from a build server to the application server, or null."},
 			"clean_cache":       schema.BoolAttribute{Computed: true, Description: "Whether Dokploy builds without the Docker layer cache."},
-			"drop_build_path":   schema.StringAttribute{Computed: true, Description: "Path where Dokploy drops an uploaded build archive, or null."},
+			"drop_build_path":   schema.StringAttribute{Computed: true, Description: "Path inside an uploaded archive to build from, or null."},
 		},
 	}
 }

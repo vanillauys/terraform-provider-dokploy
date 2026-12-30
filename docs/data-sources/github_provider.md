@@ -3,7 +3,7 @@
 page_title: "dokploy_github_provider Data Source - dokploy"
 subcategory: "Git providers"
 description: |-
-  Looks up a GitHub App that is registered in Dokploy (Git > GitHub).
+  Looks up a GitHub App that is registered in Dokploy (Settings > Git).
   Use it so that the github_id of dokploy_application is not a hardcoded opaque id:
   
   data "dokploy_github_provider" "main" {
@@ -23,7 +23,7 @@ description: |-
 
 # dokploy_github_provider (Data Source)
 
-Looks up a GitHub App that is registered in Dokploy (Git > GitHub).
+Looks up a GitHub App that is registered in Dokploy (Settings > Git).
 
 Use it so that the `github_id` of `dokploy_application` is not a hardcoded opaque id:
 

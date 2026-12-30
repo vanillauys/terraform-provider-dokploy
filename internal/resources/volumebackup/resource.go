@@ -69,24 +69,18 @@ func (r *volumeBackupResource) Schema(_ context.Context, _ resource.SchemaReques
 				Required:    true,
 				Description: "Key prefix inside the destination bucket, for example `volumes/web/`.",
 			},
-			"cron_expression": schema.StringAttribute{
-				Required:    true,
-				Description: tfutil.CronDescription("0 4 * * *"),
-			},
+			"cron_expression": tfutil.BackupCronAttribute("0 4 * * *"),
 			"destination_id": schema.StringAttribute{
 				Required:    true,
 				Description: "Id of the `dokploy_destination` that receives the archives.",
 			},
-			"enabled": schema.BoolAttribute{
-				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Whether the backup runs. Defaults to `true`. Dokploy leaves this field null for a record " +
-					"from the API alone, which is neither on nor off, and a backup in the " +
-					"configuration that never runs is the worse failure.",
-			},
+			"enabled": tfutil.BackupEnabledAttribute(),
 			"turn_off": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-				Description: "The Dokploy `turnOff` flag, passed through unchanged. The server coerces an absent " +
-					"key and an explicit null to `false`, so this attribute always sends a value.",
+				Description: "Stop the service while Dokploy archives the volume, then start it again. This prevents writes " +
+					"during the archive, but the service is not available. Use it only when `service_type` is " +
+					"`application` or `compose`: for a database service, Dokploy builds no backup command. A compose " +
+					"service also needs `service_name`. Defaults to `false`.",
 			},
 			"keep_latest_count": schema.Int64Attribute{
 				Optional:    true,
@@ -94,7 +88,7 @@ func (r *volumeBackupResource) Schema(_ context.Context, _ resource.SchemaReques
 			},
 			"service_name": schema.StringAttribute{
 				Optional:    true,
-				Description: "Name of the specific container, for compose services with more than one.",
+				Description: "Name of the service in the compose file that uses the volume. With `turn_off = true`, Dokploy stops this service.",
 			},
 			"app_name": schema.StringAttribute{
 				Computed:      true,

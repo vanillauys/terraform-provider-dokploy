@@ -39,19 +39,19 @@ func MysqlKind(c *client.Client) Kind {
 		CredentialAttrs: []CredentialAttr{
 			{
 				TFName:          "database_name",
-				Description:     "Name of the MySQL database.",
+				Description:     "Name of the MySQL database. A change replaces the service.",
 				Required:        true,
 				RequiresReplace: true,
 			},
 			{
 				TFName:          "database_user",
-				Description:     "MySQL user.",
+				Description:     "MySQL user. A change replaces the service.",
 				Required:        true,
 				RequiresReplace: true,
 			},
 			{
 				TFName:      "database_root_password",
-				Description: "MySQL root password. If unset, the server generates one. A change starts a redeploy.",
+				Description: "MySQL root password. If unset, the server generates one. A change starts a redeploy, but an existing database keeps its old password, as for `database_password`.",
 				Sensitive:   true,
 				Computed:    true,
 				// Verified live (2026-07-27): mysql.update alone changes

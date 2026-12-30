@@ -24,7 +24,7 @@ resource "dokploy_telemetry_provider" "loki" {
   name          = "loki"
   provider_type = "loki"
   signals       = ["logs"]
-  endpoint      = "https://logs.example.com/loki/api/v1/push"
+  endpoint      = "https://loki.example.com"
 
   # Write-only: Terraform 1.11 or later. Change the version to start an
   # update when only the token changed.
@@ -41,7 +41,9 @@ resource "dokploy_telemetry_provider" "datadog" {
   name          = "datadog"
   provider_type = "datadog"
   signals       = ["logs", "metrics"]
-  api_key_wo    = var.datadog_api_key
+
+  api_key_wo         = var.datadog_api_key
+  api_key_wo_version = 1
 
   extra_config = {
     site = "datadoghq.eu"
@@ -77,7 +79,7 @@ resource "dokploy_web_server_settings" "this" {
 - `api_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `api_secret`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Do not set it together with `api_secret`. The server does not return the value, so every update sends it. Change `api_secret_wo_version` to start an update when only this value changed.
 - `api_secret_wo_version` (Number) Version of `api_secret_wo`. Change it to start an update when only `api_secret_wo` changed. It needs `api_secret_wo`.
 - `enabled` (Boolean) Whether the Vector agents send data to the destination. Defaults to `true`.
-- `endpoint` (String) URL of the destination, for the types that need one, for example `https://logs.example.com/loki/api/v1/push`. Dokploy does not return the value, so the provider cannot detect a change made outside Terraform.
+- `endpoint` (String) URL of the destination, for the types that need one. For `loki`, set the base URL, for example `https://loki.example.com`: Dokploy adds the path `/loki/api/v1/push`. For `prometheus_remote_write`, set the full URL with the path. Dokploy does not return the value, so the provider cannot detect a change made outside Terraform.
 - `extra_config` (Map of String) Fields that only some types use, for example `region` and `logGroup` for `aws_cloudwatch`, `tenantId` and `username` for `loki`, or `org` and `bucket` for `influxdb`. The keys are the field names of the Dokploy UI form in camel case.
 
 ### Read-Only

@@ -44,8 +44,7 @@ func (r *tagResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 	resp.Schema = schema.Schema{
 		Description: "A label that a project carries. Assign it with `tag_ids` on `dokploy_project`. The Dokploy UI " +
 			"filters the project list by tag.\n\n" +
-			"~> Tag names are unique in the organization. A second tag with the same name fails on apply with the " +
-			"database error that Dokploy returns.",
+			"~> Tag names are unique in the organization. A second tag with the same name fails on apply.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,

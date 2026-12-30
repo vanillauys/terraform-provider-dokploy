@@ -19,20 +19,21 @@ Terraform or OpenTofu. Declare your projects, applications, compose stacks,
 databases, domains, backups, and integrations. `terraform apply` creates
 them, deploys them, and keeps them in sync.
 
-- **48 resources and 45 data sources.** Each one has an acceptance test that
-  runs against a real Dokploy server on every pull request and every night.
+- **54 resources and 48 data sources.** The acceptance tests run against a
+  real Dokploy server on every pull request and every night.
 - **Deploys on change.** A service redeploys when its configuration changes,
   and the apply waits for the deploy to finish.
-- **Secrets stay out of state.** Every secret attribute has a write-only
-  companion (`<name>_wo`) for Terraform 1.11 or later.
+- **Secrets stay out of the state.** Dokploy reads runtime secrets from your
+  secret manager at deploy time. Passwords, tokens, and keys have a
+  write-only companion (`<name>_wo`) for Terraform 1.11 or later.
 - **Docker Swarm settings** on applications and databases: replicas,
   placement, update and rollback policy, health checks, and more.
 - **Connection checks.** `verify_connection = true` tests a registry,
-  destination, git provider, AI endpoint, or notification channel during
-  the apply.
+  destination, git provider, secret manager, AI endpoint, notification
+  channel, or remote server during the apply.
 - **Adoption.** Every resource except `dokploy_api_key` imports, and
-  [a script](dogfood/generate_imports.py) writes the import blocks for a
-  running server.
+  [a script](dogfood/README.md) writes the import blocks for most records of
+  a running server.
 
 [Documentation](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs) ·
 [Get started](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/guides/getting-started) ·
@@ -43,8 +44,8 @@ them, deploys them, and keeps them in sync.
 
 ## Quick start
 
-1. In the Dokploy UI, open **Settings > Profile > API/CLI Keys** and
-   generate an API key.
+1. In the Dokploy UI, open **Settings > Profile**. Under **API keys**, select
+   **Add API key**.
 
 2. Export the server address and the key:
 
@@ -61,7 +62,7 @@ them, deploys them, and keeps them in sync.
      required_providers {
        dokploy = {
          source  = "vanillauys/dokploy"
-         version = "~> 1.14"
+         version = "~> 1.18"
        }
      }
    }
@@ -126,7 +127,7 @@ address with `pulumi config set dokploy:endpoint https://dokploy.example.com`.
 | Argument | Environment variable | Required | Description |
 |----------|----------------------|----------|-------------|
 | `endpoint` | `DOKPLOY_ENDPOINT` | yes | The URL of the Dokploy server, for example `https://dokploy.example.com`. |
-| `api_key` | `DOKPLOY_API_KEY` | yes | An API key from **Settings > Profile > API/CLI Keys**. Sensitive. |
+| `api_key` | `DOKPLOY_API_KEY` | yes | An API key from **Settings > Profile > API keys**. Sensitive. |
 | `insecure` | – | no | Skip the TLS certificate check, for a server with a self-signed certificate. Defaults to `false`. |
 | `headers` | `DOKPLOY_HEADERS` | no | HTTP headers for every request, for a server behind a proxy such as Cloudflare Access. The variable holds a JSON object. Sensitive. |
 
@@ -153,18 +154,17 @@ that it stays out of your repository.
 | 1.0.x – 1.1.0 | v0.30.5 |
 
 - **Dokploy:** the acceptance suite installs the pinned Dokploy release on
-  every pull request and every night. A move of the pin follows each new
-  Dokploy release. The suite does not test older versions. A server older than the pin can
-  reject a field that a newer Dokploy introduced. If your server is older,
-  upgrade it before you apply.
+  every pull request and every night. The suite does not test older versions.
+  A server older than the pin can reject a field that a newer Dokploy
+  introduced. If your server is older, upgrade it before you apply.
 - **Terraform:** 1.5 or later. The write-only attributes (`<name>_wo`) need
   1.11 or later. The nightly run tests Terraform 1.5.7 and the latest
   release.
-- **OpenTofu:** the nightly run tests OpenTofu 1.12.9 with the Terraform
-  Registry address `vanillauys/dokploy`. OpenTofu 1.13 cannot import an ID
-  that starts with `-`
+- **OpenTofu:** the provider is on the OpenTofu registry with the same
+  address, `vanillauys/dokploy`. The nightly run tests OpenTofu 1.12.9.
+  OpenTofu 1.13 reads an import ID that starts with `-` as a flag
   ([opentofu/opentofu#4644](https://github.com/opentofu/opentofu/issues/4644)).
-  The provider is not on the OpenTofu registry yet.
+  For such an ID, run `tofu import -- <address> <id>`.
 
 ## What you can manage
 
@@ -173,20 +173,35 @@ that it stays out of your repository.
 | Projects | [`dokploy_project`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/project), [`dokploy_environment`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/environment), [`dokploy_environment_variables`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/environment_variables), [`dokploy_tag`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/tag) |
 | Services | [`dokploy_application`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/application) (GitHub, GitLab, Bitbucket, Gitea, Azure DevOps, git, or Docker image), [`dokploy_compose`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/compose) (the same sources or an inline file), [`dokploy_patch`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/patch), [`dokploy_preview_deployment`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/preview_deployment) |
 | Databases | [`dokploy_postgres`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/postgres), [`dokploy_mysql`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mysql), [`dokploy_mariadb`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mariadb), [`dokploy_mongo`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mongo), [`dokploy_redis`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/redis), [`dokploy_libsql`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/libsql) |
-| Routing | [`dokploy_domain`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/domain), [`dokploy_port`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/port), [`dokploy_redirect`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/redirect), [`dokploy_security`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/security), [`dokploy_certificate`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/certificate) |
-| Storage and backups | [`dokploy_mount`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mount), [`dokploy_destination`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/destination), [`dokploy_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/backup), [`dokploy_volume_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/volume_backup), [`dokploy_web_server_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/web_server_backup), [`dokploy_network`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/network) |
+| Routing and networks | [`dokploy_domain`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/domain), [`dokploy_port`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/port), [`dokploy_redirect`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/redirect), [`dokploy_security`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/security), [`dokploy_certificate`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/certificate), [`dokploy_network`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/network) |
+| Storage and backups | [`dokploy_mount`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mount), [`dokploy_destination`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/destination), [`dokploy_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/backup), [`dokploy_volume_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/volume_backup), [`dokploy_web_server_backup`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/web_server_backup) |
 | Automation | [`dokploy_schedule`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/schedule) |
+| Secret management | [`dokploy_vault_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/vault_provider) (HashiCorp Vault or OpenBao, Infisical, AWS Secrets Manager, AWS Systems Manager Parameter Store, Doppler, Azure Key Vault, Scaleway Secret Manager, Phase.dev, or 1Password) |
 | Notifications | `dokploy_<channel>_notification` for [Slack](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/slack_notification), [Discord](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/discord_notification), [Telegram](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/telegram_notification), [email](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/email_notification), [Resend](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/resend_notification), [Gotify](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/gotify_notification), [ntfy](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/ntfy_notification), [Mattermost](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/mattermost_notification), [Lark](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/lark_notification), [Microsoft Teams](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/teams_notification), [Pushover](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/pushover_notification), and a [custom webhook](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/custom_notification) |
 | Servers | [`dokploy_server`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/server), [`dokploy_ssh_key`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/ssh_key), [`dokploy_web_server_settings`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/web_server_settings), [`dokploy_telemetry_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/telemetry_provider) |
-| Integrations | [`dokploy_gitlab_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/gitlab_provider), [`dokploy_bitbucket_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/bitbucket_provider), [`dokploy_gitea_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/gitea_provider), [`dokploy_azure_devops_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/azure_devops_provider), [`dokploy_registry`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/registry), [`dokploy_vault_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/vault_provider), [`dokploy_ai`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/ai) |
+| Integrations | [`dokploy_gitlab_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/gitlab_provider), [`dokploy_bitbucket_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/bitbucket_provider), [`dokploy_gitea_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/gitea_provider), [`dokploy_azure_devops_provider`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/azure_devops_provider), [`dokploy_registry`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/registry), [`dokploy_ai`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/ai) |
 | Access | [`dokploy_organization`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/organization), [`dokploy_organization_sign_in_requirement`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/organization_sign_in_requirement), [`dokploy_user`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/user), [`dokploy_user_permissions`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/user_permissions), [`dokploy_api_key`](https://registry.terraform.io/providers/vanillauys/dokploy/latest/docs/resources/api_key) |
 
-Each resource has a data source with the same name, which looks up a record
-by id or by name. The exceptions are `dokploy_environment_variables`,
-`dokploy_user_permissions`, `dokploy_api_key`, `dokploy_web_server_backup`,
+Dokploy reads a secret from the secret manager at deploy time. To use one, put
+`${{vault.<name>.<key>}}` in an `env` attribute, where `<name>` is the name of
+the `dokploy_vault_provider`. In HCL, write `$${{` to escape the first `$`.
+Only the reference enters the state, not the secret. The `assignments`
+attribute selects the projects that can use the secret manager. See
+[Read secrets from a secret manager](docs/guides/secrets.md#read-secrets-from-a-secret-manager).
+
+The passwords, tokens, and keys that you give to a resource have a write-only
+form, `<name>_wo`, which keeps the value out of the state. The exceptions are
+`build_secrets` and `docker.password` on `dokploy_application`, and `headers`
+on `dokploy_custom_notification`. See
+[Secrets and sensitive values](docs/guides/secrets.md#write-only-companions).
+
+Most resources have a data source with the same name. It looks up a record by
+id, or by other attributes such as the name. These resources have no data
+source: `dokploy_environment_variables`, `dokploy_user_permissions`,
+`dokploy_api_key`, `dokploy_web_server_backup`,
 `dokploy_web_server_settings`, `dokploy_preview_deployment`, and
-`dokploy_organization_sign_in_requirement`. The `dokploy_github_provider` data source finds
-a GitHub App, which only the Dokploy UI can create.
+`dokploy_organization_sign_in_requirement`. The `dokploy_github_provider`
+data source finds a GitHub App, which only the Dokploy UI can create.
 
 ## Before you start
 
@@ -227,7 +242,7 @@ them.
   does not deploy its previews again. Use `replace_triggered_by` or the
   Dokploy UI.
 - **`dokploy_server` stores the record only.** It does not install Docker on
-  the machine. Run **Setup Server** in the Dokploy UI after the first apply.
+  the machine. Run **Setup server** in the Dokploy UI after the first apply.
   Select the telemetry providers of a remote server in the Dokploy UI.
   `dokploy_web_server_settings` selects them for the Dokploy host only.
 - **The monitoring agent has no resource.** Configure the Dokploy
@@ -236,11 +251,15 @@ them.
   custom roles have no resource or attribute.** They need an enterprise
   license.
 - **An API key with `access` cannot run every resource.** Dokploy answers
-  401 or 403 when such a key reads servers, destinations, registries,
-  notifications, or API keys. Use a key without `access` for those.
-- **`dokploy_azure_devops_provider` cannot detect a token change.** Dokploy
-  never returns the personal access token, so the provider keeps the value
-  of the configuration.
+  401 or 403 when such a key reads servers, destinations, registries, SSH
+  keys, notifications, or API keys. Use a key without `access` for those.
+- **The provider cannot detect a change of a secret that Dokploy does not
+  return.** It keeps the value of the configuration, and an import leaves
+  the attribute null. This applies to the config block of
+  `dokploy_vault_provider`, the `personal_access_token` of
+  `dokploy_azure_devops_provider`, the `password` of `dokploy_registry`, the
+  `api_key` of `dokploy_ai`, and the endpoint and keys of
+  `dokploy_telemetry_provider`.
 - **A GitLab or Gitea connection needs one browser step.** Terraform stores
   the OAuth application; a person authorizes it once in the Dokploy UI. The
   data sources report `is_configured` for that state. A GitHub App has no
@@ -262,14 +281,14 @@ them.
 - **A `dokploy_libsql` replica needs a `command` override.** Dokploy starts
   `sqld` with a fixed command that ignores `SQLD_NODE` and
   `SQLD_PRIMARY_URL`. Without the override, the container runs as a second
-  primary (verified on Dokploy v0.30.5). The resource page shows the
+  primary. This applies up to Dokploy v0.32.1. The resource page shows the
   `command` that makes it replicate. A replica also cannot have an external
   port.
-- **Names are not unique in Dokploy.** A data source that looks up a record
-  by name fails when more than one record matches. Tag names are the
-  exception. The `dokploy_domain` data source takes an `application_id` or
-  `compose_id` filter, because the same host can attach to more than one
-  service.
+- **Names are not unique in Dokploy.** A data source that looks up a record by
+  name fails when more than one record matches. The names of tags and vault
+  providers are the exception. The `dokploy_domain` data source takes an
+  `application_id` or `compose_id` filter, because the same host can attach to
+  more than one service.
 
 ## Stability
 
@@ -287,7 +306,7 @@ The provider follows [semantic versioning](https://semver.org) from v1.0.0:
 - The Dokploy compatibility pin moves in minor releases, with the census of
   the upstream changes in the [changelog](CHANGELOG.md).
 
-Pin the minor version, for example `~> 1.14`, to get fixes and additions
+Set the version constraint to `~> 1.18` to get fixes and additions
 without a breaking change.
 
 ## Contributing

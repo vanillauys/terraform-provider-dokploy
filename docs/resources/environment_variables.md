@@ -4,26 +4,33 @@ page_title: "dokploy_environment_variables Resource - dokploy"
 subcategory: "Projects and environments"
 description: |-
   The environment variables of one application, compose, or environment, as a map. The resource owns the whole env text of its target: each apply writes every variable in the map, in key order, and removes every other line.
+  ~> A create overwrites the variables that the target already has. A destroy clears all of them. To keep the existing variables, copy them into the map and import the target before the first apply. Use only one resource for each target.
   ~> The target must not manage env itself. dokploy_application, dokploy_compose, and dokploy_environment refresh their env attribute from the server, so a target without lifecycle { ignore_changes = [env] } plans to clear what this resource wrote on its next apply. Add that lifecycle block to the target, and do not set env on it.
-  ~> A change here does not redeploy the service. Dokploy applies the variables on the next deploy of the application or the compose. An environment's shared variables reach a service on its next deploy too.
-  ~> Values are written verbatim: no quotes, no escaping. A value cannot contain a line break; encode such a value first. Comment lines that a person wrote in the Dokploy UI do not survive an apply.
+  ~> A change here does not redeploy the service. Dokploy applies the variables on the next deploy of the application or the compose.
+  -> A service does not receive the variables of its environment by default. It reads one with ${{environment.KEY}} in its own variables; in a Terraform string, write $${{environment.KEY}}. A reference to a variable that does not exist fails the deploy. For the variables of a project, use env on dokploy_project.
+  ~> The provider writes each value as it is. Dokploy reads the text as a dotenv file: it removes the quotes around a value, and # in a value without quotes starts a comment. For a value that contains #, put the quotes in the value, for example "'pass#word'". A value cannot contain a line break; encode such a value first. Comment lines that a person wrote in the Dokploy UI do not survive an apply.
 ---
 
 # dokploy_environment_variables (Resource)
 
 The environment variables of one application, compose, or environment, as a map. The resource owns the whole `env` text of its target: each apply writes every variable in the map, in key order, and removes every other line.
 
+~> **A create overwrites the variables that the target already has. A destroy clears all of them.** To keep the existing variables, copy them into the map and import the target before the first apply. Use only one resource for each target.
+
 ~> **The target must not manage `env` itself.** `dokploy_application`, `dokploy_compose`, and `dokploy_environment` refresh their `env` attribute from the server, so a target without `lifecycle { ignore_changes = [env] }` plans to clear what this resource wrote on its next apply. Add that lifecycle block to the target, and do not set `env` on it.
 
-~> **A change here does not redeploy the service.** Dokploy applies the variables on the next deploy of the application or the compose. An environment's shared variables reach a service on its next deploy too.
+~> **A change here does not redeploy the service.** Dokploy applies the variables on the next deploy of the application or the compose.
 
-~> Values are written verbatim: no quotes, no escaping. A value cannot contain a line break; encode such a value first. Comment lines that a person wrote in the Dokploy UI do not survive an apply.
+-> **A service does not receive the variables of its environment by default.** It reads one with `${{environment.KEY}}` in its own variables; in a Terraform string, write `$${{environment.KEY}}`. A reference to a variable that does not exist fails the deploy. For the variables of a project, use `env` on `dokploy_project`.
+
+~> The provider writes each value as it is. Dokploy reads the text as a dotenv file: it removes the quotes around a value, and `#` in a value without quotes starts a comment. For a value that contains `#`, put the quotes in the value, for example `"'pass#word'"`. A value cannot contain a line break; encode such a value first. Comment lines that a person wrote in the Dokploy UI do not survive an apply.
 
 ## Example Usage
 
 ```terraform
 # The variables of an application, as a map. The resource owns the whole
-# env text of its target, so the target must not manage `env` itself.
+# env text of its target, so the target must not manage `env` itself. An apply
+# removes each variable that is not in the map.
 resource "dokploy_application" "api" {
   name           = "api"
   environment_id = dokploy_project.app.production_environment_id
@@ -46,10 +53,15 @@ resource "dokploy_environment_variables" "api" {
     PORT         = "8080"
     LOG_LEVEL    = "info"
     DATABASE_URL = "postgres://app:${var.db_password}@${dokploy_postgres.db.app_name}:5432/app"
+
+    # Dokploy replaces this reference with the variable of the environment.
+    # Terraform needs the double dollar sign.
+    REGION = "$${{environment.REGION}}"
   }
 }
 
-# Shared variables of an environment, which every service in it receives.
+# The variables of an environment. A service in it does not receive them by
+# default. It reads one with a reference, such as REGION above.
 resource "dokploy_environment_variables" "staging" {
   environment_id = dokploy_environment.staging.id
 
@@ -71,7 +83,7 @@ resource "dokploy_environment_variables" "staging" {
 
 - `application_id` (String) Id of the application whose variables this resource owns. Set exactly one of `application_id`, `compose_id`, or `environment_id`. A change replaces the resource.
 - `compose_id` (String) Id of the compose service whose variables this resource owns. Set exactly one of `application_id`, `compose_id`, or `environment_id`. A change replaces the resource.
-- `environment_id` (String) Id of the environment whose variables this resource owns. Every service in the environment shares them. Set exactly one of `application_id`, `compose_id`, or `environment_id`. A change replaces the resource.
+- `environment_id` (String) Id of the environment whose variables this resource owns. A service in the environment reads one with `${{environment.KEY}}`. Set exactly one of `application_id`, `compose_id`, or `environment_id`. A change replaces the resource.
 
 ### Read-Only
 

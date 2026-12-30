@@ -4,11 +4,14 @@ page_title: "dokploy_domain Resource - dokploy"
 subcategory: "Routing and TLS"
 description: |-
   A domain, a Traefik router rule, on a Dokploy application or compose service.
+  ~> A change to the domain of an application applies immediately. Dokploy writes the domain of a compose service as Docker labels, so a change to it, enabled included, applies on the next deploy of the compose service.
 ---
 
 # dokploy_domain (Resource)
 
 A domain, a Traefik router rule, on a Dokploy application or compose service.
+
+~> A change to the domain of an application applies immediately. Dokploy writes the domain of a compose service as Docker labels, so a change to it, `enabled` included, applies on the next deploy of the compose service.
 
 ## Example Usage
 
@@ -68,17 +71,17 @@ resource "dokploy_domain" "web" {
 ### Optional
 
 - `application_id` (String) Id of the application that this domain serves. Set exactly one of `application_id` or `compose_id`. A change replaces the domain.
-- `certificate_type` (String) Certificate strategy: `letsencrypt`, `none`, or `custom`. Defaults to `"none"`.
+- `certificate_type` (String) Source of the certificate: `letsencrypt`, `custom` (the Traefik certificate resolver in `custom_cert_resolver`), or `none`. For a certificate that you upload with `dokploy_certificate`, use `none`: Traefik selects the certificate that matches the host. Defaults to `"none"`.
 - `compose_id` (String) Id of the compose service that this domain serves. Set exactly one of `application_id` or `compose_id`. A change replaces the domain.
-- `custom_cert_resolver` (String) Traefik certificate resolver name, for `certificate_type = "custom"`.
+- `custom_cert_resolver` (String) Name of a certificate resolver in the Traefik configuration. Set it with `certificate_type = "custom"`; without it, Dokploy sets no resolver.
 - `custom_entrypoint` (String) Traefik entrypoint to bind, instead of the default.
 - `enabled` (Boolean) Serve this domain. `false` removes the route from Traefik but keeps the configuration, so you can enable it again without a new certificate and path setup. Defaults to `true`.
-- `forward_auth_enabled` (Boolean) Route this domain through the configured forward-auth middleware. Defaults to `false`.
-- `https` (Boolean) Serve over HTTPS. Defaults to `false`.
-- `internal_path` (String) Path that Traefik forwards to the container. Defaults to `"/"`.
+- `forward_auth_enabled` (Boolean) Require a single sign-on (SSO) login before a request reaches the service. This is a feature of the Dokploy enterprise license. Defaults to `false`.
+- `https` (Boolean) Serve over HTTPS. Dokploy then also redirects HTTP requests to HTTPS, unless `custom_entrypoint` is set. Defaults to `false`.
+- `internal_path` (String) Path that Traefik adds before the request path when it forwards to the container. Defaults to `"/"`, which adds nothing.
 - `path` (String) External path that this rule matches. Defaults to `"/"`.
 - `port` (Number) Container port Traefik forwards to. Defaults to `3000`.
-- `service_name` (String) Compose service to route to. It has an effect only with `compose_id`.
+- `service_name` (String) Name of the service in the compose file that the domain routes to. Set it with `compose_id`: without it, the deploy of the compose service fails. It has no effect with `application_id`.
 - `strip_path` (Boolean) Strip `path` before the forward. Defaults to `false`.
 
 ### Read-Only

@@ -8,13 +8,14 @@ resource "dokploy_schedule" "prune" {
   timezone        = "Africa/Johannesburg"
 }
 
-# A job on the Dokploy host takes no service_id.
+# A job on the Dokploy host takes no service_id. Dokploy runs the script with
+# bash. The schema requires command, but Dokploy ignores it for this target.
 resource "dokploy_schedule" "host_df" {
   name            = "disk-report"
   schedule_type   = "dokploy-server"
   cron_expression = "0 8 * * 1"
-  shell_type      = "sh"
   command         = "df -h /"
+  script          = "df -h /"
 }
 
 # A job in the container of a database (Dokploy v0.32.1 and later).

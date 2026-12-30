@@ -6,6 +6,8 @@ description: |-
   An S3-compatible bucket that receives Dokploy backups.
   ~> Dokploy stores and returns access_key and secret_access_key in cleartext. Both attributes are sensitive, so Terraform does not print them, but anyone with API access to the server can read them. The access_key_wo and secret_access_key_wo companions keep them out of the Terraform state. Dokploy also returns encryption_key in cleartext unless it encrypts the key at rest; encryption_key_wo keeps the key out of the state.
   ~> A destination without keys (Dokploy v0.31.13) uses the IAM role or the environment credentials of the machine that runs the backup. Only an organization owner can create one, and Dokploy Cloud refuses it. A backup on the Dokploy host works only after the instance owner sets s3_env_auth = true on dokploy_web_server_settings. A backup on a remote server uses the credentials of that server.
+  ~> A delete or a replacement of a destination also deletes the backup schedules that use it. Dokploy removes those records itself. The files in the bucket stay.
+  ~> An import does not read encryption_key. A configuration that sets encryption_key or encryption_key_wo_version then plans a replacement. To prevent it, add that attribute to lifecycle { ignore_changes = [...] }.
 ---
 
 # dokploy_destination (Resource)
@@ -15,6 +17,10 @@ An S3-compatible bucket that receives Dokploy backups.
 ~> Dokploy stores and returns `access_key` and `secret_access_key` in cleartext. Both attributes are sensitive, so Terraform does not print them, but anyone with API access to the server can read them. The `access_key_wo` and `secret_access_key_wo` companions keep them out of the Terraform state. Dokploy also returns `encryption_key` in cleartext unless it encrypts the key at rest; `encryption_key_wo` keeps the key out of the state.
 
 ~> **A destination without keys** (Dokploy v0.31.13) uses the IAM role or the environment credentials of the machine that runs the backup. Only an organization owner can create one, and Dokploy Cloud refuses it. A backup on the Dokploy host works only after the instance owner sets `s3_env_auth = true` on `dokploy_web_server_settings`. A backup on a remote server uses the credentials of that server.
+
+~> **A delete or a replacement of a destination also deletes the backup schedules that use it.** Dokploy removes those records itself. The files in the bucket stay.
+
+~> **An import does not read `encryption_key`.** A configuration that sets `encryption_key` or `encryption_key_wo_version` then plans a replacement. To prevent it, add that attribute to `lifecycle { ignore_changes = [...] }`.
 
 ## Example Usage
 
@@ -78,7 +84,7 @@ resource "dokploy_web_server_settings" "this" {
 - `bucket` (String) Bucket name.
 - `endpoint` (String) S3 endpoint URL.
 - `name` (String) Display name.
-- `provider_name` (String) Storage provider label, for example `Cloudflare`, `AWS`, or `DigitalOcean`. Free text. Dokploy does not validate it.
+- `provider_name` (String) S3 provider name for `rclone`, for example `Cloudflare`, `AWS`, `DigitalOcean`, or `Other`. Dokploy passes it to `rclone` as `--s3-provider` and does not validate it.
 - `region` (String) Bucket region.
 
 ### Optional
@@ -88,7 +94,7 @@ resource "dokploy_web_server_settings" "this" {
 - `access_key` (String, Sensitive) S3 access key id. Set this attribute or `access_key_wo`, together with a secret access key. Leave all four credential attributes unset to use the IAM role or the environment credentials (see the note above).
 - `access_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `access_key`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Do not set it together with `access_key`. A new value reaches the server only when `access_key_wo_version` changes.
 - `access_key_wo_version` (Number) Version of `access_key_wo`. Change it to send the current `access_key_wo` value to the server. It needs `access_key_wo`.
-- `additional_flags` (List of String) Extra flags for the storage client. Defaults to an empty list. If you remove it from the configuration, the provider clears the flags.
+- `additional_flags` (List of String) Extra `rclone` flags, for example `--s3-sign-accept-encoding=false`. Dokploy rejects `--s3-env-auth`. Defaults to an empty list. If you remove it from the configuration, the provider clears the flags.
 - `encryption_enabled` (Boolean) Encrypt the backups that Dokploy writes to this destination. It needs `encryption_key` or `encryption_key_wo`. Defaults to `false`. Dokploy v0.31.8 added this attribute.
 - `encryption_key` (String, Sensitive) Key that encrypts the backups, at least 16 characters. Dokploy cannot change a stored key, so a change replaces the destination. Keep the key: a backup that it encrypted cannot be restored without it. Dokploy v0.31.8 added this attribute.
 - `encryption_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `encryption_key`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Do not set it together with `encryption_key`. A new value reaches the server only when `encryption_key_wo_version` changes.

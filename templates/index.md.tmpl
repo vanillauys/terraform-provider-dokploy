@@ -1,14 +1,14 @@
 ---
 page_title: "Dokploy Provider"
 description: |-
-  Manage Dokploy projects, environments, applications, compose stacks, databases, Swarm settings, domains, backups, the Dokploy host backup, schedules, networks, remote servers, SSH keys, registries, certificates, git providers, notifications, vault providers, telemetry providers, users, and API keys with Terraform.
+  Manage Dokploy projects, environments, applications, compose stacks, databases, Swarm settings, domains, backups, the Dokploy host backup, schedules, networks, remote servers, SSH keys, registries, certificates, git providers, notifications, secret managers, telemetry providers, users, and API keys with Terraform.
 ---
 
 # Dokploy Provider
 
 Manage [Dokploy](https://dokploy.com) resources with Terraform:
 
-- **Projects and environments**, with shared environment variables and tags
+- **Projects and environments**, with tags and with environment variables that services can reference
 - **Applications** from a GitHub App, a GitLab project, a Bitbucket repository, a Gitea repository, an Azure DevOps repository, a plain git repository, or a Docker image, with preview deployment, rollback, build server settings, and Docker Swarm settings (replicas, rolling updates, health checks, placement)
 - **Compose services**: `docker-compose` projects and Docker Swarm stacks, from the same sources or an inline compose file
 - **Preview deployments**: a copy of an application that runs one branch or one image tag on its own domain
@@ -24,10 +24,10 @@ Manage [Dokploy](https://dokploy.com) resources with Terraform:
 - **Git providers**: GitLab, Bitbucket, Gitea, and Azure DevOps connections, and lookups of GitHub Apps
 - **Registries**: container registry logins for private images and built images
 - **Notifications**: Slack, Discord, Telegram, email, Resend, Gotify, ntfy, Mattermost, Lark, Microsoft Teams, Pushover, and custom webhooks
-- **Vault providers**: HashiCorp Vault or OpenBao, Infisical, AWS Secrets Manager, Doppler, Azure Key Vault, Scaleway, Phase.dev, AWS Systems Manager Parameter Store, and 1Password connections for runtime secrets
+- **Secret management**: connections to HashiCorp Vault or OpenBao, Infisical, AWS Secrets Manager, AWS Systems Manager Parameter Store, Doppler, Azure Key Vault, Scaleway Secret Manager, Phase.dev, and 1Password. Dokploy reads the secrets at deploy time, so the state holds only a reference. See [Read secrets from a secret manager](guides/secrets#read-secrets-from-a-secret-manager)
 - **Organization and access**: the organization record and its sign-in requirement, users with an initial password, per-user permissions, and API keys with full or limited access
 - **AI settings**: OpenAI-compatible endpoints for Dokploy's AI features
-- **Connection checks**: `verify_connection` tests the credentials of a registry, a destination, an AI endpoint, a git provider, or a notification channel, and the SSH connection of a server
+- **Connection checks**: `verify_connection` tests the credentials of a registry, a destination, an AI endpoint, a git provider, a secret manager, or a notification channel, and the SSH connection of a server
 - **Lookups**: data sources for a record that Terraform does not own, including the children of a service (mounts, ports, redirects, security, backups, schedules), AI settings, and the notification channels
 
 Each service resource deploys on change. Each resource supports
@@ -35,8 +35,9 @@ Each service resource deploys on change. Each resource supports
 once.
 
 The provider works with Terraform 1.5 or later and with OpenTofu. The
-write-only companions of the secret attributes (`<name>_wo`) need Terraform
-1.11 or later; a configuration without them works on 1.5. The provider targets
+[write-only companions](guides/secrets#write-only-companions) (`<name>_wo`)
+keep passwords, tokens, and keys out of the state. They need Terraform 1.11 or
+later; a configuration without them works on 1.5. The provider targets
 **Dokploy v0.32.1**. The acceptance suite tests the pinned Dokploy release on
 every pull request and every night. The suite does not test older releases. A
 server older than the pinned version can reject a field that a newer Dokploy
@@ -58,7 +59,7 @@ The provider follows [semantic versioning](https://semver.org) from v1.0.0:
   warning at plan time before a major release removes it.
 - The Dokploy compatibility pin moves in minor releases.
 
-Pin the minor version, for example `~> 1.14`, to get fixes and additions without a
+Set the version constraint to `~> 1.18` to get fixes and additions without a
 breaking change. The [changelog](guides/changelog) names every change in
 each release.
 
@@ -79,8 +80,7 @@ each release.
   database passwords, backup credentials, and the write-only companions
   that keep a secret out of the state.
 - [Upgrade guide](guides/upgrading): what each release needs from your
-  configuration. v1.17, v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8 have nothing breaking; v1.0 has no change; v0.13 adds the coverage of this page;
-  v0.12 adds the write-only companions; v0.11 had the breaking changes.
+  configuration. No release after v0.11 has a breaking change.
 - [Changelog](guides/changelog): every release, newest first, with the
   attributes it added, changed, or fixed.
 

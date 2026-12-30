@@ -58,10 +58,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -114,7 +112,8 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			"The resource models nine provider types: `hashicorp` (also OpenBao, which uses the same wire protocol), " +
 			"`infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase` (Phase.dev, Dokploy v0.30.5 and later), " +
 			"`aws_parameter_store` (AWS Systems Manager Parameter Store, Dokploy v0.30.6 and later), and " +
-			"`onepassword` (1Password Environments, Dokploy v0.32.1 and later).\n\n" +
+			"`onepassword` (1Password Environments, Dokploy v0.32.1 and later). The format of `<key>` depends on the type: " +
+			"see \"Reference a secret\" on this page.\n\n" +
 			"~> **Dokploy masks each secret on each read.** Dokploy returns each secret field in the config blocks of this resource " +
 			"as the literal string `********`, on create, read, and update alike. The provider therefore cannot detect a " +
 			"config value that changed in the Dokploy UI. Read keeps each config block exactly as Terraform last wrote it, secret " +
@@ -132,11 +131,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			"Without it, a misconfigured vault provider applies successfully and fails only on the next deploy that needs a secret " +
 			"from it.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Vault provider id.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"id": tfutil.ServerStringAttribute("Vault provider id."),
 			"name": schema.StringAttribute{
 				Required: true,
 				Description: "Display name, 1 to 64 characters, that matches `^[a-zA-Z0-9_-]+$`. Dokploy rejects a duplicate name. " +
@@ -164,7 +159,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 					"mount": schema.StringAttribute{
 						Optional: true, Computed: true,
 						Default:     stringdefault.StaticString("secret"),
-						Description: "KV secrets engine mount path. Defaults to `secret`.",
+						Description: "Mount path of the KV secrets engine, which must be version 2. Defaults to `secret`.",
 					},
 				},
 			},
@@ -192,10 +187,8 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 				},
 			},
 			"aws": schema.SingleNestedAttribute{
-				Optional: true,
-				Description: "AWS Secrets Manager connection. " + blockChoice + "\n\n" +
-					"~> The shape of this block comes from the OpenAPI contract, not from a live probe. " +
-					"The acceptance tests of this resource are the first live confirmation of it.",
+				Optional:    true,
+				Description: "AWS Secrets Manager connection. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"region":            schema.StringAttribute{Required: true, Description: "AWS region for Secrets Manager, for example `us-east-1`."},
 					"access_key_id":     schema.StringAttribute{Optional: true, Sensitive: true, Description: "AWS access key id. Set this attribute or `access_key_id_wo`."},
@@ -229,9 +222,8 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 				},
 			},
 			"azure": schema.SingleNestedAttribute{
-				Optional: true,
-				Description: "Azure Key Vault connection. The API requires each field; Azure has no optional field here. " + blockChoice + "\n\n" +
-					"~> The shape of this block comes from the OpenAPI contract, not from a live probe.",
+				Optional:    true,
+				Description: "Azure Key Vault connection. The API requires each field; Azure has no optional field here. " + blockChoice,
 				Attributes: map[string]schema.Attribute{
 					"vault_uri":     schema.StringAttribute{Required: true, Description: "Azure Key Vault URI, for example `https://myvault.vault.azure.net/`."},
 					"tenant_id":     schema.StringAttribute{Required: true, Description: "Azure AD tenant id."},
@@ -291,8 +283,9 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 					},
 					"parameter_path": schema.StringAttribute{
 						Optional: true,
-						Description: "Path prefix under which Dokploy discovers parameters, for example `/wihan-dev/`. It must start with `/`. " +
-							"Omit it to discover every parameter. The server has no default for this field.",
+						Description: "Path prefix under which Dokploy discovers parameters, for example `/myapp/`. It must start with `/`. " +
+							"Omit it to discover every parameter. A reference does not use the prefix: it always holds the full parameter name. " +
+							"The server has no default for this field.",
 						// The server rejects a non-empty value without the leading slash with an HTTP 400 (doc.go, v0.30.6
 						// census). An empty string cannot round-trip either (flattenAWSParameterStoreConfig collapses it to
 						// null), so one regex rejects both shapes at plan time.
@@ -307,7 +300,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 					"service_account_token": schema.StringAttribute{Optional: true, Sensitive: true, Description: "Token of a 1Password service account that can read the 1Password Environment. Set this attribute or `service_account_token_wo`."},
 					"environment_id": schema.StringAttribute{
 						Required:    true,
-						Description: "Id of the 1Password Environment that holds the variables. This is not a Dokploy environment id.",
+						Description: "Id of the 1Password Environment that holds the variables. Copy it in the 1Password app with **Manage environment** > **Copy environment ID**. This is not a Dokploy environment id.",
 						Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 					},
 				},
@@ -315,7 +308,8 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 			"assignments": schema.ListNestedAttribute{
 				Required: true,
 				Description: "Projects, and optionally specific environments in them, that can use this vault provider. " +
-					"An empty list is valid: the server accepts `assignments = []` and returns it.",
+					"A deploy fails if it uses a reference to a vault provider that its project and environment cannot use. " +
+					"An empty list is valid, but then no project can use the vault provider.",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"project_id": schema.StringAttribute{Required: true, Description: "Id of the assigned project."},
@@ -337,11 +331,7 @@ func (r *vaultProviderResource) Schema(_ context.Context, _ resource.SchemaReque
 					"`false`. On failure, the apply fails with the server message, and the provider creates or updates nothing. This attribute is " +
 					"provider-only, and Dokploy stores no value for it, so `terraform import` always seeds it with `false`.",
 			},
-			"created_at": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Creation timestamp from the server.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 		},
 	}
 	// Every secret field gets its write-only pair inside its block. The

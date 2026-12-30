@@ -90,14 +90,23 @@ func (r *envVarsResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Description: "The environment variables of one application, compose, or environment, as a map. The resource " +
 			"owns the whole `env` text of its target: each apply writes every variable in the map, in key order, and " +
 			"removes every other line.\n\n" +
+			"~> **A create overwrites the variables that the target already has. A destroy clears all of them.** To " +
+			"keep the existing variables, copy them into the map and import the target before the first apply. Use " +
+			"only one resource for each target.\n\n" +
 			"~> **The target must not manage `env` itself.** `dokploy_application`, `dokploy_compose`, and " +
 			"`dokploy_environment` refresh their `env` attribute from the server, so a target without " +
 			"`lifecycle { ignore_changes = [env] }` plans to clear what this resource wrote on its next apply. Add that " +
 			"lifecycle block to the target, and do not set `env` on it.\n\n" +
 			"~> **A change here does not redeploy the service.** Dokploy applies the variables on the next deploy of " +
-			"the application or the compose. An environment's shared variables reach a service on its next deploy too.\n\n" +
-			"~> Values are written verbatim: no quotes, no escaping. A value cannot contain a line break; encode " +
-			"such a value first. Comment lines that a person wrote in the Dokploy UI do not survive an apply.",
+			"the application or the compose.\n\n" +
+			"-> **A service does not receive the variables of its environment by default.** It reads one with " +
+			"`${{environment.KEY}}` in its own variables; in a Terraform string, write `$${{environment.KEY}}`. A " +
+			"reference to a variable that does not exist fails the deploy. For the variables of a project, use `env` " +
+			"on `dokploy_project`.\n\n" +
+			"~> The provider writes each value as it is. Dokploy reads the text as a dotenv file: it removes the " +
+			"quotes around a value, and `#` in a value without quotes starts a comment. For a value that contains " +
+			"`#`, put the quotes in the value, for example `\"'pass#word'\"`. A value cannot contain a line break; " +
+			"encode such a value first. Comment lines that a person wrote in the Dokploy UI do not survive an apply.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -106,7 +115,7 @@ func (r *envVarsResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"application_id": targetAttribute("application", "application", ""),
 			"compose_id":     targetAttribute("compose", "compose service", ""),
-			"environment_id": targetAttribute("environment", "environment", " Every service in the environment shares them."),
+			"environment_id": targetAttribute("environment", "environment", " A service in the environment reads one with `${{environment.KEY}}`."),
 			"variables": schema.MapAttribute{
 				Required:    true,
 				ElementType: types.StringType,

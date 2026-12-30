@@ -42,7 +42,7 @@ data "dokploy_application" "by_name" {
 - `clean_cache` (Boolean) Whether Dokploy builds without the Docker layer cache.
 - `created_at` (String) Creation timestamp.
 - `description` (String) Description.
-- `drop_build_path` (String) Path where Dokploy drops an uploaded build archive, or null.
+- `drop_build_path` (String) Path inside an uploaded archive to build from, or null.
 - `env` (String, Sensitive) Environment variables as multiline `KEY=value` lines, exactly as Dokploy stores them. The attribute is sensitive because it usually holds credentials that this provider did not write. The plan output redacts it, but the state stores it in plain text, like all Terraform data.
 - `icon` (String) Service icon for the Dokploy UI, or null.
 - `preview_deployments` (Attributes) Preview deployment settings. The build secrets are not part of the data source. (see [below for nested schema](#nestedatt--preview_deployments))
@@ -65,7 +65,7 @@ Read-Only:
 - `env` (String) Environment variables for the preview deployments, or null.
 - `https` (Boolean) Whether the preview domains are served over HTTPS.
 - `isolated_volumes` (Boolean) Whether each preview gets its own empty volumes, or null on a server before Dokploy v0.32.0.
-- `labels` (List of String) Docker labels for the preview containers, or null.
+- `labels` (List of String) Labels of the pull requests that get a preview, or null for each pull request.
 - `limit` (Number) Maximum number of preview deployments that exist at once.
 - `path` (String) External path that the preview domains match.
 - `port` (Number) Container port that the preview domains forward to.
@@ -78,5 +78,5 @@ Read-Only:
 
 Read-Only:
 
-- `enabled` (Boolean) Whether Dokploy keeps the image of each successful deploy for a rollback.
+- `enabled` (Boolean) Whether Dokploy keeps the image of each deploy for a rollback. It has an effect only together with `registry_id`.
 - `registry_id` (String) Id of the registry that stores the rollback images, or null.

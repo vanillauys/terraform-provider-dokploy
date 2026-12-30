@@ -42,27 +42,16 @@ func (d *giteaDataSource) ConfigValidators(_ context.Context) []datasource.Confi
 
 func (d *giteaDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Looks up a Gitea connection that is registered in Dokploy (Git > Gitea), so that the `gitea` " +
+		Description: "Looks up a Gitea connection that is registered in Dokploy (Settings > Git), so that the `gitea` " +
 			"source of an application or a compose does not hold a hardcoded id.\n\n" +
 			"~> **`id` is the `giteaId`, not the `gitProviderId`.** An application references the Gitea-specific record.\n\n" +
 			"~> `is_configured` is `false` until a person completes the OAuth2 authorization in the Dokploy UI. A deploy " +
 			"from an unconfigured provider fails.",
-		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Optional: true, Computed: true,
-				Description: "The `giteaId`. Set it for a lookup by id, or leave it unset and set `name`.",
-			},
-			"name": schema.StringAttribute{
-				Optional: true, Computed: true,
-				Description: "Provider name as shown in Dokploy. Set exactly one of `id` or `name`.",
-			},
-			"git_provider_id":          schema.StringAttribute{Computed: true, Description: "Id of the generic git-provider record."},
-			"gitea_url":                schema.StringAttribute{Computed: true, Description: "URL of the Gitea instance."},
-			"client_id":                schema.StringAttribute{Computed: true, Description: "Client ID of the OAuth2 application."},
-			"is_configured":            schema.BoolAttribute{Computed: true, Description: "Whether the OAuth2 authorization completed and Dokploy holds an access token."},
-			"shared_with_organization": schema.BoolAttribute{Computed: true, Description: "Whether the provider is shared with the whole organization."},
-			"created_at":               schema.StringAttribute{Computed: true, Description: "Creation timestamp from the server."},
-		},
+		Attributes: lookupAttributes("giteaId", map[string]schema.Attribute{
+			"gitea_url":     schema.StringAttribute{Computed: true, Description: "URL of the Gitea instance."},
+			"client_id":     schema.StringAttribute{Computed: true, Description: "Client ID of the OAuth2 application."},
+			"is_configured": schema.BoolAttribute{Computed: true, Description: "Whether the OAuth2 authorization completed and Dokploy holds an access token."},
+		}),
 	}
 }
 

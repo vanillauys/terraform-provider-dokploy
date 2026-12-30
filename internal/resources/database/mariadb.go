@@ -45,19 +45,19 @@ func MariadbKind(c *client.Client) Kind {
 		CredentialAttrs: []CredentialAttr{
 			{
 				TFName:          "database_name",
-				Description:     "Name of the MariaDB database.",
+				Description:     "Name of the MariaDB database. A change replaces the service.",
 				Required:        true,
 				RequiresReplace: true,
 			},
 			{
 				TFName:          "database_user",
-				Description:     "MariaDB user.",
+				Description:     "MariaDB user. A change replaces the service.",
 				Required:        true,
 				RequiresReplace: true,
 			},
 			{
 				TFName:      "database_root_password",
-				Description: "MariaDB root password. If unset, the server generates one. A change starts a redeploy.",
+				Description: "MariaDB root password. If unset, the server generates one. A change starts a redeploy, but an existing database keeps its old password, as for `database_password`.",
 				Sensitive:   true,
 				Computed:    true,
 				// Same live-verified behavior as mysql's database_root_password

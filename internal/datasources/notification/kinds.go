@@ -59,7 +59,7 @@ type DiscordModel struct {
 func DiscordKind() Kind[DiscordModel] {
 	return Kind[DiscordModel]{
 		Name: "discord_notification", Label: "Discord", Type: "discord", Secret: webhook, SecretAttr: single,
-		Attributes: one("decoration", dsutil.Bool("Whether the message is a rich embed.")),
+		Attributes: one("decoration", dsutil.Bool("Whether the message has emoji.")),
 		Common:     func(m *DiscordModel) *Common { return &m.Common },
 		Flatten:    func(n *client.Notification, m *DiscordModel) { m.Decoration = types.BoolValue(n.Discord.Decoration) },
 	}
@@ -154,7 +154,7 @@ func GotifyKind() Kind[GotifyModel] {
 		Attributes: attrs(
 			one("server_url", dsutil.String("URL of the Gotify server.")),
 			one("priority", dsutil.Int64("Message priority.")),
-			one("decoration", dsutil.Bool("Whether the message has emoji and formatting.")),
+			one("decoration", dsutil.Bool("Whether the message has emoji.")),
 		),
 		Common: func(m *GotifyModel) *Common { return &m.Common },
 		Flatten: func(n *client.Notification, m *GotifyModel) {

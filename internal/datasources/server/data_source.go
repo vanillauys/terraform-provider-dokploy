@@ -55,7 +55,7 @@ func (d *serverDataSource) ConfigValidators(_ context.Context) []datasource.Conf
 
 func (d *serverDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Looks up a remote server that already exists in Dokploy (Settings > Servers), so that a service can " +
+		Description: "Looks up a remote server that already exists in Dokploy (the Infrastructure page), so that a service can " +
 			"run on it by name:\n\n" +
 			"```terraform\n" +
 			"data \"dokploy_server\" \"worker\" {\n  name = \"worker-1\"\n}\n\n" +

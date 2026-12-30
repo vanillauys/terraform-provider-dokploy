@@ -17,15 +17,48 @@ applications, the compose services, and the six database engines.
   deploy to reach a terminal status, as a Go duration string.
 
 Because these attributes are provider-only, `terraform import` cannot recover
-them. See [Adopt an existing Dokploy server](adopting-an-existing-instance).
+them. See
+[What import cannot do](adopting-an-existing-instance#what-import-cannot-do).
+
+`dokploy_preview_deployment` has only `deployment_timeout`. It deploys once,
+when Terraform creates it.
+
+## What starts a deploy
+
+With `deploy_on_change = true`, each create deploys the service. After that,
+the resource decides which change deploys:
+
+| Resource | A change that starts a deploy |
+|----------|-------------------------------|
+| `dokploy_application` | The source block, `build`, `env`, `build_args`, `build_secrets`, `create_env_file`, `watch_paths`, `enable_submodules`, `network_ids`, `detach_dokploy_network`, and `swarm` |
+| `dokploy_postgres`, `dokploy_mysql`, `dokploy_mariadb`, `dokploy_mongo`, `dokploy_redis` | `docker_image`, the passwords and their `_wo_version`, `env`, `external_port`, `network_ids`, `detach_dokploy_network`, `command`, `args`, the CPU and memory settings, `replicas`, `replica_sets` (MongoDB), and `swarm` |
+| `dokploy_compose` | Each attribute except `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, `delete_volumes`, and `assigned_to` |
+| `dokploy_libsql` | Each attribute except `deploy_on_change` and `deployment_timeout` |
+
+Four results of these rules are easy to miss:
+
+- **On `dokploy_application`, a change of `replicas`, `command`, `args`, or a
+  CPU or memory setting does not deploy.** The provider stores the value, and
+  the value takes effect on the next deploy. Use `swarm.mode` for a replica
+  count that deploys on change.
+- **A change of `trigger_type` or `trigger_tags` deploys at once.** These
+  attributes select the git events that start an auto-deploy. On
+  `dokploy_application`, they are part of the `github` block, and
+  `dokploy_compose` deploys on almost every change.
+- **A change of `name` or `environment_id` also deploys a `dokploy_compose` or
+  a `dokploy_libsql`.** It does not deploy the other services.
+- **A change of `dokploy_environment_variables` or `dokploy_patch` never
+  deploys.** Dokploy applies it on the next deploy of the service.
 
 ## What happens on a deploy
 
 The provider starts the deploy, then polls until the deploy reaches a terminal
 status, `deployment_timeout` expires, or Terraform cancels the operation.
 
-- **A failed deploy fails the apply.** The diagnostic shows the Dokploy status
-  and the deployment identifier.
+- **A failed deploy fails the apply.** The diagnostic shows the Dokploy status.
+  For an application or a compose service, it also shows the deployment
+  identifier. After a failed create, Terraform marks the resource as tainted,
+  and the next apply replaces it.
 - **A timeout also fails the apply**, but the deploy continues on the server.
   Terraform stops the wait. Dokploy does not stop the work.
 
@@ -33,11 +66,11 @@ An apply that appears to hang is almost always a deploy in progress.
 
 ## Database deploys fail when the container never starts
 
-Since Dokploy v0.30.5, a database deploy waits until the container of the
-service reaches the `running` state. The wait stops after 45 seconds. If the
-container exits or restarts in that time, the deploy call fails with a
-`did not converge` error. The service status becomes `error`, and the apply
-fails. Before v0.30.5, the same deploy reported success as soon as the service
+Since Dokploy v0.30.5, a database deploy waits until each replica of the
+service reaches the `running` state. If that takes more than 45 seconds, the
+deploy call fails with a `did not converge` error. The service status becomes
+`error`, and the apply fails. `deployment_timeout` does not change this limit.
+Before v0.30.5, the same deploy reported success as soon as the service
 existed. This applies to all six database engines. Application and compose
 deploys are not affected.
 
@@ -45,19 +78,34 @@ deploys are not affected.
 
 Set `deploy_on_change = false` to store a configuration without a deploy. The
 provider writes the change to Dokploy. The change takes effect on the next
-deploy that you start by other means.
+deploy that you start by other means, for example in the Dokploy UI.
 
-This matters most for credentials.
+A change of `deploy_on_change` alone starts no deploy. If you set it back to
+`true`, the provider does not deploy the changes that it stored before.
 
-## Credential changes take effect on the next deploy
+**A change of an external port of a database always deploys.** Dokploy
+deploys the service itself when it stores the port, so
+`deploy_on_change = false` does not stop that deploy. The same is true for a
+create with an external port.
 
-**Dokploy does not apply a database password on write.** The provider stores
-`database_password`, and the `database_root_password` of MySQL and MariaDB,
-when you apply. The new password takes effect only when the service deploys
-again. With `deploy_on_change` at its default of `true`, this is invisible,
-because the change starts the deploy that applies it. With
-`deploy_on_change = false`, the provider stores the password change, and the
-change waits for a manual deploy.
+## A new password does not change an existing database
+
+**For PostgreSQL, MySQL, MariaDB, and MongoDB, a change of `database_password`
+does not reach a database that already has data.** The provider stores the new
+password in Dokploy and starts a deploy, but these images read the password
+only when they start with an empty data directory. The old password still
+works, and the new one does not. The same applies to the
+`database_root_password` of MySQL and MariaDB.
+
+To change the password of an existing database:
+
+1. Change the password in the Dokploy UI. Dokploy then changes it in the
+   database and in its own record.
+2. Set the same value in the Terraform configuration and apply.
+
+`dokploy_redis` and `dokploy_libsql` read the password at each start, so a new
+password takes effect on the next deploy. With `deploy_on_change = false`, the
+provider stores the password, and the change waits for a deploy that you start.
 
 If you leave the root password of MySQL or MariaDB unset, the server generates
 one.
@@ -69,9 +117,7 @@ resources writes to Dokploy on apply, but the Dokploy update endpoints do not
 deploy. A swarm change reaches the running service at the next deploy.
 
 A swarm change counts as a deploy trigger. With `deploy_on_change = true`, the
-default, the change starts the deploy that applies it. With
-`deploy_on_change = false`, the provider stores the change, and the change
-waits for a deploy that you start by other means.
+default, the change starts the deploy that applies it.
 
 Set `replicas` or `swarm.mode`, not both. The provider rejects the pair at
 plan time, because Dokploy uses the mode and ignores `replicas`. Swarm cannot
@@ -81,13 +127,13 @@ block.
 ## Two engines whose default image does not exist
 
 The server-side default `docker_image` for MariaDB and MongoDB does not exist
-on Docker Hub. The defaults are `mariadb:6` and `mongo:15`, and they are
-unchanged as of Dokploy v0.30.5.
+on Docker Hub. The defaults are `mariadb:6` and `mongo:15`, and Dokploy
+v0.32.1 still uses them.
 
 If you leave `docker_image` unset on [`dokploy_mariadb`](../resources/mariadb)
 or [`dokploy_mongo`](../resources/mongo), each deploy fails with a Docker
-manifest-unknown error. An `external_port` change or an explicit deploy starts
-such a deploy. Set an explicit tag that exists:
+manifest-unknown error. With the default `deploy_on_change = true`, the first
+apply fails. Set an explicit tag that exists:
 
 ```hcl
 resource "dokploy_mariadb" "db" {
@@ -106,8 +152,12 @@ have usable server defaults. Pin an explicit tag for all six engines.
 ## Compose: `command` replaces the deploy command
 
 `dokploy_compose.command` does not extend the deploy command of Dokploy. It
-**replaces** it. Dokploy runs your command instead of `docker compose up`. If
-the command does not deploy the stack itself, each deploy fails.
+**replaces** it. Dokploy runs your command instead of `docker compose up` or
+`docker stack deploy`. Dokploy adds `docker` in front of the command, so start
+it with the subcommand, for example
+`compose -p <app_name> -f ./docker-compose.yml up -d`. Without `-p`, Docker uses
+the directory name as the project name, and Dokploy does not find the
+containers. If the command does not deploy the stack itself, each deploy fails.
 
 Leave `command` unset unless you must replace the deploy command.
 
@@ -122,6 +172,7 @@ state, and a deploy is an event.
 The deploy that this provider does start is a consequence of a state change.
 That is why `deploy_on_change` controls it, not a resource of its own.
 
-Since Dokploy v0.30.5, `compose.deploy` also accepts a `freshVolumes` flag,
-which removes the volumes of the stack before the deploy. That is a
-destructive one-shot action, and the provider never sends it.
+One option of a compose deploy is an attribute. With `fresh_volumes = true`,
+each deploy that the provider starts first removes the volumes of the stack.
+**The data in the volumes is lost.** The default is `false`. Dokploy ignores
+the option for `compose_type = "stack"`.

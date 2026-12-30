@@ -48,14 +48,13 @@ func (d *certificateDataSource) ConfigValidators(_ context.Context) []datasource
 func (d *certificateDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	lookup := dsutil.Lookup{
 		Kind: "certificate", Plural: "certificates",
-		What: "a TLS certificate that already exists in Dokploy (Settings > Certificates), so that a domain with " +
-			"`certificate_type = \"custom\"` can reference it",
+		What:    "a TLS certificate that already exists in Dokploy (Settings > Certificates)",
 		Example: "data \"dokploy_certificate\" \"wildcard\" {\n  name = \"wildcard-example-com\"\n}",
 		Secret:  "the private key", SecretAttr: "`private_key`", Resource: "`dokploy_certificate`",
 	}
 	attrs := lookup.Attributes()
 	attrs["certificate_data"] = dsutil.String("The certificate chain in PEM format.")
-	attrs["certificate_path"] = dsutil.String("Name of the Traefik certificate file that Dokploy generates.")
+	attrs["certificate_path"] = dsutil.String("Name of the directory that holds the certificate files on the server.")
 	attrs["auto_renew"] = schema.BoolAttribute{Computed: true, DeprecationMessage: tfutil.RemovedInDokployV032, Description: "Whether Dokploy renews the certificate. Null on Dokploy v0.32.0 or later, which removed this field."}
 	attrs["server_id"] = dsutil.String("Id of the server that serves the certificate, or null for the Dokploy host.")
 	attrs["organization_id"] = dsutil.String("Id of the organization that owns the certificate.")

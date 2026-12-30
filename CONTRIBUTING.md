@@ -45,11 +45,12 @@ an issue first.
 | [Go](https://go.dev/dl/) | the `go` line in [`go.mod`](go.mod) | build and unit tests |
 | [Terraform](https://developer.hashicorp.com/terraform/install) | 1.5 or later (1.11 or later for the `_wo` attributes) | acceptance tests |
 | [golangci-lint](https://golangci-lint.run/welcome/install/) | the `version:` in [`.github/workflows/test.yml`](.github/workflows/test.yml) | `make lint` |
-| [gitleaks](https://github.com/gitleaks/gitleaks#installing) | 8.x | the pre-commit hook |
+| [gitleaks](https://github.com/gitleaks/gitleaks#installing) | 8.19 or later | the pre-commit hook |
 | [Docker](https://docs.docker.com/engine/install/) | any current release | the local acceptance server |
 | GNU Make | any | the targets below |
 
-The unit tests, the linter, and the docs need only Go and golangci-lint. The
+The unit tests, the linter, and the docs need only Go and golangci-lint.
+`make docs` uses the `terraform` on your `PATH`, or downloads one. The
 acceptance tests need Docker, because they run against a disposable Dokploy
 server on your machine.
 
@@ -199,9 +200,8 @@ proves who made the commit.
 
 ## What CI checks
 
-Every pull request runs these checks. The branch rule requires each check
-except `gitleaks`, and the branch must be up to date with `master`. A
-`gitleaks` failure still stops the merge in review.
+Every pull request runs these checks. The branch rule requires each check,
+and the branch must be up to date with `master`.
 
 | Check | What it does |
 |-------|--------------|
@@ -258,9 +258,18 @@ make testacc                           # the full suite (slow)
 
 `up.sh` and CI run the same script, `acceptance/install.sh`. It pins Dokploy,
 PostgreSQL, and Traefik by version and digest. To install a different release,
-set `DOKPLOY_VERSION=v0.31.13` before `up.sh`. `TestAccCensus_matchesServer`
-compares the request fields of the pinned server with
-`internal/client/testdata/endpoint-fields.json`.
+set `DOKPLOY_VERSION=v0.31.13` before `up.sh`. The server listens on port
+3000; set `DOKPLOY_ACC_PORT` for another port, and give the same address to
+`bootstrap.sh` in `DOKPLOY_ACC_ENDPOINT`.
+
+`TestAccCensus_matchesServer` compares the request fields of the server with
+`internal/client/testdata/endpoint-fields.json`, the snapshot of the pinned
+release. It fails on a release with other fields. When you move the pin, write
+the snapshot again:
+
+```sh
+CGO_ENABLED=0 TF_ACC=1 go test ./internal/client -run TestAccCensus -update
+```
 
 If the container `dokploy-acc` has only stopped, `docker start dokploy-acc`
 restores it in seconds. `up.sh` reinstalls Dokploy from scratch.
@@ -286,10 +295,11 @@ comment on the line or extend the allowlist. Do not use `--no-verify`.
 ### Test layout
 
 Acceptance tests live in `*_acc_test.go` files with `package <pkg>_test`, the
-external test package. The `internal/acctest` package imports the provider,
-and the provider imports each resource package. An internal test file that
-imports `acctest` therefore creates an import cycle. Unit tests stay in the
-internal package.
+external test package. The one exception is `census_acc_test.go` in
+`internal/client`, which does not import `acctest`. The `internal/acctest`
+package imports the provider, and the provider imports each resource package.
+An internal test file that imports `acctest` therefore creates an import
+cycle. Unit tests stay in the internal package.
 
 ## Engineering rules
 

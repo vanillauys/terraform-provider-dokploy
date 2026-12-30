@@ -42,26 +42,15 @@ func (d *bitbucketDataSource) ConfigValidators(_ context.Context) []datasource.C
 
 func (d *bitbucketDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Looks up a Bitbucket connection that is registered in Dokploy (Git > Bitbucket), so that the " +
+		Description: "Looks up a Bitbucket connection that is registered in Dokploy (Settings > Git), so that the " +
 			"`bitbucket` source of an application or a compose does not hold a hardcoded id.\n\n" +
 			"~> **`id` is the `bitbucketId`, not the `gitProviderId`.** An application references the Bitbucket-specific record.\n\n" +
 			"~> The data source does not expose the app password or the API token.",
-		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Optional: true, Computed: true,
-				Description: "The `bitbucketId`. Set it for a lookup by id, or leave it unset and set `name`.",
-			},
-			"name": schema.StringAttribute{
-				Optional: true, Computed: true,
-				Description: "Provider name as shown in Dokploy. Set exactly one of `id` or `name`.",
-			},
-			"git_provider_id":          schema.StringAttribute{Computed: true, Description: "Id of the generic git-provider record."},
-			"username":                 schema.StringAttribute{Computed: true, Description: "Bitbucket username, or null for the API-token shape."},
-			"is_configured":            schema.BoolAttribute{Computed: true, Description: "Whether Dokploy holds usable credentials."},
-			"is_deprecated":            schema.BoolAttribute{Computed: true, Description: "Whether the record uses the deprecated app-password shape."},
-			"shared_with_organization": schema.BoolAttribute{Computed: true, Description: "Whether the provider is shared with the whole organization."},
-			"created_at":               schema.StringAttribute{Computed: true, Description: "Creation timestamp from the server."},
-		},
+		Attributes: lookupAttributes("bitbucketId", map[string]schema.Attribute{
+			"username":      schema.StringAttribute{Computed: true, Description: "Bitbucket username, or null for the API-token shape."},
+			"is_configured": schema.BoolAttribute{Computed: true, Description: "Whether Dokploy holds usable credentials."},
+			"is_deprecated": schema.BoolAttribute{Computed: true, Description: "Whether the record uses the deprecated app-password shape."},
+		}),
 	}
 }
 

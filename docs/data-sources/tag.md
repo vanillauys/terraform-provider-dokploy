@@ -9,8 +9,7 @@ description: |-
     name = "production"
   }
   
-  Tag names are unique in the organization, so a lookup by name finds at most one record; the duplicate-name failure of the other lookups cannot happen here.
-  ~> Dokploy does not enforce name uniqueness. If two tags share a name, this data source fails instead of a guess. Look the record up by id in that case.
+  -> The names of tags are unique in the organization, so a lookup by name finds at most one record.
 ---
 
 # dokploy_tag (Data Source)
@@ -23,9 +22,7 @@ data "dokploy_tag" "prod" {
 }
 ```
 
-Tag names are unique in the organization, so a lookup by name finds at most one record; the duplicate-name failure of the other lookups cannot happen here.
-
-~> Dokploy does not enforce name uniqueness. If two tags share a name, this data source fails instead of a guess. Look the record up by `id` in that case.
+-> The names of tags are unique in the organization, so a lookup by name finds at most one record.
 
 ## Example Usage
 

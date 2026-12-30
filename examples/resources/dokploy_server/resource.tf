@@ -14,9 +14,11 @@ resource "dokploy_server" "worker" {
   # defaults: 22, root, deploy, true.
 }
 
-# After the first apply, open Settings > Servers in Dokploy and run
-# "Setup Server": that installs Docker on the machine. The provider does not
-# run the setup. Services then run on the worker through server_id:
+# After the first apply, open the Infrastructure page in Dokploy and select
+# "Setup server" in the menu of the server: that installs Docker on the
+# machine. The provider does not run the setup. Create the server first, with
+# terraform apply -target=dokploy_server.worker, run the setup, and then apply
+# the rest. Services then run on the worker through server_id:
 resource "dokploy_postgres" "db" {
   name           = "db"
   environment_id = dokploy_project.app.production_environment_id

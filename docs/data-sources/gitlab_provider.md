@@ -3,7 +3,7 @@
 page_title: "dokploy_gitlab_provider Data Source - dokploy"
 subcategory: "Git providers"
 description: |-
-  Looks up a GitLab connection that is registered in Dokploy (Git > GitLab), so that the gitlab source of an application or a compose does not hold a hardcoded id:
+  Looks up a GitLab connection that is registered in Dokploy (Settings > Git), so that the gitlab source of an application or a compose does not hold a hardcoded id:
   
   data "dokploy_gitlab_provider" "main" {
     name = "my-group"
@@ -22,7 +22,7 @@ description: |-
 
 # dokploy_gitlab_provider (Data Source)
 
-Looks up a GitLab connection that is registered in Dokploy (Git > GitLab), so that the `gitlab` source of an application or a compose does not hold a hardcoded id:
+Looks up a GitLab connection that is registered in Dokploy (Settings > Git), so that the `gitlab` source of an application or a compose does not hold a hardcoded id:
 
 ```terraform
 data "dokploy_gitlab_provider" "main" {

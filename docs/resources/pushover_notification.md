@@ -38,8 +38,8 @@ resource "dokploy_pushover_notification" "oncall" {
   api_token_wo         = var.pushover_api_token
   api_token_wo_version = 1
 
-  app_build_error  = true
-  server_threshold = true
+  app_build_error = true
+  database_backup = true
 }
 ```
 
@@ -58,7 +58,7 @@ resource "dokploy_pushover_notification" "oncall" {
 - `api_token_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `api_token`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `api_token` and `api_token_wo`. A new value reaches the server only when `api_token_wo_version` changes.
 - `api_token_wo_version` (Number) Version of `api_token_wo`. Change it to send the current `api_token_wo` value to the server. It needs `api_token_wo`.
 - `app_build_error` (Boolean) Send a message when a build fails. Defaults to `false`.
-- `app_deploy` (Boolean) Send a message when an application or a compose deploys. Defaults to `false`.
+- `app_deploy` (Boolean) Send a message when a deploy of an application or a compose succeeds. Defaults to `false`.
 - `database_backup` (Boolean) Send a message when a database backup runs. Defaults to `false`.
 - `docker_cleanup` (Boolean) Send a message when the Docker cleanup runs. Defaults to `false`.
 - `dokploy_backup` (Boolean) Send a message when the Dokploy server backup runs. Defaults to `false`.
@@ -67,7 +67,7 @@ resource "dokploy_pushover_notification" "oncall" {
 - `priority` (Number) Message priority from `-2` (lowest) to `2` (emergency). Defaults to `0`. Priority `2` needs `retry` and `expire`.
 - `project_ids` (Set of String) Ids of the projects that this channel reports on. The set limits the `app_deploy`, `app_build_error`, `database_backup`, and `volume_backup` messages. The other events are not part of a project, so the channel always gets them. Omit it to report on every project. An empty set is not valid. Dokploy v0.32.0 added this attribute.
 - `retry` (Number) Seconds between repeats of an emergency message, 30 or more. Only for priority `2`.
-- `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. Defaults to `false`.
+- `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. A self-hosted server with Dokploy v0.32.1 does not send this message. Defaults to `false`.
 - `user_key` (String, Sensitive) User or group key from the Pushover dashboard. Set this attribute or `user_key_wo`.
 - `user_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `user_key`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `user_key` and `user_key_wo`. A new value reaches the server only when `user_key_wo_version` changes.
 - `user_key_wo_version` (Number) Version of `user_key_wo`. Change it to send the current `user_key_wo` value to the server. It needs `user_key_wo`.

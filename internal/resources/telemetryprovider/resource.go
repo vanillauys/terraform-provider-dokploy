@@ -86,9 +86,10 @@ func (r *telemetryProviderResource) Schema(_ context.Context, _ resource.SchemaR
 		},
 		"endpoint": schema.StringAttribute{
 			Optional: true,
-			Description: "URL of the destination, for the types that need one, for example " +
-				"`https://logs.example.com/loki/api/v1/push`. Dokploy does not return the value, so the provider " +
-				"cannot detect a change made outside Terraform.",
+			Description: "URL of the destination, for the types that need one. For `loki`, set the base URL, for example " +
+				"`https://loki.example.com`: Dokploy adds the path `/loki/api/v1/push`. For `prometheus_remote_write`, " +
+				"set the full URL with the path. Dokploy does not return the value, so the provider cannot detect a " +
+				"change made outside Terraform.",
 			Validators: []validator.String{stringvalidator.LengthAtLeast(1)},
 		},
 		"api_key": schema.StringAttribute{

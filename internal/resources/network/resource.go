@@ -97,6 +97,10 @@ func (r *networkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Description: "A Docker network that Dokploy manages. Attach services to it as an extra network beside the " +
 			"default `dokploy-network`. See `network_ids` on `dokploy_application` and the database resources, " +
 			"and `service_networks` on `dokploy_compose`.\n\n" +
+			"~> **An application or a database attaches only to an `overlay` network.** Dokploy ignores a `bridge` " +
+			"network in their `network_ids` and reports no error. A compose service of type `stack` also needs an `overlay` " +
+			"network. A compose service of type `docker-compose` can use a `bridge` network, or an `overlay` network with " +
+			"`attachable = true`.\n\n" +
 			"~> **Networks are immutable.** Dokploy has no update endpoint, so a change to any " +
 			"attribute replaces the network. Attached services continue to work until their next deploy. " +
 			"Attach them to the replacement id, which a `dokploy_network.<name>.id` reference does " +
@@ -106,13 +110,10 @@ func (r *networkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"its `network_ids`. The reference stays until the next update or deploy of that application.\n\n" +
 			"-> A network from outside Dokploy, for example from `docker network create`, has no Dokploy id. " +
 			"Import it once in the Dokploy UI (Networks > Import), then read it with the " +
-			"`dokploy_network` data source or `terraform import`.",
+			"`dokploy_network` data source or `terraform import`. Dokploy stores the address pools of such a network, so " +
+			"write the same `ipam` in the configuration. Without it, the plan after the import replaces the network.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Network id.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"id": tfutil.ServerStringAttribute("Network id."),
 			"name": schema.StringAttribute{
 				Required:      true,
 				Description:   "Network name. A change replaces the network.",
@@ -121,32 +122,32 @@ func (r *networkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"driver": schema.StringAttribute{
 				Optional: true, Computed: true,
 				Default:       stringdefault.StaticString("bridge"),
-				Description:   "Network driver: `bridge` or `overlay`. Defaults to `bridge`.",
+				Description:   "Network driver: `bridge` or `overlay`. Set `overlay` for an application or a database (see the note above). Defaults to `bridge`.",
 				Validators:    []validator.String{stringvalidator.OneOf("bridge", "overlay")},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"internal": schema.BoolAttribute{
 				Optional: true, Computed: true,
 				Default:       booldefault.StaticBool(false),
-				Description:   "Restrict external access to the network.",
+				Description:   "Restrict external access to the network. Defaults to `false`.",
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
 			},
 			"attachable": schema.BoolAttribute{
 				Optional: true, Computed: true,
 				Default:       booldefault.StaticBool(false),
-				Description:   "Allow manual container attachment, for overlay networks.",
+				Description:   "Let a container that is not a Swarm service attach to an `overlay` network. Defaults to `false`.",
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
 			},
 			"enable_ipv4": schema.BoolAttribute{
 				Optional: true, Computed: true,
 				Default:       booldefault.StaticBool(true),
-				Description:   "Enable IPv4 on the network.",
+				Description:   "Enable IPv4 on the network. Defaults to `true`. Dokploy rejects a network without IPv4 and IPv6.",
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
 			},
 			"enable_ipv6": schema.BoolAttribute{
 				Optional: true, Computed: true,
 				Default:       booldefault.StaticBool(false),
-				Description:   "Enable IPv6 on the network.",
+				Description:   "Enable IPv6 on the network. Defaults to `false`.",
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
 			},
 			"mtu": schema.Int64Attribute{
@@ -167,8 +168,8 @@ func (r *networkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 						NestedObject: schema.NestedAttributeObject{
 							Attributes: map[string]schema.Attribute{
 								"subnet":   schema.StringAttribute{Optional: true, Description: "Pool subnet in CIDR form, for example `172.28.0.0/16`."},
-								"gateway":  schema.StringAttribute{Optional: true, Description: "Gateway address for the pool."},
-								"ip_range": schema.StringAttribute{Optional: true, Description: "Sub-range for allocation, in CIDR form."},
+								"gateway":  schema.StringAttribute{Optional: true, Description: "Gateway address for the pool. It needs `subnet`."},
+								"ip_range": schema.StringAttribute{Optional: true, Description: "Part of `subnet` from which Docker gives addresses to containers, in CIDR form. It needs `subnet`."},
 							},
 						},
 					},
@@ -179,11 +180,7 @@ func (r *networkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description:   "Id of the remote server that hosts the network. If unset, the Dokploy host applies.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
-			"created_at": schema.StringAttribute{
-				Computed:      true,
-				Description:   "Creation timestamp from the server.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
+			"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 		},
 	}
 }

@@ -56,8 +56,11 @@ func (r *environmentResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Description: "Free-form description. Dokploy stores a cleared description as an empty string, not as null. The provider reports both as null.",
 			},
 			"env": schema.StringAttribute{
-				Optional:    true,
-				Description: "Variables that each service in this environment shares, as `KEY=value` lines. The Dokploy create endpoint ignores this field, so a value on a new environment costs one more API call. An omitted value and `\"\"` both read back as null. Omit the attribute to clear it.",
+				Optional: true,
+				Description: "Variables of this environment, as `KEY=value` lines. A service does not receive them by " +
+					"default. It reads one with `${{environment.KEY}}` in its own `env`; in a Terraform string, write " +
+					"`$${{environment.KEY}}`. An omitted value and `\"\"` both read back as null. Omit the attribute to " +
+					"clear it. Do not set it if a `dokploy_environment_variables` resource owns the variables.",
 			},
 			// is_default is server-assigned and immutable: Dokploy exposes no
 			// endpoint that promotes or demotes an environment, so pinning the

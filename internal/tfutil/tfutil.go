@@ -33,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -400,14 +401,42 @@ func CronDescription(example string) string {
 		"Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs."
 }
 
+// BackupCronAttribute is the cron_expression of a backup. A backup, unlike a
+// schedule, has no time zone field.
+func BackupCronAttribute(example string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:    true,
+		Description: CronDescription(example) + " Dokploy uses the time zone of its own server process, which is UTC by default.",
+	}
+}
+
+// BackupEnabledAttribute is the enabled flag of a backup. Dokploy leaves the
+// field null for a record from the API alone, and such a backup never runs.
+func BackupEnabledAttribute() schema.BoolAttribute {
+	return schema.BoolAttribute{
+		Optional: true, Computed: true, Default: booldefault.StaticBool(true),
+		Description: "Whether the backup runs on its schedule. Defaults to `true`.",
+	}
+}
+
+// ServerStringAttribute is a string that Dokploy sets on create and never
+// changes, such as an id or a creation timestamp.
+func ServerStringAttribute(description string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Computed:      true,
+		Description:   description,
+		PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+	}
+}
+
 // BackupCustomNameAttribute builds custom_name of dokploy_backup and
 // dokploy_web_server_backup. The API rejects null, so the resource sends ""
 // for a null value, and a read maps "" back to null.
 func BackupCustomNameAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
 		Optional: true,
-		Description: "Name part of each backup file, before the timestamp: `<custom_name>-<timestamp>.sql.gz` for a " +
-			"database and `webserver-backup-<custom_name>-<timestamp>.zip` for the Dokploy host. It starts with a letter or a digit, and it has only letters, digits, `.`, `_`, and `-`, at most 100 " +
+		Description: "Name part of each backup file, before the timestamp: `<custom_name>-<timestamp>-<id>.sql.gz` for a " +
+			"database (`.bson.gz` for MongoDB) and `webserver-backup-<custom_name>-<timestamp>.zip` for the Dokploy host. It starts with a letter or a digit, and it has only letters, digits, `.`, `_`, and `-`, at most 100 " +
 			"characters. Omit it for file names without a custom part. Dokploy v0.31.0 added this attribute.",
 		Validators: []validator.String{
 			stringvalidator.LengthAtMost(100),
@@ -454,6 +483,21 @@ func GitProviderAttributes(idKey, block, label string) map[string]schema.Attribu
 	}
 }
 
+// OAuthProviderDescription is the resource description of
+// dokploy_gitlab_provider and dokploy_gitea_provider. Both store an OAuth
+// application that a person must authorize in a browser.
+func OAuthProviderDescription(label, block, app, secret string) string {
+	return "A " + label + " connection (Settings > Git): the " + app + " that lets Dokploy list and clone " +
+		"repositories. Applications and composes then use the `" + block + "` source block with this record's `id`.\n\n" +
+		"~> **A person must authorize the application once in a browser.** Terraform stores the " + app + " " +
+		"credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy " +
+		"holds no access token, the `dokploy_" + block + "_provider` data source reports `is_configured = false`, and a " +
+		"deploy from this provider fails.\n\n" +
+		"~> **Dokploy stores and returns `" + secret + "` in cleartext.** The attribute is sensitive, so Terraform does not " +
+		"print it. The user who created the connection, and each owner or admin of the organization, can read it " +
+		"through the API. The `" + secret + "_wo` companion keeps it out of the Terraform state."
+}
+
 // ForgeSourceBlock returns the optional source block of a git provider on an
 // application or a compose: `<block>_id`, repository and branch, plus attrs,
 // which can replace them. label is the display name (Gitea).
@@ -476,7 +520,7 @@ func ForgeSourceBlock(block, label, description string, attrs map[string]schema.
 func BuildPathAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
 		Optional: true, Computed: true, Default: stringdefault.StaticString("/"),
-		Description: "Path inside the repository to build from.",
+		Description: "Path inside the repository to build from. Defaults to `/`.",
 	}
 }
 
@@ -489,7 +533,8 @@ func TriggerTagsAttribute() schema.ListAttribute {
 		ElementType: types.StringType,
 		Description: "Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` " +
 			"excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = \"tag\"`. " +
-			"Omit it to deploy on every tag. Dokploy v0.32.1 added this attribute.",
+			"Omit it to deploy on every tag. The tag only starts the deploy: Dokploy builds the newest commit of the branch, not the commit of the tag. " +
+			"The attribute needs Dokploy v0.32.1 or later.",
 		Validators: []validator.List{
 			listvalidator.SizeAtLeast(1),
 			listvalidator.ValueStringsAre(stringvalidator.RegexMatches(
@@ -587,9 +632,10 @@ func ApplyShare(ctx context.Context, diags *diag.Diagnostics, c *client.Client, 
 	gp.SharedWithOrganization = want.ValueBool()
 }
 
-// EnvironmentMoveNote ends the environment_id description of every service
-// resource. A change calls <router>.move (MoveService), which keeps the
-// container and its data.
+// EnvironmentMoveNote ends the environment_id description of the application
+// and database resources. A change calls <router>.move (MoveService), which
+// keeps the container and its data. The compose and libsql resources deploy
+// after a move, so they have their own text.
 const EnvironmentMoveNote = "A change moves the service to the new environment in place, with its container and data. " +
 	"The move does not deploy: references to environment variables resolve at the next deploy."
 
@@ -637,6 +683,9 @@ type WriteOnlyOptions struct {
 	// update carries the full body. The version then only starts an update
 	// when nothing else changed.
 	SentOnEveryUpdate bool
+	// Replace is true when Dokploy cannot change the stored secret: a new
+	// version then replaces the resource.
+	Replace bool
 	// Effect is an optional sentence for the effect of a version change,
 	// for example "A version change starts a redeploy."
 	Effect string
@@ -678,6 +727,14 @@ func WriteOnlyCompanions(name string, o WriteOnlyOptions) map[string]schema.Attr
 		woSuffix = " The server does not return the value, so every update sends it. Change `" + version + "` to start an update when only this value changed."
 		versionText = "Change it to start an update when only `" + wo + "` changed."
 	}
+	versionAttr := schema.Int64Attribute{
+		Optional:    true,
+		Description: "Version of `" + wo + "`. " + versionText + effect + " It needs `" + wo + "`.",
+		Validators:  []validator.Int64{int64validator.AlsoRequires(ref(wo))},
+	}
+	if o.Replace {
+		versionAttr.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
+	}
 	return map[string]schema.Attribute{
 		wo: schema.StringAttribute{
 			Optional:  true,
@@ -687,11 +744,7 @@ func WriteOnlyCompanions(name string, o WriteOnlyOptions) map[string]schema.Attr
 				"It needs Terraform 1.11 or later. " + rule + woSuffix,
 			Validators: []validator.String{pick},
 		},
-		version: schema.Int64Attribute{
-			Optional:    true,
-			Description: "Version of `" + wo + "`. " + versionText + effect + " It needs `" + wo + "`.",
-			Validators:  []validator.Int64{int64validator.AlsoRequires(ref(wo))},
-		},
+		version: versionAttr,
 	}
 }
 

@@ -87,23 +87,22 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"app_name_prefix": tfutil.AppNamePrefixAttribute(),
 		"server_id": schema.StringAttribute{
 			Optional:      true,
-			Description:   "Id of the remote server that runs the application. Defaults to the Dokploy host.",
+			Description:   "Id of the remote server that runs the application. Defaults to the Dokploy host. A change replaces the application.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 		},
 		"github": schema.SingleNestedAttribute{
 			Optional:    true,
-			Description: "GitHub App source. " + sourceChoice + " Configure the GitHub provider (`github_id`) in Dokploy under Git > GitHub before you use this block.",
+			Description: "GitHub App source. " + sourceChoice + " Configure the GitHub provider (`github_id`) in Dokploy under Settings > Git before you use this block.",
 			Attributes: map[string]schema.Attribute{
 				"owner":      schema.StringAttribute{Required: true, Description: "Repository owner: a user or an organization."},
 				"repository": schema.StringAttribute{Required: true, Description: "Repository name."},
 				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-				"build_path": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
+				"build_path": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from. Defaults to `/`."},
 				"github_id":  schema.StringAttribute{Required: true, Description: "Id of the GitHub provider in Dokploy."},
 				"trigger_type": schema.StringAttribute{
 					Optional: true, Computed: true, Default: stringdefault.StaticString("push"),
-					Description: "The git event that starts an auto-deploy: `push` or `tag`. Dokploy writes this field on each source save, whether or not the request carries it. " +
-						"The field therefore always has a value, and Terraform must manage it.",
-					Validators: []validator.String{stringvalidator.OneOf("push", "tag")},
+					Description: "The git event that starts an auto-deploy: `push` or `tag`. Defaults to `push`.",
+					Validators:  []validator.String{stringvalidator.OneOf("push", "tag")},
 				},
 				"trigger_tags": tfutil.TriggerTagsAttribute(),
 			},
@@ -114,13 +113,13 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			Attributes: map[string]schema.Attribute{
 				"url":        schema.StringAttribute{Required: true, Description: "Clone URL."},
 				"branch":     schema.StringAttribute{Required: true, Description: "Branch to deploy."},
-				"build_path": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from."},
+				"build_path": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("/"), Description: "Path inside the repository to build from. Defaults to `/`."},
 				"ssh_key_id": schema.StringAttribute{Optional: true, Description: "Id of a Dokploy SSH key, for private repositories."},
 			},
 		},
 		"docker": schema.SingleNestedAttribute{
 			Optional:    true,
-			Description: "Docker image source.",
+			Description: "Docker image source. Dokploy pulls the image and does not build it. " + sourceChoice,
 			Attributes: map[string]schema.Attribute{
 				"image":        schema.StringAttribute{Required: true, Description: "Image reference, for example `nginx:1.27`."},
 				"username":     schema.StringAttribute{Optional: true, Description: "Registry username for private images."},
@@ -185,12 +184,12 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 					Required: true,
 					Description: "Build type: one of `nixpacks`, `dockerfile`, `heroku_buildpacks`, `paketo_buildpacks`, `static`, `railpack`. " +
 						"`heroku_buildpacks` and `railpack` take a builder version: set `heroku_version` or `railpack_version`. " +
-						"If you omit the version attribute, the server applies its default builder version, and each apply resets any version from the Dokploy UI.",
+						"If you omit the version attribute, the provider clears any version from the Dokploy UI.",
 					Validators: []validator.String{
 						stringvalidator.OneOf("nixpacks", "dockerfile", "heroku_buildpacks", "paketo_buildpacks", "static", "railpack"),
 					},
 				},
-				"dockerfile": schema.StringAttribute{Optional: true, Description: "Dockerfile path, for build type `dockerfile`."},
+				"dockerfile": schema.StringAttribute{Optional: true, Description: "Dockerfile path relative to the `build_path` of the source, for build type `dockerfile`. If you omit it, Dokploy uses `Dockerfile`."},
 				"context_path": schema.StringAttribute{
 					Optional: true,
 					Description: "Docker build context path, relative to the repository root. If you leave it unset, " +
@@ -198,19 +197,21 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 						"and earlier build from the repository root. Set it to `.` to keep the repository root as the " +
 						"context on every release.",
 				},
-				"build_stage":       schema.StringAttribute{Optional: true, Description: "Target stage for multi-stage builds."},
-				"publish_directory": schema.StringAttribute{Optional: true, Description: "Publish directory, for build type `static`."},
+				"build_stage":       schema.StringAttribute{Optional: true, Description: "Target stage of a multi-stage Dockerfile, for build type `dockerfile`."},
+				"publish_directory": schema.StringAttribute{Optional: true, Description: "Directory with the static files that NGINX serves, for build types `static` and `nixpacks`. For `static`, it defaults to the build path. For `nixpacks`, omit it to run the application itself."},
 				"is_static_spa": schema.BoolAttribute{
 					Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-					Description: "Serve the build output as a single-page application. Unknown paths go to the index document.",
+					Description: "Serve the static files as a single-page application: an unknown path returns `index.html`. " +
+						"Applies to build type `static`, and to `nixpacks` with a `publish_directory`. Defaults to `false`.",
 				},
 				"heroku_version": schema.StringAttribute{
 					Optional:    true,
-					Description: "Builder version for build type `heroku_buildpacks`. Omit it to use the server default.",
+					Description: "Builder version for build type `heroku_buildpacks`. If you omit it, Dokploy uses `24`.",
 				},
 				"railpack_version": schema.StringAttribute{
-					Optional:    true,
-					Description: "Builder version for build type `railpack`. Omit it to use the server default.",
+					Optional: true,
+					Description: "Railpack version for build type `railpack`, for example `0.15.4`. Always set it for this build type: " +
+						"Dokploy has no fallback at build time for an omitted version.",
 				},
 			},
 		},
@@ -221,36 +222,38 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"build_args": schema.StringAttribute{
 			Optional:    true,
-			Description: "Build-time arguments in the same multiline format.",
+			Description: "Build-time arguments in the same multiline format, for build type `dockerfile`.",
 		},
 		"build_secrets": schema.StringAttribute{
 			Optional:  true,
 			Sensitive: true,
-			Description: "Build-time secrets in the same multiline `KEY=value` format. Docker mounts them during the build and does not store them in the image. " +
+			Description: "Build-time secrets in the same multiline `KEY=value` format, for build type `dockerfile`. Docker mounts them during the build and does not store them in the image. " +
 				"If you omit this attribute, the provider clears any value from the Dokploy UI. An omitted value and `\"\"` read back the same, so omit the attribute to clear it.",
 		},
 		"create_env_file": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-			Description: "Write the environment variables to a `.env` file in the build context. Defaults to `true`, the Dokploy default for a new application.",
+			Description: "Write the environment variables to a `.env` file next to the Dockerfile, for build type `dockerfile`. " +
+				"Dokploy writes no file if `build.publish_directory` is set. Defaults to `true`.",
 		},
 		"watch_paths": schema.ListAttribute{
 			Optional:    true,
 			ElementType: types.StringType,
-			Description: "Glob paths that start an auto-deploy when they change. Applies to the `github` and `git` sources. Dokploy ignores it for `docker`. " +
+			Description: "Glob paths that start an auto-deploy when they change. Applies to the `github`, `gitlab`, `bitbucket`, `gitea`, and `git` sources. " +
+				"Dokploy ignores it for `azure_devops`, for `docker`, and for a tag trigger. " +
 				"If you omit it, the provider clears any value from the Dokploy UI.",
 		},
 		"auto_deploy": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-			Description: "Redeploy automatically when Dokploy receives a webhook for the configured branch or tag.",
+			Description: "Redeploy automatically when Dokploy receives a webhook for the configured branch or tag. Defaults to `true`.",
 		},
 		"replicas": schema.Int64Attribute{
 			Optional: true, Computed: true, Default: int64default.StaticInt64(1),
-			Description: "Number of container replicas. The Dokploy schema has no null variant for this field, so it always has a value. " +
+			Description: "Number of container replicas. Defaults to `1`. " +
 				"If `swarm.mode` is set, Dokploy uses the mode and ignores this attribute. Set `replicas` or `swarm.mode`, not both: the provider rejects the pair at plan time.",
 		},
 		"cpu_limit": schema.StringAttribute{
 			Optional:    true,
-			Description: "Hard CPU limit in nano-CPUs, as a whole number in a string: `\"1000000000\"` is one CPU, `\"500000000\"` half a CPU. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.",
+			Description: "Hard CPU limit in nano-CPUs, as a whole number in a string: `\"1000000000\"` is one CPU, `\"500000000\"` half a CPU. Dokploy reads the value with `parseInt`, so a Docker-style value such as `500m` counts as 500 nano-CPUs and a fraction such as `0.5` sets no limit. Use a whole number.",
 		},
 		"memory_limit": schema.StringAttribute{
 			Optional:    true,
@@ -258,7 +261,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"cpu_reservation": schema.StringAttribute{
 			Optional:    true,
-			Description: "Reserved CPU in nano-CPUs, as a whole number in a string: `\"250000000\"` is a quarter CPU. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.",
+			Description: "Reserved CPU in nano-CPUs, as a whole number in a string: `\"250000000\"` is a quarter CPU. Dokploy reads the value with `parseInt`, so a Docker-style value such as `500m` counts as 500 nano-CPUs and a fraction such as `0.5` sets no limit. Use a whole number.",
 		},
 		"memory_reservation": schema.StringAttribute{
 			Optional:    true,
@@ -266,7 +269,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"command": schema.StringAttribute{
 			Optional:    true,
-			Description: "Override the container entrypoint command.",
+			Description: "Override the container entrypoint. Dokploy splits the value at each space. Put an argument that contains a space in `args`.",
 		},
 		"args": schema.ListAttribute{
 			Optional:    true,
@@ -279,12 +282,13 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"enable_submodules": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-			Description: "Check out git submodules with the clone. Applies to the `github` and `git` sources. Dokploy ignores it for `docker`.",
+			Description: "Check out git submodules with the clone. Applies to each source except `docker`. Defaults to `false`.",
 		},
 		"network_ids": schema.SetAttribute{
 			Optional:    true,
 			ElementType: types.StringType,
 			Description: "Ids of the Dokploy network records to attach this application to. " +
+				"Each network must use the `overlay` driver: Dokploy ignores a `bridge` network without an error. " +
 				"The attachment applies on the next deploy. Omit it to keep only the default `dokploy-network`. " +
 				"An empty set is not valid. Omit the attribute instead.",
 			Validators: []validator.Set{setvalidator.SizeAtLeast(1)},
@@ -292,7 +296,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"detach_dokploy_network": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 			Description: "Detach the shared `dokploy-network` from this application. Defaults to `false`. " +
-				"It has an effect only together with `network_ids`, and it applies on the next deploy.",
+				"Without `network_ids`, the application then has no shared network, so Traefik cannot reach it. A change applies on the next deploy.",
 		},
 		"title": schema.StringAttribute{
 			DeprecationMessage: tfutil.RemovedInDokployV032,
@@ -317,7 +321,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		"preview_deployments": schema.SingleNestedAttribute{
 			Optional: true,
 			Description: "Preview deployments: Dokploy deploys each pull request of a GitHub source to its own URL under `wildcard`. " +
-				"The block holds the settings; the preview deployment records themselves are imperative, and this provider does not manage them. " +
+				"The block holds the settings. To create a preview deployment of one branch or tag from Terraform, use `dokploy_preview_deployment`. " +
 				"Omit the block to write the Dokploy defaults, which keep previews off.",
 			Attributes: map[string]schema.Attribute{
 				"enabled": schema.BoolAttribute{
@@ -345,7 +349,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				},
 				"custom_cert_resolver": schema.StringAttribute{
 					Optional:    true,
-					Description: "Traefik certificate resolver name, for `certificate_type = \"custom\"`.",
+					Description: "Name of a certificate resolver in the Traefik configuration, for `certificate_type = \"custom\"`.",
 				},
 				"https": schema.BoolAttribute{
 					Optional: true, Computed: true, Default: booldefault.StaticBool(false),
@@ -354,8 +358,9 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				"labels": schema.ListAttribute{
 					Optional:    true,
 					ElementType: types.StringType,
-					Description: "Docker labels for the preview containers, as `key=value` strings. An empty list is not valid. Omit the attribute instead.",
-					Validators:  []validator.List{listvalidator.SizeAtLeast(1)},
+					Description: "Labels of the pull requests that get a preview, for example `preview`. A pull request needs one of the labels. " +
+						"Omit it to deploy a preview for each pull request. An empty list is not valid. Omit the attribute instead.",
+					Validators: []validator.List{listvalidator.SizeAtLeast(1)},
 				},
 				"limit": schema.Int64Attribute{
 					Optional: true, Computed: true, Default: int64default.StaticInt64(3),
@@ -377,8 +382,9 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 					Description: "Deploy a preview only for pull requests from repository collaborators. Defaults to `true`.",
 				},
 				"wildcard": schema.StringAttribute{
-					Optional:    true,
-					Description: "Wildcard host for the preview domains, for example `*.preview.example.com`. Dokploy generates one host per pull request under it.",
+					Optional: true,
+					Description: "Wildcard host for the preview domains, for example `*.preview.example.com`. Dokploy generates one host per pull request under it. " +
+						"If you omit it, Dokploy generates a host under `sslip.io` that contains the server IP address.",
 				},
 				"isolated_volumes": schema.BoolAttribute{
 					Optional: true,
@@ -391,16 +397,16 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"rollback": schema.SingleNestedAttribute{
 			Optional: true,
-			Description: "Rollback settings: Dokploy keeps the image of each successful deploy, so that the UI can roll the application back to it. " +
+			Description: "Rollback settings: Dokploy pushes the image of each deploy to a registry, so that the UI can roll the application back to it. " +
 				"The rollback itself is imperative, and this provider does not manage it. Omit the block to write the Dokploy defaults, which keep rollbacks off.",
 			Attributes: map[string]schema.Attribute{
 				"enabled": schema.BoolAttribute{
 					Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-					Description: "Keep the image of each successful deploy for a rollback. Defaults to `false`.",
+					Description: "Keep the image of each deploy for a rollback. It has an effect only together with `registry_id`. Defaults to `false`.",
 				},
 				"registry_id": schema.StringAttribute{
 					Optional:    true,
-					Description: "Id of the `dokploy_registry` that stores the rollback images. Omit it for the local Docker image store.",
+					Description: "Id of the `dokploy_registry` that stores the rollback images. Without it, Dokploy keeps no image for a rollback.",
 				},
 			},
 		},
@@ -409,8 +415,9 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 			Description: "Id of the `dokploy_server` with `server_type = \"build\"` that builds the image. Omit it to build on the server that runs the application.",
 		},
 		"build_registry_id": schema.StringAttribute{
-			Optional:    true,
-			Description: "Id of the `dokploy_registry` through which a build server hands the image to the application server. Omit it for the local Docker image store.",
+			Optional: true,
+			Description: "Id of the `dokploy_registry` through which a build server hands the image to the application server. Set it together with `build_server_id`. " +
+				"Without `build_registry_id` or `registry_id`, the image stays on the build server.",
 		},
 		"clean_cache": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
@@ -418,7 +425,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"drop_build_path": schema.StringAttribute{
 			Optional:    true,
-			Description: "Path inside the container where Dokploy drops the uploaded build archive, for the drag-and-drop source of the UI. Omit it for the Dokploy default.",
+			Description: "Path inside the uploaded archive to build from, for the drag-and-drop source of the Dokploy UI. It has no effect on the sources of this resource.",
 		},
 		// status deliberately has NO UseStateForUnknown. It is genuinely
 		// server-mutable: a deploy moves it (idle -> running -> done), so
@@ -461,7 +468,9 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 	resp.Schema = schema.Schema{
 		Description: "An application service in a Dokploy environment. One resource manages the source, the build settings, and the environment variables.\n\n" +
 			"~> **Terraform owns the whole application.** An apply of this resource rewrites the source, build, and environment configuration of the application. " +
-			"The next apply therefore replaces each of those settings that changed in the Dokploy UI. Manage an application in Terraform or in the UI, not in both.",
+			"The next apply therefore replaces each of those settings that changed in the Dokploy UI. Manage an application in Terraform or in the UI, not in both.\n\n" +
+			"When `deploy_on_change` is `true`, a change to the source, the build settings, the environment variables, the networks, or `swarm` starts a deploy. " +
+			"A change to `replicas`, `command`, `args`, a CPU or memory limit or reservation, a registry, or the build server starts no deploy. It applies on the next deploy.",
 		Attributes: attrs,
 	}
 }

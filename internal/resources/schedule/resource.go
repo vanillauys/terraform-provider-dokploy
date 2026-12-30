@@ -39,7 +39,8 @@ func (r *scheduleResource) Metadata(_ context.Context, req resource.MetadataRequ
 func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	requiresReplace := []planmodifier.String{stringplanmodifier.RequiresReplace()}
 	resp.Schema = schema.Schema{
-		Description: "A cron job that Dokploy runs on a service, a remote server, or the Dokploy host.",
+		Description: "A cron job that Dokploy runs on a service, a remote server, or the Dokploy host.\n\n" +
+			"A job of type `server` or `dokploy-server` needs an API key of an owner or an admin of the organization.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -52,8 +53,9 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Description: tfutil.CronDescription("0 3 * * *"),
 			},
 			"command": schema.StringAttribute{
-				Required:    true,
-				Description: "Command to run.",
+				Required: true,
+				Description: "Command that the job runs in the container of the service. Required for each target, but Dokploy ignores it for " +
+					"`server` and `dokploy-server`. For these two, set `script`.",
 			},
 			"schedule_type": schema.StringAttribute{
 				Required: true,
@@ -66,22 +68,19 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"service_id": schema.StringAttribute{
 				Optional: true,
 				Description: "Id of the application, compose service, database, or server that the job runs on. Required for each " +
-					"`schedule_type` except `dokploy-server`, which has no parent. A change forces a replacement: " +
-					"the Dokploy update endpoint sets the new parent without a clear of the old one.",
+					"`schedule_type` except `dokploy-server`, which has no parent. A change forces a replacement.",
 				PlanModifiers: requiresReplace,
 			},
 			"shell_type": schema.StringAttribute{
 				Optional: true, Computed: true,
 				Description: "Shell for the command: `bash` or `sh`. Defaults to `sh` for a database, because a small database " +
-					"image has no `bash`, and to `bash` for each other target.",
+					"image has no `bash`, and to `bash` for each other target. Dokploy ignores it for `server` and `dokploy-server`, which always use `bash`.",
 				PlanModifiers: []planmodifier.String{shellDefault{}},
 				Validators:    []validator.String{stringvalidator.OneOf(client.ShellTypes...)},
 			},
 			"enabled": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-				Description: "Whether the job runs. Defaults to `true`. Dokploy leaves this field null for a schedule " +
-					"from the API alone, which is neither on nor off, and a schedule in the " +
-					"configuration that never fires is the worse failure.",
+				Description: "Whether the job runs. Defaults to `true`.",
 			},
 			"description": schema.StringAttribute{
 				DeprecationMessage: tfutil.RemovedInDokployV032,
@@ -91,16 +90,16 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"script": schema.StringAttribute{
 				Optional:    true,
-				Description: "Inline script body, as an alternative to a one-line `command`.",
+				Description: "Bash script that a `server` or `dokploy-server` job runs on the host. Dokploy ignores it for each other target.",
 			},
 			"timezone": schema.StringAttribute{
 				Optional: true,
-				Description: "IANA timezone for the cron expression, for example `Africa/Johannesburg`. Defaults to the server " +
-					"timezone. Dokploy v0.32.0 or later rejects an unknown timezone.",
+				Description: "IANA timezone for the cron expression, for example `Africa/Johannesburg`. If you omit it, Dokploy uses " +
+					"UTC. Dokploy v0.32.0 or later rejects an unknown timezone.",
 			},
 			"service_name": schema.StringAttribute{
 				Optional:    true,
-				Description: "Name of the specific container to run in, for compose services with more than one.",
+				Description: "Name of the service in the compose file whose container runs the command. Set it for each `compose` job: without it, Dokploy finds no container.",
 			},
 			"app_name": schema.StringAttribute{
 				Computed:      true,

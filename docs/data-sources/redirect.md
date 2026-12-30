@@ -7,7 +7,7 @@ description: |-
   
   data "dokploy_redirect" "old" {
     application_id = data.dokploy_application.web.id
-    regex          = "^/old/(.*)"
+    regex          = "^https?://([^/]+)/old/(.*)"
   }
   
   ~> Dokploy does not enforce uniqueness for this record. If two redirect records match the lookup attributes, this data source fails instead of a guess. Look the record up by id in that case.
@@ -20,7 +20,7 @@ Looks up a Traefik regex redirect of an application that already exists in Dokpl
 ```terraform
 data "dokploy_redirect" "old" {
   application_id = data.dokploy_application.web.id
-  regex          = "^/old/(.*)"
+  regex          = "^https?://([^/]+)/old/(.*)"
 }
 ```
 
@@ -35,7 +35,7 @@ data "dokploy_redirect" "example" {
 
 data "dokploy_redirect" "old" {
   application_id = data.dokploy_application.web.id
-  regex          = "^/old/(.*)"
+  regex          = "^https?://([^/]+)/old/(.*)"
 }
 ```
 
@@ -50,5 +50,5 @@ data "dokploy_redirect" "old" {
 
 ### Read-Only
 
-- `permanent` (Boolean) Whether the redirect is permanent (308) instead of temporary (307).
-- `replacement` (String) Replacement path.
+- `permanent` (Boolean) Whether the redirect is permanent (301 or 308) instead of temporary (302 or 307).
+- `replacement` (String) URL of the redirect.

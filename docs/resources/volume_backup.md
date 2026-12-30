@@ -57,7 +57,7 @@ resource "dokploy_volume_backup" "cache" {
 
 ### Required
 
-- `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 4 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs.
+- `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 4 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs. Dokploy uses the time zone of its own server process, which is UTC by default.
 - `destination_id` (String) Id of the `dokploy_destination` that receives the archives.
 - `name` (String) Display name.
 - `prefix` (String) Key prefix inside the destination bucket, for example `volumes/web/`.
@@ -67,10 +67,10 @@ resource "dokploy_volume_backup" "cache" {
 
 ### Optional
 
-- `enabled` (Boolean) Whether the backup runs. Defaults to `true`. Dokploy leaves this field null for a record from the API alone, which is neither on nor off, and a backup in the configuration that never runs is the worse failure.
+- `enabled` (Boolean) Whether the backup runs on its schedule. Defaults to `true`.
 - `keep_latest_count` (Number) Number of archives to keep. Omit it to keep all of them.
-- `service_name` (String) Name of the specific container, for compose services with more than one.
-- `turn_off` (Boolean) The Dokploy `turnOff` flag, passed through unchanged. The server coerces an absent key and an explicit null to `false`, so this attribute always sends a value.
+- `service_name` (String) Name of the service in the compose file that uses the volume. With `turn_off = true`, Dokploy stops this service.
+- `turn_off` (Boolean) Stop the service while Dokploy archives the volume, then start it again. This prevents writes during the archive, but the service is not available. Use it only when `service_type` is `application` or `compose`: for a database service, Dokploy builds no backup command. A compose service also needs `service_name`. Defaults to `false`.
 
 ### Read-Only
 

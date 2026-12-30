@@ -71,7 +71,7 @@ func NewDataSource() datasource.DataSource {
 			"enabled":         dsutil.Bool("Whether the job runs."),
 			"description":     schema.StringAttribute{Computed: true, DeprecationMessage: tfutil.RemovedInDokployV032, Description: "Description of the job, or null. Always null on Dokploy v0.32.0 or later, which removed this field."},
 			"script":          dsutil.String("Script of the job, or null."),
-			"timezone":        dsutil.String("Time zone of the cron expression, or null."),
+			"timezone":        dsutil.String("IANA timezone of the cron expression, or null for UTC."),
 			"service_name":    dsutil.String("Compose service name, or null."),
 			"app_name":        dsutil.String("Internal name of the schedule."),
 			"created_at":      dsutil.String("Creation timestamp from the server."),

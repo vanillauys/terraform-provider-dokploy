@@ -3,14 +3,14 @@
 page_title: "dokploy_bitbucket_provider Data Source - dokploy"
 subcategory: "Git providers"
 description: |-
-  Looks up a Bitbucket connection that is registered in Dokploy (Git > Bitbucket), so that the bitbucket source of an application or a compose does not hold a hardcoded id.
+  Looks up a Bitbucket connection that is registered in Dokploy (Settings > Git), so that the bitbucket source of an application or a compose does not hold a hardcoded id.
   ~> id is the bitbucketId, not the gitProviderId. An application references the Bitbucket-specific record.
   ~> The data source does not expose the app password or the API token.
 ---
 
 # dokploy_bitbucket_provider (Data Source)
 
-Looks up a Bitbucket connection that is registered in Dokploy (Git > Bitbucket), so that the `bitbucket` source of an application or a compose does not hold a hardcoded id.
+Looks up a Bitbucket connection that is registered in Dokploy (Settings > Git), so that the `bitbucket` source of an application or a compose does not hold a hardcoded id.
 
 ~> **`id` is the `bitbucketId`, not the `gitProviderId`.** An application references the Bitbucket-specific record.
 

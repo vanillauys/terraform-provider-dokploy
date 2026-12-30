@@ -24,7 +24,8 @@ resource "dokploy_environment" "staging" {
   name        = "staging"
   description = "Pre-production environment"
 
-  # Each service in this environment shares these variables.
+  # A service in this environment reads one of these variables with a reference
+  # in its own env, for example "LOG_LEVEL=$${{environment.LOG_LEVEL}}".
   env = <<-EOT
     LOG_LEVEL=debug
     FEATURE_FLAGS=beta
@@ -44,7 +45,7 @@ resource "dokploy_environment" "staging" {
 
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
 - `description` (String) Free-form description. Dokploy stores a cleared description as an empty string, not as null. The provider reports both as null.
-- `env` (String) Variables that each service in this environment shares, as `KEY=value` lines. The Dokploy create endpoint ignores this field, so a value on a new environment costs one more API call. An omitted value and `""` both read back as null. Omit the attribute to clear it.
+- `env` (String) Variables of this environment, as `KEY=value` lines. A service does not receive them by default. It reads one with `${{environment.KEY}}` in its own `env`; in a Terraform string, write `$${{environment.KEY}}`. An omitted value and `""` both read back as null. Omit the attribute to clear it. Do not set it if a `dokploy_environment_variables` resource owns the variables.
 
 ### Read-Only
 

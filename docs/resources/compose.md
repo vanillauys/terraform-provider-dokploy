@@ -6,6 +6,7 @@ description: |-
   A Dokploy compose service: a docker-compose project or a Docker Swarm stack.
   Set exactly one of the github, gitlab, bitbucket, gitea, azure_devops, git, or raw source blocks.
   ~> dokploy_compose owns the whole service. An apply of this resource rewrites the source and the operational configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.
+  When deploy_on_change is true, each change to this resource starts a deploy, also a change to name or description. The exceptions are deploy_on_change, deployment_timeout, fresh_volumes, delete_volumes, and assigned_to.
 ---
 
 # dokploy_compose (Resource)
@@ -15,6 +16,8 @@ A Dokploy compose service: a `docker-compose` project or a Docker Swarm `stack`.
 Set exactly one of the `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `raw` source blocks.
 
 ~> `dokploy_compose` owns the whole service. An apply of this resource rewrites the source and the operational configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.
+
+When `deploy_on_change` is `true`, each change to this resource starts a deploy, also a change to `name` or `description`. The exceptions are `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, `delete_volumes`, and `assigned_to`.
 
 ## Example Usage
 
@@ -70,7 +73,8 @@ resource "dokploy_compose" "from_github" {
   trigger_tags = ["v*"] # Dokploy v0.32.1 and later.
 }
 
-# From a plain git remote, run as a Docker Swarm stack.
+# From a plain git remote, run as a Docker Swarm stack. Auto-deploy is off,
+# because the block does not set auto_deploy.
 resource "dokploy_compose" "from_git" {
   name           = "git-stack"
   environment_id = dokploy_project.example.production_environment_id
@@ -139,7 +143,7 @@ output "compose_deploy_webhook" {
 
 ### Required
 
-- `environment_id` (String) Id of the environment that holds this service. Use `dokploy_project.production_environment_id` for the default environment. A change moves the service to the new environment in place, with its container and data. The move does not deploy: references to environment variables resolve at the next deploy.
+- `environment_id` (String) Id of the environment that holds this service. Use `dokploy_project.production_environment_id` for the default environment. A change moves the service to the new environment in place, with its container and data. The apply then deploys the service, unless `deploy_on_change` is `false`.
 - `name` (String) Display name of the compose service.
 
 ### Optional
@@ -147,34 +151,34 @@ output "compose_deploy_webhook" {
 - `app_name` (String) Internal Dokploy app name, `<app_name_prefix>-<suffix>`. The server generates it at create. You cannot set it; set `app_name_prefix` instead.
 - `app_name_prefix` (String) Prefix of the Dokploy app name. Dokploy appends `-<suffix>` (six random lowercase characters) at create and never changes the app name afterwards. Defaults to `name`. Use lowercase letters, digits, dots, underscores, and hyphens; 56 characters at most. A change replaces the resource. After an import the provider derives the value from `app_name`.
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
-- `auto_deploy` (Boolean) Redeploy automatically when the source repository changes. The server sets `true` on a new service. An explicit null is a valid stored state.
+- `auto_deploy` (Boolean) Redeploy automatically when Dokploy receives a webhook for the source repository. If you omit it, auto-deploy is off. Set `true` to turn it on.
 - `azure_devops` (Attributes) Source the compose file from an Azure DevOps repository, through a `dokploy_azure_devops_provider`. Dokploy v0.31.13 added this block. (see [below for nested schema](#nestedatt--azure_devops))
 - `bitbucket` (Attributes) Source the compose file from a Bitbucket repository, through a `dokploy_bitbucket_provider`. (see [below for nested schema](#nestedatt--bitbucket))
-- `command` (String) Replaces the command that Dokploy runs to deploy this stack, normally `docker compose up`. It is a substitute, not an addition. If the command does not deploy the stack itself, each deploy fails. Leave it unset unless you must replace the deploy command.
+- `command` (String) Replaces the arguments of the `docker` command that deploys this service. Write the value without the word `docker`, for example `compose -p <app_name> -f ./docker-compose.yml up -d`. It is a substitute for the whole generated command, not an addition, so `pull_images` then has no effect. If the command does not deploy the service itself, each deploy fails. Dokploy rejects shell control characters such as `;`, `|`, and `$`. Leave it unset unless you must replace the deploy command.
 - `compose_path` (String) Path to the compose file inside the repository. Defaults to `./docker-compose.yml`. An empty string is not valid. The `raw` source ignores it.
 - `compose_type` (String) How Dokploy runs the service: as a `docker-compose` project or as a Docker Swarm `stack`. Defaults to `docker-compose`.
-- `create_env_file` (Boolean) Write the environment variables to a `.env` file for the compose project. Defaults to `true`, the Dokploy default for a new service.
-- `delete_volumes` (Boolean) Delete the stack volumes when this compose service is destroyed. Defaults to `true`. Set to `false` to retain them; retained volumes need separate lifecycle and cleanup ownership. Changing this setting alone does not deploy the service.
+- `create_env_file` (Boolean) Write the environment variables to a `.env` file for the compose project. Defaults to `true`. With `false`, the values of `env` do not reach a `docker-compose` project. A `stack` gets them in both cases.
+- `delete_volumes` (Boolean) Delete the volumes of the service when Terraform destroys this resource. Defaults to `true`. Set it to `false` to keep the volumes; you must then remove them yourself. A change of this attribute alone starts no deploy.
 - `deploy_on_change` (Boolean) Deploy after a create, and after a change to an attribute that starts a deploy. Defaults to `true`.
 - `deployment_timeout` (String) The maximum wait for a deploy to reach a terminal status, as a Go duration string. Defaults to `"15m"`. On timeout, the apply fails, but the deploy continues on the server.
 - `description` (String) Free-form description.
 - `enable_submodules` (Boolean) Clone git submodules with the repository. Defaults to `false`.
 - `env` (String) Extra environment variables in the native Dokploy multiline `KEY=value` format. Use Terraform sensitive variables for secret values. An omitted value and `""` both read back as null. Omit the attribute to clear it.
-- `fresh_volumes` (Boolean) Recreate the volumes of the stack on each deploy that this provider starts (Dokploy v0.30.5 and later). Defaults to `false`. The data in the volumes is lost on such a deploy. A change of this attribute alone starts no deploy.
+- `fresh_volumes` (Boolean) Recreate the volumes of the service on each deploy that this provider starts (Dokploy v0.30.5 and later). Dokploy applies it to a `docker-compose` service only, not to a `stack`. Defaults to `false`. The data in the volumes is lost on such a deploy. A change of this attribute alone starts no deploy.
 - `git` (Attributes) Source the compose file from a plain git remote. (see [below for nested schema](#nestedatt--git))
 - `gitea` (Attributes) Source the compose file from a Gitea repository, through a `dokploy_gitea_provider`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitea))
 - `github` (Attributes) Source the compose file from a GitHub App repository. (see [below for nested schema](#nestedatt--github))
 - `gitlab` (Attributes) Source the compose file from a GitLab project, through a `dokploy_gitlab_provider`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitlab))
 - `icon` (String) Service icon for the Dokploy UI: an icon name or a data URI, up to 2 MB.
 - `pull_images` (Boolean) Pull the latest version of each image on each deploy (`docker compose up --pull always`), so a moving tag such as `latest` gets the new image. Dokploy applies it to a `docker-compose` service only, not to a `stack`. Defaults to `false`. Dokploy v0.31.0 added this attribute.
-- `randomize` (Boolean) Randomize the generated resource names with `suffix`. Defaults to `false`.
+- `randomize` (Boolean) Add `suffix` to the resource names of the compose file. It has no effect without `suffix`. Defaults to `false`.
 - `raw` (Attributes) Supply the compose file inline, without a repository. (see [below for nested schema](#nestedatt--raw))
-- `server_id` (String) Id of the remote server that runs the service. Defaults to the Dokploy host.
+- `server_id` (String) Id of the remote server that runs the service. Defaults to the Dokploy host. A change replaces the service.
 - `service_networks` (Attributes Set) Docker network attachments per compose service, available since Dokploy v0.30.0. Each entry names one compose service, the Dokploy network ids to attach, and the `dokploy-network` setting. The attachments apply on the next deploy. (see [below for nested schema](#nestedatt--service_networks))
 - `suffix` (String) Suffix for the generated resource names when `randomize` is `true`.
-- `trigger_tags` (List of String) Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = "tag"`. Omit it to deploy on every tag. Dokploy v0.32.1 added this attribute.
-- `trigger_type` (String) Which git event triggers an auto-deploy: `push` or `tag`.
-- `watch_paths` (List of String) Auto-deploy only when a change touches one of these paths.
+- `trigger_tags` (List of String) Glob patterns for the tag names that start an auto-deploy, for example `v*`. A pattern that starts with `!` excludes the tags that it matches. Dokploy uses the patterns only for a GitHub source with `trigger_type = "tag"`. Omit it to deploy on every tag. The tag only starts the deploy: Dokploy builds the newest commit of the branch, not the commit of the tag. The attribute needs Dokploy v0.32.1 or later.
+- `trigger_type` (String) The git event that starts an auto-deploy of a `github` source: `push` or `tag`. It has no default. If you omit it, no GitHub event starts an auto-deploy.
+- `watch_paths` (List of String) Glob paths that start an auto-deploy when they change. Applies to the `github`, `gitlab`, `bitbucket`, `gitea`, and `git` sources. Dokploy ignores it for `azure_devops` and for a tag trigger. Omit it to deploy on each change.
 
 ### Read-Only
 

@@ -4,14 +4,14 @@ page_title: "dokploy_tag Resource - dokploy"
 subcategory: "Projects and environments"
 description: |-
   A label that a project carries. Assign it with tag_ids on dokploy_project. The Dokploy UI filters the project list by tag.
-  ~> Tag names are unique in the organization. A second tag with the same name fails on apply with the database error that Dokploy returns.
+  ~> Tag names are unique in the organization. A second tag with the same name fails on apply.
 ---
 
 # dokploy_tag (Resource)
 
 A label that a project carries. Assign it with `tag_ids` on `dokploy_project`. The Dokploy UI filters the project list by tag.
 
-~> Tag names are unique in the organization. A second tag with the same name fails on apply with the database error that Dokploy returns.
+~> Tag names are unique in the organization. A second tag with the same name fails on apply.
 
 ## Example Usage
 

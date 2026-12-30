@@ -5,7 +5,8 @@ subcategory: "Databases"
 description: |-
   A Dokploy libsql service: a distributed SQLite (sqld) database.
   ~> A replica (sqld_node = "replica") requires sqld_primary_url and cannot set an external port. A primary (sqld_node unset or "primary") must not set sqld_primary_url. Dokploy rejects all three violations at apply time. The provider rejects them earlier, at plan time.
-  ~> A replica does not replicate without command on Dokploy v0.30.5. Dokploy stores the role and the URL and passes them to the container as SQLD_NODE and SQLD_PRIMARY_URL. It also starts sqld with a fixed command that bypasses the image entrypoint, and sqld reads neither variable. The container then runs as a second primary. Set command to sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001. Verified on the rig (2026-09-05): with that command, a row written on the primary reads back from the replica.
+  ~> A replica does not replicate without command. This applies up to Dokploy v0.32.1. Dokploy stores the role and the URL and passes them to the container as SQLD_NODE and SQLD_PRIMARY_URL. It also starts sqld with a fixed command that bypasses the image entrypoint, and sqld reads neither variable. The container then runs as a second primary. Set command to sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001.
+  When deploy_on_change is true, each change to this resource starts a deploy, except a change to only deploy_on_change or deployment_timeout.
 ---
 
 # dokploy_libsql (Resource)
@@ -14,7 +15,9 @@ A Dokploy libsql service: a distributed SQLite (`sqld`) database.
 
 ~> A replica (`sqld_node = "replica"`) requires `sqld_primary_url` and cannot set an external port. A primary (`sqld_node` unset or `"primary"`) must not set `sqld_primary_url`. Dokploy rejects all three violations at apply time. The provider rejects them earlier, at plan time.
 
-~> **A replica does not replicate without `command` on Dokploy v0.30.5.** Dokploy stores the role and the URL and passes them to the container as `SQLD_NODE` and `SQLD_PRIMARY_URL`. It also starts `sqld` with a fixed command that bypasses the image entrypoint, and `sqld` reads neither variable. The container then runs as a second primary. Set `command` to `sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001`. Verified on the rig (2026-09-05): with that command, a row written on the primary reads back from the replica.
+~> **A replica does not replicate without `command`.** This applies up to Dokploy v0.32.1. Dokploy stores the role and the URL and passes them to the container as `SQLD_NODE` and `SQLD_PRIMARY_URL`. It also starts `sqld` with a fixed command that bypasses the image entrypoint, and `sqld` reads neither variable. The container then runs as a second primary. Set `command` to `sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001`.
+
+When `deploy_on_change` is `true`, each change to this resource starts a deploy, except a change to only `deploy_on_change` or `deployment_timeout`.
 
 ## Example Usage
 
@@ -38,9 +41,9 @@ resource "dokploy_libsql" "example" {
   # }
 }
 
-# A replica follows a primary in the same environment. On Dokploy v0.30.5 the
-# role and the URL alone do not make the container replicate; the command
-# override does. Do not add --grpc-listen-addr to a replica command.
+# A replica follows a primary in the same environment. The role and the URL
+# alone do not make the container replicate; the command override does. Do not
+# add --grpc-listen-addr to a replica command.
 resource "dokploy_libsql" "replica" {
   name              = "edge-db-replica"
   environment_id    = dokploy_project.example.production_environment_id
@@ -58,7 +61,7 @@ resource "dokploy_libsql" "replica" {
 ### Required
 
 - `database_user` (String) LibSQL database user.
-- `environment_id` (String) Id of the environment that holds this service. Use `dokploy_project.production_environment_id` for the default environment. A change moves the service to the new environment in place, with its container and data. The move does not deploy: references to environment variables resolve at the next deploy.
+- `environment_id` (String) Id of the environment that holds this service. Use `dokploy_project.production_environment_id` for the default environment. A change moves the service to the new environment in place, with its container and data. The apply then deploys the service, unless `deploy_on_change` is `false`.
 - `name` (String) Display name of the libsql service.
 
 ### Optional
@@ -67,30 +70,30 @@ resource "dokploy_libsql" "replica" {
 
 - `app_name_prefix` (String) Prefix of the Dokploy app name. Dokploy appends `-<suffix>` (six random lowercase characters) at create and never changes the app name afterwards. Defaults to `name`. Use lowercase letters, digits, dots, underscores, and hyphens; 56 characters at most. A change replaces the resource. After an import the provider derives the value from `app_name`.
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
-- `command` (String) Override the container command. A replica needs it on Dokploy v0.30.5: `sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001`. Do not add `--grpc-listen-addr` to a replica command; `sqld` rejects it next to `--primary-grpc-url`.
-- `cpu_limit` (String) Hard CPU limit in nano-CPUs, as a whole number in a string: `"1000000000"` is one CPU, `"500000000"` half a CPU. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
-- `cpu_reservation` (String) Reserved CPU in nano-CPUs, as a whole number in a string: `"250000000"` is a quarter CPU. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
+- `command` (String) Override the container command. Dokploy runs it with `/bin/sh -c`. A replica needs it: `sqld --db-path iku.db --http-listen-addr 0.0.0.0:8080 --admin-listen-addr 0.0.0.0:5000 --primary-grpc-url http://<primary app_name>:5001`. Do not add `--grpc-listen-addr` to a replica command; `sqld` rejects it next to `--primary-grpc-url`.
+- `cpu_limit` (String) Hard CPU limit in nano-CPUs, as a whole number in a string: `"1000000000"` is one CPU, `"500000000"` half a CPU. Dokploy reads the value with `parseInt`, so a Docker-style value such as `500m` counts as 500 nano-CPUs and a fraction such as `0.5` sets no limit. Use a whole number.
+- `cpu_reservation` (String) Reserved CPU in nano-CPUs, as a whole number in a string: `"250000000"` is a quarter CPU. Dokploy reads the value with `parseInt`, so a Docker-style value such as `500m` counts as 500 nano-CPUs and a fraction such as `0.5` sets no limit. Use a whole number.
 - `database_password` (String, Sensitive) LibSQL database password. Set this attribute or `database_password_wo`.
 - `database_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `database_password`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `database_password` and `database_password_wo`. A new value reaches the server only when `database_password_wo_version` changes.
 - `database_password_wo_version` (Number) Version of `database_password_wo`. Change it to send the current `database_password_wo` value to the server. A version change starts a redeploy. It needs `database_password_wo`.
 - `deploy_on_change` (Boolean) Deploy after a create, and after a change to an attribute that starts a deploy. Defaults to `true`.
 - `deployment_timeout` (String) The maximum wait for a deploy to reach a terminal status, as a Go duration string. Defaults to `"15m"`. On timeout, the apply fails, but the deploy continues on the server.
 - `description` (String) Free-form description.
-- `detach_dokploy_network` (Boolean) Detach the shared `dokploy-network` from this service. Defaults to `false`. It has an effect only together with `network_ids`, and it applies on the next deploy.
-- `docker_image` (String) LibSQL Docker image, for example `ghcr.io/tursodatabase/libsql-server:v0.24.32`. If you omit the attribute, the provider sends that tag, which is also the Dokploy default.
+- `detach_dokploy_network` (Boolean) Detach the shared `dokploy-network` from this service. Defaults to `false`. Without `network_ids`, the service then has no shared network, so other services cannot reach it. A change applies on the next deploy.
+- `docker_image` (String) LibSQL Docker image, for example `ghcr.io/tursodatabase/libsql-server:v0.24.32`. If you omit the attribute, the provider sends that tag, which is also the Dokploy default. Dokploy v0.32.1 stores the value, but always deploys the tag `v0.24.32`.
 - `enable_namespaces` (Boolean) Enable sqld namespaces, the multi-database mode. Defaults to `false`.
 - `env` (String) Extra environment variables in the native Dokploy multiline `KEY=value` format. Use Terraform sensitive variables for secret values. An omitted value and `""` both read back as null. Omit the attribute to clear it.
-- `external_admin_port` (Number) Host port for the libsql admin interface. Not permitted when `sqld_node` is `replica`.
-- `external_grpc_port` (Number) Host port for the libsql gRPC replication interface. Not permitted when `sqld_node` is `replica`.
-- `external_port` (Number) Host port for the libsql HTTP interface. Not permitted when `sqld_node` is `replica`.
+- `external_admin_port` (Number) Host port for the libsql admin interface. Not permitted when `sqld_node` is `replica`. A change starts a redeploy, also when `deploy_on_change` is `false`.
+- `external_grpc_port` (Number) Host port for the libsql gRPC replication interface. Not permitted when `sqld_node` is `replica`. A change starts a redeploy, also when `deploy_on_change` is `false`.
+- `external_port` (Number) Host port for the libsql HTTP interface. Not permitted when `sqld_node` is `replica`. A change starts a redeploy, also when `deploy_on_change` is `false`.
 - `memory_limit` (String) Hard memory limit in bytes, as a whole number in a string: `"536870912"` is 512 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
 - `memory_reservation` (String) Reserved memory in bytes, as a whole number in a string: `"268435456"` is 256 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
-- `network_ids` (Set of String) Ids of the Dokploy network records to attach this service to. The attachment applies on the next deploy. Omit it to keep only the default `dokploy-network`. An empty set is not valid. Omit the attribute instead.
+- `network_ids` (Set of String) Ids of the Dokploy network records to attach this service to. Each network must use the `overlay` driver: Dokploy ignores a `bridge` network without an error. The attachment applies on the next deploy. Omit it to keep only the default `dokploy-network`. An empty set is not valid. Omit the attribute instead.
 - `replicas` (Number) Number of container replicas. Defaults to `1`. If `swarm.mode` is set, Dokploy uses the mode and ignores this attribute. Set `replicas` or `swarm.mode`, not both: the provider rejects the pair at plan time.
-- `server_id` (String) Id of the remote server that runs the service. Defaults to the Dokploy host.
-- `sqld_node` (String) Topology role: `primary` or `replica`. A replica requires `sqld_primary_url`, and cannot have any external port. On Dokploy v0.30.5 the stored role alone does not make the container replicate; set `command` as the resource note describes.
+- `server_id` (String) Id of the remote server that runs the service. Defaults to the Dokploy host. A change replaces the service.
+- `sqld_node` (String) Topology role: `primary` or `replica`. Defaults to `primary`. A replica requires `sqld_primary_url`, and cannot have any external port. The stored role alone does not make the container replicate. Set `command` as the resource note describes.
 - `sqld_primary_url` (String) URL of the primary sqld node, for example `http://<primary app_name>:5001`. Required when `sqld_node` is `replica`. The server rejects it when `sqld_node` is not `replica`, which includes the default `primary`. Dokploy passes it to the container as `SQLD_PRIMARY_URL`, which `sqld` does not read; see `command`.
-- `swarm` (Attributes) The Docker Swarm service specification. Each attribute maps to one Dokploy column and keeps the Docker field names in snake case. Omit the block to write null to every column. A change starts a redeploy when `deploy_on_change` is true. This service type has no `ulimits` column, so the provider rejects that attribute. (see [below for nested schema](#nestedatt--swarm))
+- `swarm` (Attributes) The Docker Swarm service specification. Each attribute maps to one Dokploy column and keeps the Docker field names in snake case. Omit the block to write null to every column. A change starts a redeploy when `deploy_on_change` is true. This service type has no `ulimits` column, so the provider rejects that attribute. Dokploy ignores `endpoint_spec` and `stop_grace_period` for this service type. (see [below for nested schema](#nestedatt--swarm))
 
 ### Read-Only
 

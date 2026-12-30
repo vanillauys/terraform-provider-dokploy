@@ -4,11 +4,11 @@ package sshkey
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -50,11 +50,7 @@ func (r *sshKeyResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "SSH key id. `dokploy_server.ssh_key_id` and the `git.ssh_key_id` of an application or a compose reference it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"id":   tfutil.ServerStringAttribute("SSH key id. `dokploy_server.ssh_key_id` and the `git.ssh_key_id` of an application or a compose reference it."),
 		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"description": schema.StringAttribute{
 			Optional:    true,
@@ -74,37 +70,20 @@ func (r *sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			Description:   "Private key in OpenSSH or PEM format. Set this attribute or `private_key_wo`. A change replaces the resource.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 		},
-		"organization_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the organization that owns the key. The provider fills it from the API key's active organization.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"organization_id": tfutil.ServerStringAttribute("Id of the organization that owns the key. The provider fills it from the API key's active organization."),
+		"created_at":      tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
-	for name, attr := range tfutil.WriteOnlyCompanions("private_key", tfutil.WriteOnlyOptions{
+	maps.Copy(attrs, tfutil.WriteOnlyCompanions("private_key", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,
+		Replace:    true,
 		Effect:     "A version change replaces the resource, because Dokploy cannot change a stored key pair.",
-	}) {
-		if name == "private_key_wo_version" {
-			// Dokploy has no update path for the key material, so a new
-			// write-only value means a new key pair, and a new key pair means
-			// a new record.
-			version := attr.(schema.Int64Attribute)
-			version.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
-			attr = version
-		}
-		attrs[name] = attr
-	}
+	}))
 	resp.Schema = schema.Schema{
 		Description: "An SSH key pair that Dokploy uses to reach a remote server (`dokploy_server`) or a private git " +
 			"repository (the `git` source of an application or a compose).\n\n" +
-			"~> **Dokploy stores and returns `private_key` in cleartext.** The attribute is sensitive, so Terraform does not " +
-			"print it, but anyone with API access to the server can read it. The `private_key_wo` companion keeps it out " +
-			"of the Terraform state.\n\n" +
+			"~> **Dokploy returns `private_key` in cleartext to an owner or an admin.** The attribute is sensitive, so " +
+			"Terraform does not print it, but the API key of an owner or an admin can read it. The `private_key_wo` " +
+			"companion keeps it out of the Terraform state.\n\n" +
 			"~> **Dokploy cannot change a stored key pair.** A change to `public_key`, `private_key`, or " +
 			"`private_key_wo_version` replaces the resource. Each `dokploy_server` that references the key through " +
 			"`ssh_key_id` then updates to the new id in the same apply.\n\n" +

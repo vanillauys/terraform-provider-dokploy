@@ -81,13 +81,13 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		"environment_id": schema.StringAttribute{
 			Required: true,
 			Description: "Id of the environment that holds this service. Use `dokploy_project.production_environment_id` for the default environment. " +
-				tfutil.EnvironmentMoveNote,
+				"A change moves the service to the new environment in place, with its container and data. The apply then deploys the service, unless `deploy_on_change` is `false`.",
 		},
 		"app_name":        tfutil.AppNameAttribute(),
 		"app_name_prefix": tfutil.AppNamePrefixAttribute(),
 		"server_id": schema.StringAttribute{
 			Optional:      true,
-			Description:   "Id of the remote server that runs the service. Defaults to the Dokploy host.",
+			Description:   "Id of the remote server that runs the service. Defaults to the Dokploy host. A change replaces the service.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 		},
 		"compose_type": schema.StringAttribute{
@@ -192,9 +192,11 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		// command is set to anything that is not a working deploy command.
 		"command": schema.StringAttribute{
 			Optional: true,
-			Description: "Replaces the command that Dokploy runs to deploy this stack, normally `docker compose up`. " +
-				"It is a substitute, not an addition. If the command does not deploy the stack itself, " +
-				"each deploy fails. Leave it unset unless you must replace the deploy command.",
+			Description: "Replaces the arguments of the `docker` command that deploys this service. Write the value without the word `docker`, " +
+				"for example `compose -p <app_name> -f ./docker-compose.yml up -d`. " +
+				"It is a substitute for the whole generated command, not an addition, so `pull_images` then has no effect. " +
+				"If the command does not deploy the service itself, each deploy fails. " +
+				"Dokploy rejects shell control characters such as `;`, `|`, and `$`. Leave it unset unless you must replace the deploy command.",
 		},
 		"suffix": schema.StringAttribute{
 			Optional:    true,
@@ -214,18 +216,19 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		// back.
 		"auto_deploy": schema.BoolAttribute{
 			Optional:    true,
-			Description: "Redeploy automatically when the source repository changes. The server sets `true` on a new service. An explicit null is a valid stored state.",
+			Description: "Redeploy automatically when Dokploy receives a webhook for the source repository. If you omit it, auto-deploy is off. Set `true` to turn it on.",
 		},
 		"trigger_type": schema.StringAttribute{
 			Optional:    true,
-			Description: "Which git event triggers an auto-deploy: `push` or `tag`.",
+			Description: "The git event that starts an auto-deploy of a `github` source: `push` or `tag`. It has no default. If you omit it, no GitHub event starts an auto-deploy.",
 			Validators:  []validator.String{stringvalidator.OneOf("push", "tag")},
 		},
 		"trigger_tags": tfutil.TriggerTagsAttribute(),
 		"watch_paths": schema.ListAttribute{
 			Optional:    true,
 			ElementType: types.StringType,
-			Description: "Auto-deploy only when a change touches one of these paths.",
+			Description: "Glob paths that start an auto-deploy when they change. Applies to the `github`, `gitlab`, `bitbucket`, `gitea`, and `git` sources. " +
+				"Dokploy ignores it for `azure_devops` and for a tag trigger. Omit it to deploy on each change.",
 		},
 		// These two are Optional+Computed WITH a Default, unlike auto_deploy
 		// and trigger_type above, because their columns are NOT NULL
@@ -240,7 +243,7 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		},
 		"randomize": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-			Description: "Randomize the generated resource names with `suffix`. Defaults to `false`.",
+			Description: "Add `suffix` to the resource names of the compose file. It has no effect without `suffix`. Defaults to `false`.",
 		},
 		"pull_images": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(false),
@@ -256,7 +259,8 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		// and icon on compose.update" sections.
 		"create_env_file": schema.BoolAttribute{
 			Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-			Description: "Write the environment variables to a `.env` file for the compose project. Defaults to `true`, the Dokploy default for a new service.",
+			Description: "Write the environment variables to a `.env` file for the compose project. Defaults to `true`. " +
+				"With `false`, the values of `env` do not reach a `docker-compose` project. A `stack` gets them in both cases.",
 		},
 		"icon": schema.StringAttribute{
 			Optional:    true,
@@ -322,13 +326,14 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 	// seeds the default and Read leaves the state value alone.
 	attrs["fresh_volumes"] = schema.BoolAttribute{
 		Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-		Description: "Recreate the volumes of the stack on each deploy that this provider starts (Dokploy v0.30.5 and later). " +
+		Description: "Recreate the volumes of the service on each deploy that this provider starts (Dokploy v0.30.5 and later). " +
+			"Dokploy applies it to a `docker-compose` service only, not to a `stack`. " +
 			"Defaults to `false`. The data in the volumes is lost on such a deploy. A change of this attribute alone starts no deploy.",
 	}
 
 	attrs["delete_volumes"] = schema.BoolAttribute{
 		Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-		Description: "Delete the stack volumes when this compose service is destroyed. Defaults to `true`. Set to `false` to retain them; retained volumes need separate lifecycle and cleanup ownership. Changing this setting alone does not deploy the service.",
+		Description: "Delete the volumes of the service when Terraform destroys this resource. Defaults to `true`. Set it to `false` to keep the volumes; you must then remove them yourself. A change of this attribute alone starts no deploy.",
 	}
 
 	resp.Schema = schema.Schema{
@@ -338,7 +343,9 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Description: "A Dokploy compose service: a `docker-compose` project or a Docker Swarm `stack`.\n\n" +
 			"Set exactly one of the `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `raw` source blocks.\n\n" +
 			"~> `dokploy_compose` owns the whole service. An apply of this resource rewrites the source and the operational " +
-			"configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.",
+			"configuration of the service. The next apply therefore replaces each setting that changed in the Dokploy UI.\n\n" +
+			"When `deploy_on_change` is `true`, each change to this resource starts a deploy, also a change to `name` or `description`. " +
+			"The exceptions are `deploy_on_change`, `deployment_timeout`, `fresh_volumes`, `delete_volumes`, and `assigned_to`.",
 		Attributes: attrs,
 	}
 }

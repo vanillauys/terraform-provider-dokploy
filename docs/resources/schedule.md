@@ -4,11 +4,14 @@ page_title: "dokploy_schedule Resource - dokploy"
 subcategory: "Schedules and networks"
 description: |-
   A cron job that Dokploy runs on a service, a remote server, or the Dokploy host.
+  A job of type server or dokploy-server needs an API key of an owner or an admin of the organization.
 ---
 
 # dokploy_schedule (Resource)
 
 A cron job that Dokploy runs on a service, a remote server, or the Dokploy host.
+
+A job of type `server` or `dokploy-server` needs an API key of an owner or an admin of the organization.
 
 ## Example Usage
 
@@ -23,13 +26,14 @@ resource "dokploy_schedule" "prune" {
   timezone        = "Africa/Johannesburg"
 }
 
-# A job on the Dokploy host takes no service_id.
+# A job on the Dokploy host takes no service_id. Dokploy runs the script with
+# bash. The schema requires command, but Dokploy ignores it for this target.
 resource "dokploy_schedule" "host_df" {
   name            = "disk-report"
   schedule_type   = "dokploy-server"
   cron_expression = "0 8 * * 1"
-  shell_type      = "sh"
   command         = "df -h /"
+  script          = "df -h /"
 }
 
 # A job in the container of a database (Dokploy v0.32.1 and later).
@@ -47,7 +51,7 @@ resource "dokploy_schedule" "vacuum" {
 
 ### Required
 
-- `command` (String) Command to run.
+- `command` (String) Command that the job runs in the container of the service. Required for each target, but Dokploy ignores it for `server` and `dokploy-server`. For these two, set `script`.
 - `cron_expression` (String) Cron expression with 5 or 6 fields, for example `0 3 * * *`, or an alias such as `@daily`. Dokploy v0.32.0 or later rejects an invalid expression. An older version stores it, and the job never runs.
 - `name` (String) Display name.
 - `schedule_type` (String) The target of the job: `application`, `compose`, `server`, `dokploy-server`, or a database: `postgres`, `mysql`, `mariadb`, `mongo`, `redis`, or `libsql`. `dokploy-server` runs on the Dokploy host and takes no `service_id`. Dokploy v0.32.1 added the database targets. A change forces a replacement.
@@ -55,12 +59,12 @@ resource "dokploy_schedule" "vacuum" {
 ### Optional
 
 - `description` (String, Deprecated) Free-form description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
-- `enabled` (Boolean) Whether the job runs. Defaults to `true`. Dokploy leaves this field null for a schedule from the API alone, which is neither on nor off, and a schedule in the configuration that never fires is the worse failure.
-- `script` (String) Inline script body, as an alternative to a one-line `command`.
-- `service_id` (String) Id of the application, compose service, database, or server that the job runs on. Required for each `schedule_type` except `dokploy-server`, which has no parent. A change forces a replacement: the Dokploy update endpoint sets the new parent without a clear of the old one.
-- `service_name` (String) Name of the specific container to run in, for compose services with more than one.
-- `shell_type` (String) Shell for the command: `bash` or `sh`. Defaults to `sh` for a database, because a small database image has no `bash`, and to `bash` for each other target.
-- `timezone` (String) IANA timezone for the cron expression, for example `Africa/Johannesburg`. Defaults to the server timezone. Dokploy v0.32.0 or later rejects an unknown timezone.
+- `enabled` (Boolean) Whether the job runs. Defaults to `true`.
+- `script` (String) Bash script that a `server` or `dokploy-server` job runs on the host. Dokploy ignores it for each other target.
+- `service_id` (String) Id of the application, compose service, database, or server that the job runs on. Required for each `schedule_type` except `dokploy-server`, which has no parent. A change forces a replacement.
+- `service_name` (String) Name of the service in the compose file whose container runs the command. Set it for each `compose` job: without it, Dokploy finds no container.
+- `shell_type` (String) Shell for the command: `bash` or `sh`. Defaults to `sh` for a database, because a small database image has no `bash`, and to `bash` for each other target. Dokploy ignores it for `server` and `dokploy-server`, which always use `bash`.
+- `timezone` (String) IANA timezone for the cron expression, for example `Africa/Johannesburg`. If you omit it, Dokploy uses UTC. Dokploy v0.32.0 or later rejects an unknown timezone.
 
 ### Read-Only
 

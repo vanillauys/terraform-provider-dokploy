@@ -42,6 +42,9 @@ type Lookup struct {
 	// data source: "the private key", "`private_key`", "`dokploy_certificate`".
 	// An empty Secret leaves the note out.
 	Secret, SecretAttr, Resource string
+	// UniqueName is true for the records whose name Dokploy keeps unique in
+	// the organization: tags and vault providers.
+	UniqueName bool
 }
 
 // Description renders the schema description of the lookup.
@@ -54,6 +57,10 @@ func (l Lookup) Description() string {
 	if l.Secret != "" {
 		b.WriteString("~> **The data source does not expose " + l.Secret + ".** " + l.SecretAttr + " exists on the " +
 			l.Resource + " resource, but not here, by design. A consumer needs only the id.\n\n")
+	}
+	if l.UniqueName {
+		b.WriteString("-> The names of " + l.Plural + " are unique in the organization, so a lookup by name finds at most one record.")
+		return b.String()
 	}
 	b.WriteString("~> Dokploy does not enforce name uniqueness. If two " + l.Plural +
 		" share a name, this data source fails instead of a guess. Look the record up by `id` in that case.")

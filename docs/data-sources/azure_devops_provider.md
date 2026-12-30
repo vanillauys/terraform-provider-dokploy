@@ -3,13 +3,13 @@
 page_title: "dokploy_azure_devops_provider Data Source - dokploy"
 subcategory: "Git providers"
 description: |-
-  Looks up an Azure DevOps connection that is registered in Dokploy (Git > Azure DevOps), so that the azure_devops source of an application or a compose does not hold a hardcoded id. Dokploy v0.31.13 added this data source.
+  Looks up an Azure DevOps connection that is registered in Dokploy (Settings > Git), so that the azure_devops source of an application or a compose does not hold a hardcoded id. The data source needs Dokploy v0.31.13 or later.
   ~> id is the azureDevopsId, not the gitProviderId. An application references the Azure DevOps record.
 ---
 
 # dokploy_azure_devops_provider (Data Source)
 
-Looks up an Azure DevOps connection that is registered in Dokploy (Git > Azure DevOps), so that the `azure_devops` source of an application or a compose does not hold a hardcoded id. Dokploy v0.31.13 added this data source.
+Looks up an Azure DevOps connection that is registered in Dokploy (Settings > Git), so that the `azure_devops` source of an application or a compose does not hold a hardcoded id. The data source needs Dokploy v0.31.13 or later.
 
 ~> **`id` is the `azureDevopsId`, not the `gitProviderId`.** An application references the Azure DevOps record.
 

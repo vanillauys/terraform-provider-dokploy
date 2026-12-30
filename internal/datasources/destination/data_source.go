@@ -90,7 +90,7 @@ func (d *destinationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				// Named provider_name, not provider, for the same reason the
 				// resource is: `provider` is a reserved meta-argument in
 				// Terraform configuration and cannot be an attribute name.
-				Description: "Storage provider label, for example `Cloudflare`, `AWS`, or `DigitalOcean`.",
+				Description: "S3 provider name for `rclone`, for example `Cloudflare`, `AWS`, or `DigitalOcean`.",
 			},
 			"endpoint": schema.StringAttribute{Computed: true, Description: "S3 endpoint URL."},
 			"bucket":   schema.StringAttribute{Computed: true, Description: "Bucket name."},
@@ -98,7 +98,7 @@ func (d *destinationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			"additional_flags": schema.ListAttribute{
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "Extra flags for the storage client. Empty when none are set.",
+				Description: "Extra `rclone` flags. Empty when none are set.",
 			},
 			"encryption_enabled": schema.BoolAttribute{
 				Computed:    true,

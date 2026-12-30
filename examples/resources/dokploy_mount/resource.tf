@@ -18,13 +18,14 @@ resource "dokploy_mount" "certs" {
   mount_path = "/certs"
 }
 
-# A file that Dokploy writes into the container at deploy time.
+# A file that Dokploy writes on the server and mounts into the container.
+# mount_path is the full path of the file, not of its directory.
 resource "dokploy_mount" "config" {
   service_id   = dokploy_application.web.id
   service_type = "application"
 
   type       = "file"
-  mount_path = "/app/config"
+  mount_path = "/app/config/settings.json"
   file_path  = "settings.json"
   content    = jsonencode({ log_level = "info" })
 }

@@ -11,7 +11,7 @@ description: |-
     prefix       = "nightly"
   }
   
-  ~> The data source does not expose the compose database credentials. The compose_database_* credentials exist exists on the dokploy_backup resource, but not here, by design.
+  ~> The data source does not expose the compose database credentials. Each compose_database_* credential exists on the dokploy_backup resource, but not here, by design.
   ~> Dokploy does not enforce uniqueness for this record. If two backup records match the lookup attributes, this data source fails instead of a guess. Look the record up by id in that case.
 ---
 
@@ -27,7 +27,7 @@ data "dokploy_backup" "nightly" {
 }
 ```
 
-~> **The data source does not expose the compose database credentials.** The `compose_database_*` credentials exist exists on the `dokploy_backup` resource, but not here, by design.
+~> **The data source does not expose the compose database credentials.** Each `compose_database_*` credential exists on the `dokploy_backup` resource, but not here, by design.
 
 ~> Dokploy does not enforce uniqueness for this record. If two backup records match the lookup attributes, this data source fails instead of a guess. Look the record up by `id` in that case.
 
@@ -64,6 +64,6 @@ data "dokploy_backup" "nightly" {
 - `database` (String) Name of the database to back up.
 - `destination_id` (String) Id of the destination that stores the backup.
 - `enabled` (Boolean) Whether the backup runs.
-- `include_encryption_key` (Boolean) Whether the backup includes the encryption key.
+- `include_encryption_key` (Boolean) The stored `include_encryption_key` value. It has no effect on a database dump.
 - `keep_latest_count` (Number) Number of backups to keep, or null to keep all.
 - `service_name` (String) Compose service name, or null.

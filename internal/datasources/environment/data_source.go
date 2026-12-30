@@ -75,7 +75,7 @@ func (d *environmentDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			"env": schema.StringAttribute{
 				Computed:  true,
 				Sensitive: true,
-				Description: "Variables that each service in this environment shares, exactly as Dokploy stores them. " +
+				Description: "Variables of this environment, exactly as Dokploy stores them. A service reads one with `${{environment.KEY}}` in its own `env`. " +
 					"The attribute is sensitive because it usually holds credentials that this provider did not write. The plan output redacts it, but the state stores it in plain text, like all Terraform data.",
 			},
 			"is_default":  schema.BoolAttribute{Computed: true, Description: "True for the `production` environment that Dokploy creates with each project."},

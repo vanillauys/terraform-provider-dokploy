@@ -73,14 +73,14 @@ type Kind[M any] struct {
 
 // boolAttributes are the computed event flags of every channel.
 var boolAttributes = map[string]string{
-	"app_deploy":       "Whether the channel gets a message when an application or a compose deploys.",
+	"app_deploy":       "Whether the channel gets a message when a deploy of an application or a compose succeeds.",
 	"app_build_error":  "Whether the channel gets a message when a build fails.",
 	"database_backup":  "Whether the channel gets a message when a database backup runs.",
 	"docker_cleanup":   "Whether the channel gets a message when the Docker cleanup runs.",
 	"dokploy_restart":  "Whether the channel gets a message when Dokploy restarts.",
 	"dokploy_backup":   "Whether the channel gets a message when the Dokploy server backup runs.",
 	"volume_backup":    "Whether the channel gets a message when a volume backup runs.",
-	"server_threshold": "Whether the channel gets a message when a server crosses a resource threshold.",
+	"server_threshold": "Whether the channel gets a message when a server crosses a resource threshold. A self-hosted server with Dokploy v0.32.1 does not send this message.",
 }
 
 // NewDataSource returns the data source constructor for a channel.

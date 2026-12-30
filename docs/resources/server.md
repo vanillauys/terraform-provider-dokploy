@@ -4,7 +4,7 @@ page_title: "dokploy_server Resource - dokploy"
 subcategory: "Servers and SSH keys"
 description: |-
   A remote server that Dokploy manages over SSH. Services reference it through their server_id attribute, and Dokploy then builds and runs them on that machine instead of on the Dokploy host.
-  ~> This resource stores the server record only. It does not run the setup that installs Docker and the Dokploy agent on the machine. After the first apply, open Settings > Servers in the Dokploy UI and run Setup Server. The setup is a long job over SSH, and the provider does not model it.
+  ~> This resource stores the server record only. It does not run the setup that installs Docker, Traefik, and the build tools on the machine. After the first apply, open the Infrastructure page in the Dokploy UI and select Setup server in the menu of the server. The setup is a long job over SSH, and the provider does not model it.
   ~> Dokploy does not test the SSH connection on create or update. A wrong ip_address, port, username, or ssh_key_id applies successfully and fails at setup time. Set verify_connection = true to test the connection after the write.
 ---
 
@@ -12,7 +12,7 @@ description: |-
 
 A remote server that Dokploy manages over SSH. Services reference it through their `server_id` attribute, and Dokploy then builds and runs them on that machine instead of on the Dokploy host.
 
-~> **This resource stores the server record only.** It does not run the setup that installs Docker and the Dokploy agent on the machine. After the first apply, open **Settings > Servers** in the Dokploy UI and run **Setup Server**. The setup is a long job over SSH, and the provider does not model it.
+~> **This resource stores the server record only.** It does not run the setup that installs Docker, Traefik, and the build tools on the machine. After the first apply, open the **Infrastructure** page in the Dokploy UI and select **Setup server** in the menu of the server. The setup is a long job over SSH, and the provider does not model it.
 
 ~> Dokploy does not test the SSH connection on create or update. A wrong `ip_address`, `port`, `username`, or `ssh_key_id` applies successfully and fails at setup time. Set `verify_connection = true` to test the connection after the write.
 
@@ -35,9 +35,11 @@ resource "dokploy_server" "worker" {
   # defaults: 22, root, deploy, true.
 }
 
-# After the first apply, open Settings > Servers in Dokploy and run
-# "Setup Server": that installs Docker on the machine. The provider does not
-# run the setup. Services then run on the worker through server_id:
+# After the first apply, open the Infrastructure page in Dokploy and select
+# "Setup server" in the menu of the server: that installs Docker on the
+# machine. The provider does not run the setup. Create the server first, with
+# terraform apply -target=dokploy_server.worker, run the setup, and then apply
+# the rest. Services then run on the worker through server_id:
 resource "dokploy_postgres" "db" {
   name           = "db"
   environment_id = dokploy_project.app.production_environment_id
@@ -78,15 +80,15 @@ resource "dokploy_server" "builder" {
 
 ### Optional
 
-- `builds_concurrency` (Number) Number of builds that the server runs at once. Dokploy sets `1` on a new server. If you omit the attribute, the provider keeps the server value. The minimum is `1`.
+- `builds_concurrency` (Number) Number of builds that the server runs at once. Dokploy sets `1` on a new server. If you omit the attribute, the provider keeps the server value. Dokploy accepts `1` to `100`.
 - `command` (String) Command that the setup runs on the server instead of the default installation. Omit it for the standard setup. If you remove it from the configuration, the provider clears it on the server.
 - `description` (String, Deprecated) Free-text description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value stays in the Terraform state only.
 - `enable_docker_cleanup` (Boolean) Run the daily Docker cleanup on the server. Defaults to `true`, the Dokploy default.
 - `port` (Number) SSH port. Defaults to `22`.
 - `server_type` (String) `deploy` for a server that runs services, or `build` for a server that only builds images. Defaults to `deploy`.
 - `ssh_key_id` (String) Id of the `dokploy_ssh_key` that Dokploy authenticates with. Omit it to store the record without a key; the setup then cannot run until you set one.
-- `username` (String) SSH user. Defaults to `root`, the user that the Dokploy setup script expects.
-- `verify_connection` (Boolean) Test the connection with `server.checkConnection` after the provider creates or updates the record, because the endpoint takes the id of a stored record. If the test fails, the apply fails with the server message, but the record stays on the server. After a failed create, Terraform marks the resource as tainted. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. The test opens an SSH connection to the server, so it needs `ssh_key_id`. Dokploy v0.32.0 added the endpoint.
+- `username` (String) SSH user. Defaults to `root`. The Dokploy setup needs `root` or a user with `sudo` rights without a password.
+- `verify_connection` (Boolean) Test the connection with `server.checkConnection` after the provider creates or updates the record, because the endpoint takes the id of a stored record. If the test fails, the apply fails with the server message, but the record stays on the server. After a failed create, Terraform marks the resource as tainted. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. The test opens an SSH connection and runs one command, so it needs `ssh_key_id`. It does not check the Docker installation or the setup. The endpoint needs Dokploy v0.32.0 or later.
 
 ### Read-Only
 

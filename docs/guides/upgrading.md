@@ -2,7 +2,7 @@
 page_title: "Upgrade guide"
 subcategory: ""
 description: |-
-  What each release since v0.11.0 needs from your configuration: nothing for v1.18, v1.17, v1.16, v1.15, v1.14, v1.13, v1.12, v1.11, v1.10, v1.9, and v1.8, nothing for v1.0, the new resources of v0.13, the write-only companions of v0.12, and the breaking changes of v0.11.
+  What each release since v0.11.0 needs from your configuration. No release after v0.11 has a breaking change.
 ---
 
 # Upgrade guide
@@ -17,8 +17,9 @@ empty plan. v1.18.0 targets Dokploy v0.32.1.
 3. Run `terraform plan`. The plan must be empty.
 
 If you already run Dokploy v0.32.1 and set tag patterns in the Dokploy UI,
-the first plan is not empty: it removes the patterns. To keep them, set
-`trigger_tags` in your configuration before you apply.
+the first plan is not empty: it removes the patterns, and each tag then starts
+a deploy. To keep them, set `trigger_tags` in your configuration before you
+apply.
 
 v1.18.0 adds these features. Each one needs Dokploy v0.32.1:
 
@@ -291,7 +292,7 @@ resource you may already use:
   `lifecycle { ignore_changes = [env] }` to it. The [Usage examples](usage-examples#environment-variables-as-a-map)
   guide shows the shape.
 
-Every new secret attribute has a write-only companion, listed in the
+The new secret attributes have write-only companions, listed in the
 [Secrets guide](secrets#write-only-companions).
 
 ## Upgrade to v0.12
@@ -303,7 +304,7 @@ and the existing state loads with an empty plan.
 2. Run `terraform init -upgrade`.
 3. Run `terraform plan`. The plan must be empty.
 
-v0.12.0 adds a write-only companion to each secret attribute. The move to a
+v0.12.0 adds write-only companions to the secret attributes. The move to a
 companion is optional. It is an in-place update, and it removes the secret
 from the state. It needs Terraform 1.11 or later.
 
@@ -481,9 +482,9 @@ environment_id = [for e in dokploy_project.example.environments : e.id if e.name
 That expression forces a replacement of the service on every project update.
 `environments` is a computed list, so a change to the project description
 marks it unknown in the plan. The `for` expression becomes unknown too, and
-an unknown `environment_id` forced a replacement of the service before v1.9.0. A live
-check on Dokploy v0.30.5 planned a destroy and re-create of an application
-after a description change.
+an unknown `environment_id` forced a replacement of the service before v1.9.0.
+A live check on Dokploy v0.30.5 planned a destroy and re-create of an
+application after a description change.
 
 New:
 

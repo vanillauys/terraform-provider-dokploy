@@ -3,16 +3,16 @@
 page_title: "dokploy_bitbucket_provider Resource - dokploy"
 subcategory: "Git providers"
 description: |-
-  A Bitbucket connection (Git > Bitbucket). Applications and composes then use the bitbucket source block with this record's id. Two credential shapes exist: username with an app password, which Atlassian has deprecated, or email with an API token. Set exactly one shape.
-  ~> Dokploy stores and returns app_password and api_token in cleartext. Both attributes are sensitive, so Terraform does not print them, but anyone with API access to the server can read them. The _wo companions keep them out of the Terraform state.
+  A Bitbucket connection (Settings > Git). Applications and composes then use the bitbucket source block with this record's id. Two credential shapes exist: username with an app password, which Atlassian has deprecated, or email with an API token. Set exactly one shape.
+  ~> Dokploy stores and returns app_password and api_token in cleartext. Both attributes are sensitive, so Terraform does not print them. The user who created the connection, and each owner or admin of the organization, can read them through the API. The _wo companions keep them out of the Terraform state.
   ~> Dokploy does not test the credentials on create or update. A wrong token applies successfully and fails when Dokploy lists repositories.
 ---
 
 # dokploy_bitbucket_provider (Resource)
 
-A Bitbucket connection (Git > Bitbucket). Applications and composes then use the `bitbucket` source block with this record's `id`. Two credential shapes exist: `username` with an app password, which Atlassian has deprecated, or `email` with an API token. Set exactly one shape.
+A Bitbucket connection (Settings > Git). Applications and composes then use the `bitbucket` source block with this record's `id`. Two credential shapes exist: `username` with an app password, which Atlassian has deprecated, or `email` with an API token. Set exactly one shape.
 
-~> **Dokploy stores and returns `app_password` and `api_token` in cleartext.** Both attributes are sensitive, so Terraform does not print them, but anyone with API access to the server can read them. The `_wo` companions keep them out of the Terraform state.
+~> **Dokploy stores and returns `app_password` and `api_token` in cleartext.** Both attributes are sensitive, so Terraform does not print them. The user who created the connection, and each owner or admin of the organization, can read them through the API. The `_wo` companions keep them out of the Terraform state.
 
 ~> Dokploy does not test the credentials on create or update. A wrong token applies successfully and fails when Dokploy lists repositories.
 

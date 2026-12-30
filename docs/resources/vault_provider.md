@@ -3,7 +3,7 @@
 page_title: "dokploy_vault_provider Resource - dokploy"
 subcategory: "Vault providers and AI"
 description: |-
-  A secret-vault connection. Dokploy pulls runtime secrets from it at deploy time. Other resources reference a secret in their env attribute as ${{vault.<name>.<key>}}, a plain string that this provider does not parse or validate. The resource models nine provider types: hashicorp (also OpenBao, which uses the same wire protocol), infisical, aws, doppler, azure, scaleway, phase (Phase.dev, Dokploy v0.30.5 and later), aws_parameter_store (AWS Systems Manager Parameter Store, Dokploy v0.30.6 and later), and onepassword (1Password Environments, Dokploy v0.32.1 and later).
+  A secret-vault connection. Dokploy pulls runtime secrets from it at deploy time. Other resources reference a secret in their env attribute as ${{vault.<name>.<key>}}, a plain string that this provider does not parse or validate. The resource models nine provider types: hashicorp (also OpenBao, which uses the same wire protocol), infisical, aws, doppler, azure, scaleway, phase (Phase.dev, Dokploy v0.30.5 and later), aws_parameter_store (AWS Systems Manager Parameter Store, Dokploy v0.30.6 and later), and onepassword (1Password Environments, Dokploy v0.32.1 and later). The format of <key> depends on the type: see "Reference a secret" on this page.
   ~> Dokploy masks each secret on each read. Dokploy returns each secret field in the config blocks of this resource as the literal string ********, on create, read, and update alike. The provider therefore cannot detect a config value that changed in the Dokploy UI. Read keeps each config block exactly as Terraform last wrote it, secret and non-secret fields alike. Manage the config of a vault provider only through Terraform. An edit in the UI stays undetected until the next apply that modifies this resource. That apply writes the full body and overwrites the edit with the Terraform config.
   ~> Each secret field has a write-only companion, for example hashicorp.token_wo with hashicorp.token_wo_version. Terraform keeps the companion out of the plan and the state. The server does not return the secret, so the provider sends the companion's value on every update. Change the version to start an update when only the secret changed.
   ~> terraform import cannot recover a config block. The import leaves the config blocks null. Supply the block that matches the actual provider type in the configuration. The first terraform apply then writes it as a full-body update, not as a partial patch.
@@ -12,7 +12,7 @@ description: |-
 
 # dokploy_vault_provider (Resource)
 
-A secret-vault connection. Dokploy pulls runtime secrets from it at deploy time. Other resources reference a secret in their `env` attribute as `${{vault.<name>.<key>}}`, a plain string that this provider does not parse or validate. The resource models nine provider types: `hashicorp` (also OpenBao, which uses the same wire protocol), `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase` (Phase.dev, Dokploy v0.30.5 and later), `aws_parameter_store` (AWS Systems Manager Parameter Store, Dokploy v0.30.6 and later), and `onepassword` (1Password Environments, Dokploy v0.32.1 and later).
+A secret-vault connection. Dokploy pulls runtime secrets from it at deploy time. Other resources reference a secret in their `env` attribute as `${{vault.<name>.<key>}}`, a plain string that this provider does not parse or validate. The resource models nine provider types: `hashicorp` (also OpenBao, which uses the same wire protocol), `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase` (Phase.dev, Dokploy v0.30.5 and later), `aws_parameter_store` (AWS Systems Manager Parameter Store, Dokploy v0.30.6 and later), and `onepassword` (1Password Environments, Dokploy v0.32.1 and later). The format of `<key>` depends on the type: see "Reference a secret" on this page.
 
 ~> **Dokploy masks each secret on each read.** Dokploy returns each secret field in the config blocks of this resource as the literal string `********`, on create, read, and update alike. The provider therefore cannot detect a config value that changed in the Dokploy UI. Read keeps each config block exactly as Terraform last wrote it, secret and non-secret fields alike. Manage the config of a vault provider only through Terraform. An edit in the UI stays undetected until the next apply that modifies this resource. That apply writes the full body and overwrites the edit with the Terraform config.
 
@@ -25,47 +25,61 @@ A secret-vault connection. Dokploy pulls runtime secrets from it at deploy time.
 ## Example Usage
 
 ```terraform
-variable "vault_token" {
-  type      = string
-  sensitive = true
-}
+# 1Password Environments, through a service account (Dokploy v0.32.1 and later).
+resource "dokploy_vault_provider" "onepassword" {
+  name = "onepassword"
 
-resource "dokploy_vault_provider" "secrets" {
-  name = "prod-vault"
+  onepassword = {
+    # Write-only: Terraform 1.11 or later. Terraform does not write the token to
+    # the plan or to the state. Change the version to send a new token.
+    service_account_token_wo         = var.onepassword_service_account_token
+    service_account_token_wo_version = 1
 
-  hashicorp = {
-    url   = "https://vault.example.com:8200"
-    token = var.vault_token
-    # namespace = "admin" # Vault Enterprise only. Omit it for open-source Vault or OpenBao.
-    # mount     = "secret" # KV mount path. This is the server default.
+    # The id of the 1Password Environment, not of a Dokploy environment.
+    environment_id = var.onepassword_environment_id
   }
 
+  # Only the listed projects can use the vault provider. With an empty list, no
+  # project can use it.
   assignments = [
     {
       project_id = dokploy_project.example.id
-      # environment_ids = [] # Omit it, or leave it empty, to cover each
-      #                        environment in the project.
+      # Omit environment_ids to cover each environment in the project.
+      environment_ids = [dokploy_project.example.production_environment_id]
     }
   ]
 
-  # Tests the real vault through vaultProvider.testConnection before the
-  # write, so a bad token or an unreachable server fails the apply instead
-  # of a broken vault provider.
+  # Read the vault before the write, so a wrong token fails the apply and not
+  # the next deploy.
   verify_connection = true
 }
 
-# Reference a secret from this vault provider in the `env` of another resource.
-# Dokploy resolves ${{vault.<name>.<key>}} at deploy time. The provider
-# passes the string through unchanged and does not parse or validate it.
-# The doubled `$$` escapes the Terraform `${...}` interpolation, so the
-# literal `${{...}}` reaches Dokploy.
-#
-# resource "dokploy_application" "api" {
-#   # ...
-#   env = <<-EOT
-#     DATABASE_PASSWORD=$${{vault.prod-vault.database_password}}
-#   EOT
-# }
+# Use the variable DATABASE_URL of the 1Password Environment. Dokploy resolves
+# the reference at deploy time. The doubled `$$` escapes the Terraform
+# interpolation, so Dokploy gets ${{vault.onepassword.DATABASE_URL}}.
+resource "dokploy_application" "api" {
+  name           = "api"
+  environment_id = dokploy_project.example.production_environment_id
+  env            = "DATABASE_URL=$${{vault.${dokploy_vault_provider.onepassword.name}.DATABASE_URL}}"
+
+  docker = { image = "ghcr.io/example/api:latest" }
+}
+
+# HashiCorp Vault or OpenBao. A reference holds the path and the field, for
+# example $${{vault.prod-vault.myapp/prod:DB_PASSWORD}}.
+resource "dokploy_vault_provider" "hashicorp" {
+  name = "prod-vault"
+
+  hashicorp = {
+    url              = "https://vault.example.com:8200"
+    token_wo         = var.vault_token
+    token_wo_version = 1
+    # namespace = "admin"  # Vault Enterprise only.
+    # mount     = "secret" # KV version 2 mount path. This is the default.
+  }
+
+  assignments = [{ project_id = dokploy_project.example.id }]
+}
 
 # Phase.dev (Dokploy v0.30.5 and later).
 resource "dokploy_vault_provider" "phase" {
@@ -80,54 +94,97 @@ resource "dokploy_vault_provider" "phase" {
     # api_url = "https://api.phase.dev" # Server default. Set it for a self-hosted Phase.
   }
 
-  assignments = []
+  assignments = [{ project_id = dokploy_project.example.id }]
 }
 
-# AWS Systems Manager Parameter Store (Dokploy v0.30.6 and later).
+# AWS Systems Manager Parameter Store (Dokploy v0.30.6 and later). A reference
+# holds the full parameter name, for example $${{vault.ssm./myapp/DB_PASSWORD}}.
 resource "dokploy_vault_provider" "ssm" {
   name = "ssm"
 
   aws_parameter_store = {
-    region            = "eu-west-1"
-    access_key_id     = var.aws_access_key_id
-    secret_access_key = var.aws_secret_access_key
-    parameter_path    = "/wihan-dev/" # Optional. It must start with `/`.
+    region                       = "eu-west-1"
+    access_key_id                = var.aws_access_key_id
+    secret_access_key_wo         = var.aws_secret_access_key
+    secret_access_key_wo_version = 1
+    parameter_path               = "/myapp/" # Optional. It must start with `/`.
   }
 
-  assignments = []
-}
-
-# 1Password Environments, through a service account (Dokploy v0.32.1 and later).
-resource "dokploy_vault_provider" "onepassword" {
-  name = "onepassword"
-
-  onepassword = {
-    service_account_token_wo         = var.onepassword_token
-    service_account_token_wo_version = 1
-    environment_id                   = var.onepassword_environment_id
-  }
-
-  assignments = []
+  assignments = [{ project_id = dokploy_project.example.id }]
 }
 ```
+
+## Connect 1Password
+
+A 1Password Environment is a set of variables in 1Password, for example the
+variables of the production deploy. It is not a vault, and it is not a Dokploy
+environment. Dokploy reads the Environment through a 1Password service account.
+
+1. In the 1Password desktop app, open **Developer** > **View Environments** and
+   select **New environment**. Add the variables.
+2. Select **View environment** > **Manage environment** > **Copy environment
+   ID**. Set the value as `onepassword.environment_id`.
+3. On 1Password.com, [create a service account](https://developer.1password.com/docs/service-accounts/get-started)
+   and give it read access to the Environment. You cannot change this access
+   later: for another Environment, create a new service account.
+4. Save the token of the service account. 1Password shows it only once.
+5. Give the token to Terraform through a sensitive variable. Set the variable as
+   `onepassword.service_account_token_wo`, and set
+   `onepassword.service_account_token_wo_version` to `1`.
+6. List the project in `assignments`.
+
+To rotate the token, change the variable and increase the version. The 1Password
+documentation has more about [Environments](https://developer.1password.com/docs/environments/).
+
+## Reference a secret
+
+A reference has the form `${{vault.<name>.<key>}}`. `<name>` is the `name`
+of the vault provider. In a Terraform string, write a doubled `$`, so that
+Terraform does not read the reference as an interpolation:
+
+```terraform
+env = "DB_PASSWORD=$${{vault.prod-vault.myapp/prod:DB_PASSWORD}}"
+```
+
+The format of `<key>` depends on the type:
+
+| Block | `<key>` | Example |
+|---|---|---|
+| `hashicorp` | `<path>:<field>`, with the path relative to `mount` | `myapp/prod:DB_PASSWORD` |
+| `infisical` | `<secret>` in `secret_path`, or `<path>:<secret>` | `DB_PASSWORD` |
+| `aws` | `<secret name>`, or `<secret name>:<JSON field>` | `myapp/prod:DB_PASSWORD` |
+| `aws_parameter_store` | The full parameter name, with an optional `:<version or label>` | `/myapp/DB_PASSWORD` |
+| `doppler` | `<secret>` | `DB_PASSWORD` |
+| `azure` | `<secret name>` | `db-password` |
+| `scaleway` | `<secret name>`, with an optional folder before it and an optional `:<JSON field>` after it | `myapp/prod:DB_PASSWORD` |
+| `phase` | `<secret>` in `path` | `DB_PASSWORD` |
+| `onepassword` | The name of a variable in the 1Password Environment | `DB_PASSWORD` |
+
+You can use a reference in these attributes:
+
+- `env`, `build_args`, and `build_secrets` of `dokploy_application`
+- `env` of `dokploy_compose` and of the database resources
+- `env` of `dokploy_project` and `dokploy_environment`
+
+Dokploy reads the secrets at deploy time only. After you change a secret in the
+vault, deploy the service again. The deploy fails in these cases:
+
+- The vault provider or the secret does not exist.
+- `assignments` does not cover the project and the environment of the service.
 
 <!-- schema generated by tfplugindocs -->
 ## Schema
 
 ### Required
 
-- `assignments` (Attributes List) Projects, and optionally specific environments in them, that can use this vault provider. An empty list is valid: the server accepts `assignments = []` and returns it. (see [below for nested schema](#nestedatt--assignments))
+- `assignments` (Attributes List) Projects, and optionally specific environments in them, that can use this vault provider. A deploy fails if it uses a reference to a vault provider that its project and environment cannot use. An empty list is valid, but then no project can use the vault provider. (see [below for nested schema](#nestedatt--assignments))
 - `name` (String) Display name, 1 to 64 characters, that matches `^[a-zA-Z0-9_-]+$`. Dokploy rejects a duplicate name. The provider checks for a duplicate before it sends a create request, so a collision fails with a clear error instead of the raw server error.
 
 ### Optional
 
-- `aws` (Attributes) AWS Secrets Manager connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`.
-
-~> The shape of this block comes from the OpenAPI contract, not from a live probe. The acceptance tests of this resource are the first live confirmation of it. (see [below for nested schema](#nestedatt--aws))
+- `aws` (Attributes) AWS Secrets Manager connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`. (see [below for nested schema](#nestedatt--aws))
 - `aws_parameter_store` (Attributes) AWS Systems Manager Parameter Store connection. Needs Dokploy v0.30.6 or later. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`. (see [below for nested schema](#nestedatt--aws_parameter_store))
-- `azure` (Attributes) Azure Key Vault connection. The API requires each field; Azure has no optional field here. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`.
-
-~> The shape of this block comes from the OpenAPI contract, not from a live probe. (see [below for nested schema](#nestedatt--azure))
+- `azure` (Attributes) Azure Key Vault connection. The API requires each field; Azure has no optional field here. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`. (see [below for nested schema](#nestedatt--azure))
 - `doppler` (Attributes) Doppler connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`. (see [below for nested schema](#nestedatt--doppler))
 - `hashicorp` (Attributes) HashiCorp Vault or OpenBao connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`. (see [below for nested schema](#nestedatt--hashicorp))
 - `infisical` (Attributes) Infisical connection. Set exactly one of `hashicorp`, `infisical`, `aws`, `doppler`, `azure`, `scaleway`, `phase`, `aws_parameter_store`, or `onepassword`. (see [below for nested schema](#nestedatt--infisical))
@@ -182,7 +239,7 @@ Required:
 Optional:
 
 - `endpoint` (String) Custom Parameter Store endpoint URL, for a compatible service or a VPC endpoint. Omit it to use the default AWS endpoint. The server has no default for this field.
-- `parameter_path` (String) Path prefix under which Dokploy discovers parameters, for example `/wihan-dev/`. It must start with `/`. Omit it to discover every parameter. The server has no default for this field.
+- `parameter_path` (String) Path prefix under which Dokploy discovers parameters, for example `/myapp/`. It must start with `/`. Omit it to discover every parameter. A reference does not use the prefix: it always holds the full parameter name. The server has no default for this field.
 - `secret_access_key` (String, Sensitive) AWS secret access key. Set this attribute or `secret_access_key_wo`.
 - `secret_access_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `secret_access_key`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `secret_access_key` and `secret_access_key_wo`. The server does not return the value, so every update sends it. Change `secret_access_key_wo_version` to start an update when only this value changed.
 - `secret_access_key_wo_version` (Number) Version of `secret_access_key_wo`. Change it to start an update when only `secret_access_key_wo` changed. It needs `secret_access_key_wo`.
@@ -225,7 +282,7 @@ Required:
 
 Optional:
 
-- `mount` (String) KV secrets engine mount path. Defaults to `secret`.
+- `mount` (String) Mount path of the KV secrets engine, which must be version 2. Defaults to `secret`.
 - `namespace` (String) Vault Enterprise namespace. Omit it for open-source Vault or OpenBao. The server has no default for this field.
 - `token` (String, Sensitive) Vault authentication token. Set this attribute or `token_wo`.
 - `token_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `token`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `token` and `token_wo`. The server does not return the value, so every update sends it. Change `token_wo_version` to start an update when only this value changed.
@@ -255,7 +312,7 @@ Optional:
 
 Required:
 
-- `environment_id` (String) Id of the 1Password Environment that holds the variables. This is not a Dokploy environment id.
+- `environment_id` (String) Id of the 1Password Environment that holds the variables. Copy it in the 1Password app with **Manage environment** > **Copy environment ID**. This is not a Dokploy environment id.
 
 Optional:
 
@@ -306,10 +363,11 @@ In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.
 # Dokploy masks every secret field as "********" on every read. Import
 # cannot recover the config block, so the imported state holds a null block.
 # Write the block for the type of the provider in the configuration: hashicorp,
-# infisical, aws, doppler, azure, or scaleway. The first apply after the
-# import is a full update. It is not an empty plan.
+# infisical, aws, doppler, azure, scaleway, phase, aws_parameter_store, or
+# onepassword. The first apply after the import is a full update. It is not
+# an empty plan.
 import {
-  to = dokploy_vault_provider.secrets
+  to = dokploy_vault_provider.onepassword
   id = "v1a2b3c4d5e6f7g8h9i0j"
 }
 ```
@@ -317,5 +375,5 @@ import {
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-terraform import dokploy_vault_provider.secrets v1a2b3c4d5e6f7g8h9i0j
+terraform import dokploy_vault_provider.onepassword v1a2b3c4d5e6f7g8h9i0j
 ```

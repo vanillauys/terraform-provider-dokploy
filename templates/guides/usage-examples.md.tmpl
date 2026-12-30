@@ -2,22 +2,29 @@
 page_title: "Usage examples"
 subcategory: ""
 description: |-
-  Short, complete configurations for the common Dokploy setups: an application from GitLab with Slack alerts, a remote worker server, private images from a registry, a teammate with limited access, nightly backups with an email alert, environment variables as a map, a highly available application with Swarm settings, a full stack, a backup of the Dokploy host, connection checks, and lookups.
+  Short configurations for the common Dokploy setups: an application from GitLab with Slack alerts, a deploy on a version tag, a remote worker server, private images from a registry, a teammate with limited access, a limited API key, items assigned to a teammate, nightly backups with an email alert, environment variables as a map, a highly available application with Swarm settings, a full stack, a backup of the Dokploy host, connection checks, and lookups.
 ---
 
 # Usage examples
 
-Each example is a complete configuration on top of the provider block from
-[Get started](getting-started). Copy one, replace the values, and apply. The
-examples use `production_environment_id`, the environment that Dokploy
-creates with each project.
+Each example goes on top of the provider block from
+[Get started](getting-started). Copy one, declare its variables, replace the
+values, and apply. If an example needs a resource from another example, its
+text says so. The examples use `production_environment_id`, the environment
+that Dokploy creates with each project.
 
 ## An application from GitLab, with Slack alerts
 
 The GitLab connection holds the OAuth application that you created in
-GitLab. After the first apply, open **Git > GitLab** in Dokploy and authorize
-it once. The application then deploys from the project on each push to
-`main`, and Slack gets a message for each deploy and each failed build.
+GitLab. A person must authorize it once, and a deploy before that fails. Do
+these steps:
+
+1. Run `terraform apply -target=dokploy_gitlab_provider.main`.
+2. Open **Settings > Git** in Dokploy and authorize the connection.
+3. Run `terraform apply`.
+
+The application then deploys from the project on each push to `main`, and
+Slack gets a message for each deploy and each failed build.
 
 ```hcl
 resource "dokploy_project" "shop" {
@@ -59,6 +66,8 @@ resource "dokploy_domain" "api" {
   host           = "api.example.com"
   port           = 3000
   https          = true
+
+  certificate_type = "letsencrypt"
 }
 
 resource "dokploy_slack_notification" "deploys" {
@@ -72,14 +81,70 @@ resource "dokploy_slack_notification" "deploys" {
 }
 ```
 
-## A remote worker server with a database on it
+## A deploy on a version tag
 
-The SSH key pair comes from the `hashicorp/tls` provider. Dokploy stores the
-server record; after the first apply, open **Settings > Servers** in Dokploy
-and run **Setup Server** once, which installs Docker on the machine. The
-database then runs on the worker through `server_id`.
+This application deploys when someone pushes a tag such as `v1.4.0` to GitHub,
+and not on a push to `main`. `trigger_tags` needs Dokploy v0.32.1 or later. The
+GitHub App must exist in Dokploy: create it in the UI under **Settings > Git**.
 
 ```hcl
+data "dokploy_github_provider" "main" {
+  name = "my-org"
+}
+
+resource "dokploy_project" "shop" {
+  name = "shop"
+}
+
+resource "dokploy_application" "api" {
+  name           = "api"
+  environment_id = dokploy_project.shop.production_environment_id
+
+  github = {
+    github_id    = data.dokploy_github_provider.main.id
+    owner        = "my-org"
+    repository   = "api"
+    branch       = "main"
+    trigger_type = "tag"
+    trigger_tags = ["v*", "!v*-rc*"] # Version tags, without release candidates.
+  }
+}
+```
+
+**The tag only starts the deploy. Dokploy builds the newest commit of
+`branch`**, which can be newer than the commit of the tag. Terraform also
+deploys the application on create and on a change of the `github` block. For a
+compose service, set `trigger_type` and `trigger_tags` at the top level of
+`dokploy_compose`.
+
+## A remote worker server with a database on it
+
+The SSH key pair comes from the `hashicorp/tls` provider, which keeps the
+private key in the state. Dokploy stores the server record, but a database can
+run on the machine only after the setup. Do these steps:
+
+1. Run `terraform apply -target=dokploy_server.worker`.
+2. Add the public key to `~root/.ssh/authorized_keys` on the machine. Dokploy
+   signs in as `root` with the private key.
+3. Open the **Infrastructure** page in Dokploy and select **Setup server** in
+   the menu of the server. This installs Docker on the machine.
+4. Run `terraform apply`. The database then runs on the worker through
+   `server_id`.
+
+```hcl
+terraform {
+  required_providers {
+    dokploy = {
+      source  = "vanillauys/dokploy"
+      version = "~> 1.18"
+    }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
+  }
+}
+
 resource "tls_private_key" "worker" {
   algorithm = "ED25519"
 }
@@ -111,9 +176,6 @@ resource "dokploy_postgres" "db" {
   database_password_wo_version = 1
 }
 ```
-
-Add the public key to `~root/.ssh/authorized_keys` on the machine before the
-setup: Dokploy signs in as `root` with the private key.
 
 ## Private images from a registry
 
@@ -147,14 +209,18 @@ resource "dokploy_application" "worker" {
 }
 ```
 
+`docker.password` has no write-only companion, so the token of the application
+is in the state.
+
 An application that Dokploy builds can push its image to the same registry:
 set `registry_id = dokploy_registry.ghcr.id` on it.
 
 ## A teammate with limited access
 
 The user gets an initial password and the `member` role. The permissions
-resource then opens one project to them and lets them create services, but
-not delete them.
+resource then opens the production environment of one project to them and lets
+them create services, but not delete them. Without `accessed_environments`,
+the user sees no environment in the project.
 
 ```hcl
 resource "dokploy_project" "shop" {
@@ -169,10 +235,11 @@ resource "dokploy_user" "dev" {
 }
 
 resource "dokploy_user_permissions" "dev" {
-  user_id             = dokploy_user.dev.id
-  accessed_projects   = [dokploy_project.shop.id]
-  can_create_services = true
-  can_delete_services = false
+  user_id               = dokploy_user.dev.id
+  accessed_projects     = [dokploy_project.shop.id]
+  accessed_environments = [dokploy_project.shop.production_environment_id]
+  can_create_services   = true
+  can_delete_services   = false
 }
 ```
 
@@ -211,7 +278,9 @@ resource "dokploy_api_key" "shop_ci" {
 
 Dokploy v0.31.9 assigns each project, environment, and service to a user.
 A new item goes to the user of the API key. Set `assigned_to` to give an
-item to another member. The API key must belong to an owner or an admin.
+item to another member. The API key must belong to an owner or an admin. This
+example uses `dokploy_user.dev` from
+[A teammate with limited access](#a-teammate-with-limited-access).
 
 ```hcl
 resource "dokploy_project" "shop" {
@@ -245,7 +314,8 @@ in it. Otherwise the next apply removes the access that Dokploy added.
 ## Nightly backups with an email alert
 
 The destination is an S3-compatible bucket. The backup dumps the database
-every night at 03:00, and the email channel reports each backup result.
+every night at 03:00, and the email channel reports each backup result. The
+backup needs a database, here a `dokploy_postgres` with the name `db`.
 
 ```hcl
 resource "dokploy_destination" "backups" {
@@ -293,7 +363,9 @@ resource "dokploy_email_notification" "backups" {
 
 `dokploy_environment_variables` owns the whole variable list of one
 application, compose, or environment. The target must not manage `env`
-itself, so it carries an `ignore_changes` block.
+itself, so it carries an `ignore_changes` block. This example needs a project
+`shop` and a `dokploy_postgres` with the name `db`, for example from
+[A full stack](#a-full-stack-database-application-domain-and-backup).
 
 ```hcl
 resource "dokploy_application" "api" {
@@ -378,7 +450,8 @@ block, and `dokploy_libsql` does not accept `swarm.ulimits`.
 Dokploy v0.31.8 added a **High Availability** switch to the application page.
 The switch does not have its own column: it writes the swarm settings below.
 The provider does not model the switch, because it would change the same
-values as the `swarm` block. To get the same result, set these values:
+values as the `swarm` block. To get the same result, set these attributes on
+the `dokploy_application`:
 
 ```hcl
   replicas = 2
@@ -393,8 +466,10 @@ values as the `swarm` block. To get the same result, set these values:
   }
 ```
 
-Dokploy enables the switch only if the application has no mounts, has a
-health check, has no ports in host mode, and at least two nodes are available.
+The same conditions apply as for the switch: the application has a health
+check, no mounts, and no ports in host mode, and at least two nodes are
+available. An application that Dokploy builds also needs a registry, so that
+each node can pull the image.
 
 ## A full stack: database, application, domain, and backup
 
@@ -406,7 +481,7 @@ terraform {
   required_providers {
     dokploy = {
       source  = "vanillauys/dokploy"
-      version = "~> 1.14"
+      version = "~> 1.18"
     }
     random = {
       source  = "hashicorp/random"
@@ -521,9 +596,9 @@ care as the state.
 
 ## Check a connection before the write
 
-`verify_connection = true` tests the credentials before the provider writes
-the record. A failed test fails the apply with the message of the server, and
-the provider writes nothing.
+`verify_connection = true` tests the credentials of a registry or a
+destination before the provider writes the record. A failed test fails the
+apply with the message of the server, and the provider writes nothing.
 
 ```hcl
 resource "dokploy_registry" "ghcr" {
@@ -559,8 +634,7 @@ reliable.
 
 The data sources give a second workspace a reference to a record without an
 import. A service child needs the id of its parent and one distinguishing
-attribute. A notification or an AI record needs an `id` or a `name`. No data
-source returns a secret.
+attribute. A notification or an AI record needs an `id` or a `name`.
 
 ```hcl
 variable "application_id" {
@@ -597,8 +671,12 @@ A lookup that matches no record, or more than one record, fails the plan.
 
 ## Where to go next
 
-- The [Secrets guide](secrets) explains the `_wo` companions that each
-  example uses, and what stays in the state.
+- The [Secrets guide](secrets) explains the `_wo` companions that the
+  examples use, and what stays in the state. It also shows how to
+  [read secrets from 1Password](secrets#read-secrets-from-a-secret-manager) or
+  another secret manager.
+- The [`dokploy_schedule`](../resources/schedule) page shows a cron job in the
+  container of an application or a database.
 - The [Deploy semantics guide](deploy-semantics) explains when a change
   deploys and how long the provider waits.
 - The [Adopt guide](adopting-an-existing-instance) explains how to bring a

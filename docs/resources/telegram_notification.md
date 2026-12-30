@@ -22,7 +22,7 @@ Each event attribute selects one Dokploy event that sends a message on this chan
 ## Example Usage
 
 ```terraform
-# Send server alerts to a Telegram group topic through a bot.
+# Send maintenance messages to a Telegram group topic through a bot.
 resource "dokploy_telegram_notification" "alerts" {
   name              = "alerts"
   chat_id           = "-1001234567890"
@@ -32,8 +32,8 @@ resource "dokploy_telegram_notification" "alerts" {
   bot_token_wo         = var.telegram_bot_token
   bot_token_wo_version = 1
 
-  server_threshold = true
-  dokploy_restart  = true
+  docker_cleanup  = true
+  dokploy_restart = true
 }
 ```
 
@@ -50,7 +50,7 @@ resource "dokploy_telegram_notification" "alerts" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `app_build_error` (Boolean) Send a message when a build fails. Defaults to `false`.
-- `app_deploy` (Boolean) Send a message when an application or a compose deploys. Defaults to `false`.
+- `app_deploy` (Boolean) Send a message when a deploy of an application or a compose succeeds. Defaults to `false`.
 - `bot_token` (String, Sensitive) Token of the bot, from BotFather. Set this attribute or `bot_token_wo`.
 - `bot_token_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `bot_token`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `bot_token` and `bot_token_wo`. A new value reaches the server only when `bot_token_wo_version` changes.
 - `bot_token_wo_version` (Number) Version of `bot_token_wo`. Change it to send the current `bot_token_wo` value to the server. It needs `bot_token_wo`.
@@ -60,8 +60,8 @@ resource "dokploy_telegram_notification" "alerts" {
 - `dokploy_restart` (Boolean) Send a message when Dokploy restarts. Defaults to `false`.
 - `message_thread_id` (String) Topic id inside a forum group. Omit it for a plain chat. If you remove it from the configuration, the provider clears it.
 - `project_ids` (Set of String) Ids of the projects that this channel reports on. The set limits the `app_deploy`, `app_build_error`, `database_backup`, and `volume_backup` messages. The other events are not part of a project, so the channel always gets them. Omit it to report on every project. An empty set is not valid. Dokploy v0.32.0 added this attribute.
-- `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. Defaults to `false`.
-- `verify_connection` (Boolean) Test the connection with `notification.testTelegramConnection` before the provider creates or updates the record. If the test fails, the apply fails with the server message, and the provider writes nothing. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. The test sends a real test message to the channel. Dokploy v0.30.8 reports success for a wrong bot token or chat id, so a passed test does not prove the channel works.
+- `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. A self-hosted server with Dokploy v0.32.1 does not send this message. Defaults to `false`.
+- `verify_connection` (Boolean) Test the connection with `notification.testTelegramConnection` before the provider creates or updates the record. If the test fails, the apply fails with the server message, and the provider writes nothing. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. The test sends a real test message to the channel. Before v0.31.0, Dokploy reports success for a wrong bot token or chat id.
 - `volume_backup` (Boolean) Send a message when a volume backup runs. Defaults to `false`.
 
 ### Read-Only

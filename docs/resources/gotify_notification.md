@@ -31,8 +31,8 @@ resource "dokploy_gotify_notification" "phone" {
   app_token_wo         = var.gotify_app_token
   app_token_wo_version = 1
 
-  app_build_error  = true
-  server_threshold = true
+  app_build_error = true
+  database_backup = true
 }
 ```
 
@@ -49,18 +49,18 @@ resource "dokploy_gotify_notification" "phone" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `app_build_error` (Boolean) Send a message when a build fails. Defaults to `false`.
-- `app_deploy` (Boolean) Send a message when an application or a compose deploys. Defaults to `false`.
+- `app_deploy` (Boolean) Send a message when a deploy of an application or a compose succeeds. Defaults to `false`.
 - `app_token` (String, Sensitive) Token of the Gotify application. Set this attribute or `app_token_wo`.
 - `app_token_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only form of `app_token`. Terraform keeps it out of the plan and the state. It needs Terraform 1.11 or later. Set exactly one of `app_token` and `app_token_wo`. A new value reaches the server only when `app_token_wo_version` changes.
 - `app_token_wo_version` (Number) Version of `app_token_wo`. Change it to send the current `app_token_wo` value to the server. It needs `app_token_wo`.
 - `database_backup` (Boolean) Send a message when a database backup runs. Defaults to `false`.
-- `decoration` (Boolean) Include emoji and formatting in the message. Defaults to `true`.
+- `decoration` (Boolean) Add emoji to the title and the lines of the message. Defaults to `true`.
 - `docker_cleanup` (Boolean) Send a message when the Docker cleanup runs. Defaults to `false`.
 - `dokploy_backup` (Boolean) Send a message when the Dokploy server backup runs. Defaults to `false`.
 - `dokploy_restart` (Boolean) Send a message when Dokploy restarts. Defaults to `false`.
 - `priority` (Number) Message priority, 1 or higher. Defaults to `5`.
 - `project_ids` (Set of String) Ids of the projects that this channel reports on. The set limits the `app_deploy`, `app_build_error`, `database_backup`, and `volume_backup` messages. The other events are not part of a project, so the channel always gets them. Omit it to report on every project. An empty set is not valid. Dokploy v0.32.0 added this attribute.
-- `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. Defaults to `false`.
+- `server_threshold` (Boolean) Send a message when a server crosses a resource threshold. A self-hosted server with Dokploy v0.32.1 does not send this message. Defaults to `false`.
 - `verify_connection` (Boolean) Test the connection with `notification.testGotifyConnection` before the provider creates or updates the record. If the test fails, the apply fails with the server message, and the provider writes nothing. The default is no check: `null` and `false` both skip the test. Dokploy stores no value for this attribute, so `terraform import` leaves it `null`. The test sends a real test message to the channel.
 - `volume_backup` (Boolean) Send a message when a volume backup runs. Defaults to `false`.
 

@@ -4,7 +4,7 @@ page_title: "dokploy_user Resource - dokploy"
 subcategory: "Organization and access"
 description: |-
   A user account with an initial password, added to the API key's active organization with a member role. The user signs in with the email and the password and can change the password afterwards.
-  ~> Dokploy never returns the password, and cannot reset it for another user. The state keeps the value that Terraform sent, or nothing with password_wo. A change to password, password_wo_version, or email replaces the resource, which deletes the account and creates a new one. After a terraform import, add lifecycle { ignore_changes = [password] } or accept the replacement.
+  ~> Dokploy never returns the password, and cannot reset it for another user. The state keeps the value that Terraform sent, or nothing with password_wo. A change to password, password_wo_version, or email replaces the resource, which deletes the account and creates a new one. After a terraform import, add lifecycle { ignore_changes = [password] } or accept the replacement. With password_wo, put password_wo_version in that list.
   ~> This resource needs self-hosted Dokploy. Dokploy Cloud refuses user.createUserWithCredentials.
 ---
 
@@ -12,7 +12,7 @@ description: |-
 
 A user account with an initial password, added to the API key's active organization with a member role. The user signs in with the email and the password and can change the password afterwards.
 
-~> **Dokploy never returns the password, and cannot reset it for another user.** The state keeps the value that Terraform sent, or nothing with `password_wo`. A change to `password`, `password_wo_version`, or `email` replaces the resource, which deletes the account and creates a new one. After a `terraform import`, add `lifecycle { ignore_changes = [password] }` or accept the replacement.
+~> **Dokploy never returns the password, and cannot reset it for another user.** The state keeps the value that Terraform sent, or nothing with `password_wo`. A change to `password`, `password_wo_version`, or `email` replaces the resource, which deletes the account and creates a new one. After a `terraform import`, add `lifecycle { ignore_changes = [password] }` or accept the replacement. With `password_wo`, put `password_wo_version` in that list.
 
 ~> This resource needs self-hosted Dokploy. Dokploy Cloud refuses `user.createUserWithCredentials`.
 

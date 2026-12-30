@@ -4,11 +4,11 @@ package user
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -46,16 +46,8 @@ func (r *userResource) Metadata(_ context.Context, req resource.MetadataRequest,
 
 func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "User id. `dokploy_user_permissions.user_id` references it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"member_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the membership record in the active organization.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"id":        tfutil.ServerStringAttribute("User id. `dokploy_user_permissions.user_id` references it."),
+		"member_id": tfutil.ServerStringAttribute("Id of the membership record in the active organization."),
 		"email": schema.StringAttribute{
 			Required:      true,
 			Description:   "Login email. Dokploy refuses an email that already has an account. A change replaces the resource.",
@@ -73,30 +65,21 @@ func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			Description: "Member role in the active organization: `member`, `admin`, or the name of a custom role. " +
 				"`owner` is not allowed.",
 		},
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp of the membership from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"created_at": tfutil.ServerStringAttribute("Creation timestamp of the membership from the server."),
 	}
-	for name, attr := range tfutil.WriteOnlyCompanions("password", tfutil.WriteOnlyOptions{
+	maps.Copy(attrs, tfutil.WriteOnlyCompanions("password", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,
+		Replace:    true,
 		Effect:     "A version change replaces the resource, because Dokploy cannot reset another user's password.",
-	}) {
-		if name == "password_wo_version" {
-			version := attr.(schema.Int64Attribute)
-			version.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
-			attr = version
-		}
-		attrs[name] = attr
-	}
+	}))
 	resp.Schema = schema.Schema{
 		Description: "A user account with an initial password, added to the API key's active organization with a member " +
 			"role. The user signs in with the email and the password and can change the password afterwards.\n\n" +
 			"~> **Dokploy never returns the password, and cannot reset it for another user.** The state keeps the value " +
 			"that Terraform sent, or nothing with `password_wo`. A change to `password`, `password_wo_version`, or " +
 			"`email` replaces the resource, which deletes the account and creates a new one. After a `terraform import`, " +
-			"add `lifecycle { ignore_changes = [password] }` or accept the replacement.\n\n" +
+			"add `lifecycle { ignore_changes = [password] }` or accept the replacement. With `password_wo`, put " +
+			"`password_wo_version` in that list.\n\n" +
 			"~> This resource needs self-hosted Dokploy. Dokploy Cloud refuses `user.createUserWithCredentials`.",
 		Attributes: attrs,
 	}

@@ -3,14 +3,14 @@
 page_title: "dokploy_gitea_provider Data Source - dokploy"
 subcategory: "Git providers"
 description: |-
-  Looks up a Gitea connection that is registered in Dokploy (Git > Gitea), so that the gitea source of an application or a compose does not hold a hardcoded id.
+  Looks up a Gitea connection that is registered in Dokploy (Settings > Git), so that the gitea source of an application or a compose does not hold a hardcoded id.
   ~> id is the giteaId, not the gitProviderId. An application references the Gitea-specific record.
   ~> is_configured is false until a person completes the OAuth2 authorization in the Dokploy UI. A deploy from an unconfigured provider fails.
 ---
 
 # dokploy_gitea_provider (Data Source)
 
-Looks up a Gitea connection that is registered in Dokploy (Git > Gitea), so that the `gitea` source of an application or a compose does not hold a hardcoded id.
+Looks up a Gitea connection that is registered in Dokploy (Settings > Git), so that the `gitea` source of an application or a compose does not hold a hardcoded id.
 
 ~> **`id` is the `giteaId`, not the `gitProviderId`.** An application references the Gitea-specific record.
 

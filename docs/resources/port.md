@@ -4,11 +4,14 @@ page_title: "dokploy_port Resource - dokploy"
 subcategory: "Routing and TLS"
 description: |-
   A published port on a Dokploy application. It maps a host port to a container port.
+  ~> A new, changed, or removed port applies on the next deploy of the application.
 ---
 
 # dokploy_port (Resource)
 
 A published port on a Dokploy application. It maps a host port to a container port.
+
+~> A new, changed, or removed port applies on the next deploy of the application.
 
 ## Example Usage
 
@@ -33,8 +36,8 @@ resource "dokploy_port" "metrics" {
 
 ### Optional
 
-- `protocol` (String) Transport protocol: `tcp` or `udp`.
-- `publish_mode` (String) Swarm publish mode: `host` or `ingress`.
+- `protocol` (String) Transport protocol: `tcp` or `udp`. Defaults to `tcp`.
+- `publish_mode` (String) Swarm publish mode: `host` or `ingress`. Defaults to `host`.
 
 ### Read-Only
 

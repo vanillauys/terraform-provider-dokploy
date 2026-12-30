@@ -12,7 +12,7 @@ resource "dokploy_gitlab_provider" "main" {
   secret_wo_version = 1
 }
 
-# After the apply, open Git > GitLab in Dokploy and authorize the
+# After the apply, open Settings > Git in Dokploy and authorize the
 # application once. Until then the provider holds no access token.
 
 # A self-hosted GitLab on a private network: gitlab_internal_url is the

@@ -4,6 +4,7 @@ package gitlabprovider
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -55,17 +56,9 @@ func (r *gitlabResource) Metadata(_ context.Context, req resource.MetadataReques
 func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	attrs := map[string]schema.Attribute{
 		"shared_with_organization": tfutil.SharedWithOrganizationAttribute(),
-		"id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "The `gitlabId`. The `gitlab.gitlab_id` of an application or a compose references it.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"git_provider_id": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Id of the generic git-provider record that owns this GitLab record.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
-		"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
+		"id":                       tfutil.ServerStringAttribute("The `gitlabId`. The `gitlab.gitlab_id` of an application or a compose references it."),
+		"git_provider_id":          tfutil.ServerStringAttribute("Id of the generic git-provider record that owns this GitLab record."),
+		"name":                     schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 		"gitlab_url": schema.StringAttribute{
 			Optional: true, Computed: true, Default: stringdefault.StaticString("https://gitlab.com"),
 			Description: "URL of the GitLab instance. Defaults to `https://gitlab.com`.",
@@ -91,27 +84,14 @@ func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				"built from the provider's `endpoint`. Register the same URI in GitLab.",
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		},
-		"verify_connection": tfutil.VerifyConnectionAttribute("gitlab.testConnection", true, ""),
-		"created_at": schema.StringAttribute{
-			Computed:      true,
-			Description:   "Creation timestamp from the server.",
-			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		},
+		"verify_connection": tfutil.VerifyConnectionAttribute("gitlab.testConnection", true,
+			"GitLab answers the test only after you authorize the OAuth application in the Dokploy UI. A new record has no access token, so a test on the first apply always fails."),
+		"created_at": tfutil.ServerStringAttribute("Creation timestamp from the server."),
 	}
-	for name, attr := range tfutil.WriteOnlyCompanions("secret", tfutil.WriteOnlyOptions{ExactlyOne: true}) {
-		attrs[name] = attr
-	}
+	maps.Copy(attrs, tfutil.WriteOnlyCompanions("secret", tfutil.WriteOnlyOptions{ExactlyOne: true}))
 	resp.Schema = schema.Schema{
-		Description: "A GitLab connection (Git > GitLab): the OAuth application that lets Dokploy list and clone " +
-			"repositories. Applications and composes then use the `gitlab` source block with this record's `id`.\n\n" +
-			"~> **A person must authorize the application once in a browser.** Terraform stores the OAuth application " +
-			"credentials. Until someone opens Git > GitLab in the Dokploy UI and completes the authorization, Dokploy " +
-			"holds no access token, the `dokploy_gitlab_provider` data source reports `is_configured = false`, and a " +
-			"deploy from this provider fails.\n\n" +
-			"~> **Dokploy stores and returns `secret` in cleartext.** The attribute is sensitive, so Terraform does not " +
-			"print it, but anyone with API access to the server can read it. The `secret_wo` companion keeps it out of " +
-			"the Terraform state.",
-		Attributes: attrs,
+		Description: tfutil.OAuthProviderDescription("GitLab", "gitlab", "OAuth application", "secret"),
+		Attributes:  attrs,
 	}
 }
 

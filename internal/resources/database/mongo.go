@@ -56,7 +56,7 @@ func MongoKind(c *client.Client) Kind {
 		CredentialAttrs: []CredentialAttr{
 			{
 				TFName:          "database_user",
-				Description:     "MongoDB user.",
+				Description:     "MongoDB user. A change replaces the service.",
 				Required:        true,
 				RequiresReplace: true,
 			},

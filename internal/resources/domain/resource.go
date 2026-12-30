@@ -41,7 +41,10 @@ func (r *domainResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *domainResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A domain, a Traefik router rule, on a Dokploy application or compose service.",
+		Description: "A domain, a Traefik router rule, on a Dokploy application or compose service.\n\n" +
+			"~> A change to the domain of an application applies immediately. Dokploy writes the domain of a compose " +
+			"service as Docker labels, so a change to it, `enabled` included, applies on the next deploy of the " +
+			"compose service.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -72,7 +75,7 @@ func (r *domainResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Optional:    true,
 				Computed:    true,
 				Default:     booldefault.StaticBool(false),
-				Description: "Serve over HTTPS. Defaults to `false`.",
+				Description: "Serve over HTTPS. Dokploy then also redirects HTTP requests to HTTPS, unless `custom_entrypoint` is set. Defaults to `false`.",
 			},
 			"path": schema.StringAttribute{
 				Optional:    true,
@@ -84,7 +87,7 @@ func (r *domainResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Optional:    true,
 				Computed:    true,
 				Default:     stringdefault.StaticString("/"),
-				Description: "Path that Traefik forwards to the container. Defaults to `\"/\"`.",
+				Description: "Path that Traefik adds before the request path when it forwards to the container. Defaults to `\"/\"`, which adds nothing.",
 			},
 			"strip_path": schema.BoolAttribute{
 				Optional:    true,
@@ -93,17 +96,19 @@ func (r *domainResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Description: "Strip `path` before the forward. Defaults to `false`.",
 			},
 			"certificate_type": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Default:     stringdefault.StaticString("none"),
-				Description: "Certificate strategy: `letsencrypt`, `none`, or `custom`. Defaults to `\"none\"`.",
+				Optional: true,
+				Computed: true,
+				Default:  stringdefault.StaticString("none"),
+				Description: "Source of the certificate: `letsencrypt`, `custom` (the Traefik certificate resolver in " +
+					"`custom_cert_resolver`), or `none`. For a certificate that you upload with `dokploy_certificate`, use " +
+					"`none`: Traefik selects the certificate that matches the host. Defaults to `\"none\"`.",
 				Validators: []validator.String{
 					stringvalidator.OneOf("letsencrypt", "none", "custom"),
 				},
 			},
 			"custom_cert_resolver": schema.StringAttribute{
 				Optional:    true,
-				Description: "Traefik certificate resolver name, for `certificate_type = \"custom\"`.",
+				Description: "Name of a certificate resolver in the Traefik configuration. Set it with `certificate_type = \"custom\"`; without it, Dokploy sets no resolver.",
 			},
 			"custom_entrypoint": schema.StringAttribute{
 				Optional:    true,
@@ -111,13 +116,13 @@ func (r *domainResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"service_name": schema.StringAttribute{
 				Optional:    true,
-				Description: "Compose service to route to. It has an effect only with `compose_id`.",
+				Description: "Name of the service in the compose file that the domain routes to. Set it with `compose_id`: without it, the deploy of the compose service fails. It has no effect with `application_id`.",
 			},
 			"forward_auth_enabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
 				Default:     booldefault.StaticBool(false),
-				Description: "Route this domain through the configured forward-auth middleware. Defaults to `false`.",
+				Description: "Require a single sign-on (SSO) login before a request reaches the service. This is a feature of the Dokploy enterprise license. Defaults to `false`.",
 			},
 			"enabled": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),

@@ -42,11 +42,9 @@ func (d *tagDataSource) ConfigValidators(_ context.Context) []datasource.ConfigV
 
 func (d *tagDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	lookup := dsutil.Lookup{
-		Kind: "tag", Plural: "tags",
+		Kind: "tag", Plural: "tags", UniqueName: true,
 		What:    "a tag that already exists in Dokploy, so that a project can carry it in `tag_ids`",
 		Example: "data \"dokploy_tag\" \"prod\" {\n  name = \"production\"\n}",
-		Note: "Tag names are unique in the organization, so a lookup by name finds at most one record; the " +
-			"duplicate-name failure of the other lookups cannot happen here.",
 	}
 	attrs := lookup.Attributes()
 	attrs["color"] = dsutil.String("Colour of the label as Dokploy stores it, or null when the tag has none.")
