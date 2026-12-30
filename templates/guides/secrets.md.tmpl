@@ -171,9 +171,9 @@ set its write-only companion `database_password_wo` (see
 
 Two consequences:
 
-- A password change does not reach a PostgreSQL, MySQL, MariaDB, or MongoDB
-  database that already has data. Change the password in the Dokploy UI first.
-  See [Deploy semantics](deploy-semantics#a-new-password-does-not-change-an-existing-database).
+- A password change sets the new password in a running PostgreSQL, MySQL,
+  MariaDB, or MongoDB database. The old password stops at once. See
+  [Deploy semantics](deploy-semantics#a-new-database-password).
 - `terraform plan -generate-config-out` cannot produce a working configuration
   for a stack with a database engine. Terraform does not write a value for a
   sensitive attribute, and the provider then rejects a configuration without a

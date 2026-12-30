@@ -51,7 +51,7 @@ func MysqlKind(c *client.Client) Kind {
 			},
 			{
 				TFName:      "database_root_password",
-				Description: "MySQL root password. If unset, the server generates one. A change starts a redeploy, but an existing database keeps its old password, as for `database_password`.",
+				Description: "MySQL root password. If unset, the server generates one. A change works as for `database_password`.",
 				Sensitive:   true,
 				Computed:    true,
 				// Verified live (2026-07-27): mysql.update alone changes
@@ -114,7 +114,8 @@ func MysqlKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeleteMysql(ctx, id)
 			},
-			Reassigner: c,
+			ChangePassword: passwordChanger(c, "mysql"),
+			Reassigner:     c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "mysql", id, target)
 			},

@@ -99,7 +99,8 @@ func PostgresKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeletePostgres(ctx, id)
 			},
-			Reassigner: c,
+			ChangePassword: passwordChanger(c, "postgres"),
+			Reassigner:     c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "postgres", id, target)
 			},

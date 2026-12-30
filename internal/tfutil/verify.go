@@ -46,12 +46,16 @@ func VerifyConnection(ctx context.Context, diags *diag.Diagnostics, c *client.Cl
 	if err == nil {
 		return true
 	}
-	msg := err.Error()
+	diags.AddError("Verifying "+what+" connection", RedactSecrets(err.Error(), secrets...))
+	return false
+}
+
+// RedactSecrets replaces each non-empty secret in a server message.
+func RedactSecrets(msg string, secrets ...string) string {
 	for _, s := range secrets {
 		if s != "" {
 			msg = strings.ReplaceAll(msg, s, "(redacted)")
 		}
 	}
-	diags.AddError("Verifying "+what+" connection", msg)
-	return false
+	return msg
 }

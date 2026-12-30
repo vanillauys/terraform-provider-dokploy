@@ -751,9 +751,7 @@ func TestSchemaAttributes_ZeroCredentialAttrs(t *testing.T) {
 	if !ok {
 		t.Fatalf("database_password is not a schema.StringAttribute: %T", attrs["database_password"])
 	}
-	if dbPassword.Description != "Redis password. Set this attribute or `database_password_wo`. A change starts a redeploy. "+
-		"The official PostgreSQL, MySQL, MariaDB, and MongoDB images use the password only when they start with an empty data directory, so an existing database keeps its old password. "+
-		"Change the password in the Dokploy UI first, then set the same value here." {
+	if dbPassword.Description != "Redis password. Set this attribute or `database_password_wo`. A change starts a redeploy, which applies the new password." {
 		t.Errorf("unexpected database_password description: %q", dbPassword.Description)
 	}
 }

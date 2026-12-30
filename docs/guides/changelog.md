@@ -36,9 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "v0.32.1 census".
 - The README, the guides, and the resource pages agree with the provider code
   and with Dokploy v0.32.1. The corrections with an effect on a configuration:
-  - A new `database_password` does not reach a PostgreSQL, MySQL, MariaDB, or
-    MongoDB database that already has data. Change the password in the Dokploy
-    UI first.
   - `certificate_type = "custom"` on `dokploy_domain` selects a Traefik
     certificate resolver. For an uploaded `dokploy_certificate`, use `none`.
   - `regex` on `dokploy_redirect` matches the full URL, not only the path.
@@ -46,6 +43,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A `dokploy_vault_provider` with `assignments = []` serves no project.
 - The README and the secrets guide show how to read secrets from a secret
   manager, with 1Password as the example.
+
+### Fixed
+
+- A change of `database_password` on `dokploy_postgres`, `dokploy_mysql`,
+  `dokploy_mariadb`, and `dokploy_mongo` now sets the new password in the
+  running database. Before, the provider stored it in Dokploy and deployed,
+  but a database with data kept its old password. The same applies to
+  `database_root_password` on MySQL and MariaDB. If the database does not run,
+  the provider stores the password only and shows a warning. If an earlier
+  release changed the password, see "A new database password" in the
+  "Deploy semantics" guide.
+- `verify_connection` on `dokploy_bitbucket_provider` tests the configured
+  workspace or username. Before, the test always failed. With `email`, it needs
+  `workspace_name`.
+- `builds_concurrency` on `dokploy_server` rejects a value above 100 in the
+  plan. Before, the apply failed.
 
 ## [1.17.0] - 2026-12-28
 

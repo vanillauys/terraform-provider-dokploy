@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -228,5 +229,45 @@ func TestMoveService(t *testing.T) {
 	}
 	if body != `{"postgresId":"pg1","targetEnvironmentId":"env2"}` {
 		t.Errorf("body = %s", body)
+	}
+}
+
+// ChangeDatabasePassword posts the engine id and the password to
+// <router>.changePassword, and names the root user only when asked.
+func TestChangeDatabasePassword(t *testing.T) {
+	for _, tc := range []struct {
+		name, router string
+		root         bool
+		status       int
+		reply, body  string
+		notRunning   bool
+	}{
+		{name: "user", router: "postgres", status: 200, reply: `true`, body: `{"password":"new","postgresId":"db1"}`},
+		{name: "root", router: "mysql", root: true, status: 200, reply: `true`, body: `{"mysqlId":"db1","password":"new","type":"root"}`},
+		{name: "not running", router: "mongo", status: 400, reply: `{"message":"No running container found for app-1","code":"BAD_REQUEST"}`, body: `{"mongoId":"db1","password":"new"}`, notRunning: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var body string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPost || r.URL.Path != "/api/"+tc.router+".changePassword" {
+					t.Errorf("request = %s %s, want POST /api/%s.changePassword", r.Method, r.URL.Path, tc.router)
+				}
+				b, _ := io.ReadAll(r.Body)
+				body = string(b)
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.reply))
+			}))
+			defer srv.Close()
+			err := testClient(t, srv).ChangeDatabasePassword(context.Background(), tc.router, "db1", "new", tc.root)
+			if got := errors.Is(err, ErrNoRunningContainer); got != tc.notRunning {
+				t.Errorf("ErrNoRunningContainer = %v (err %v), want %v", got, err, tc.notRunning)
+			}
+			if !tc.notRunning && err != nil {
+				t.Errorf("ChangeDatabasePassword: %v", err)
+			}
+			if body != tc.body {
+				t.Errorf("body = %s, want %s", body, tc.body)
+			}
+		})
 	}
 }

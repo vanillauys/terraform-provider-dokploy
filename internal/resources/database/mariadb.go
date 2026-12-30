@@ -57,7 +57,7 @@ func MariadbKind(c *client.Client) Kind {
 			},
 			{
 				TFName:      "database_root_password",
-				Description: "MariaDB root password. If unset, the server generates one. A change starts a redeploy, but an existing database keeps its old password, as for `database_password`.",
+				Description: "MariaDB root password. If unset, the server generates one. A change works as for `database_password`.",
 				Sensitive:   true,
 				Computed:    true,
 				// Same live-verified behavior as mysql's database_root_password
@@ -119,7 +119,8 @@ func MariadbKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeleteMariadb(ctx, id)
 			},
-			Reassigner: c,
+			ChangePassword: passwordChanger(c, "mariadb"),
+			Reassigner:     c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "mariadb", id, target)
 			},

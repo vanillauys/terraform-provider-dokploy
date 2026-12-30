@@ -89,7 +89,8 @@ func (r *bitbucketResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			Optional:    true,
 			Description: "Bitbucket workspace whose repositories Dokploy lists. If you remove it from the configuration, the provider clears it.",
 		},
-		"verify_connection": tfutil.VerifyConnectionAttribute("bitbucket.testConnection", true, ""),
+		"verify_connection": tfutil.VerifyConnectionAttribute("bitbucket.testConnection", true,
+			"The test lists the repositories of `workspace_name`, or of `username` if you do not set a workspace. With `email`, the test needs `workspace_name`."),
 		"created_at": schema.StringAttribute{
 			Computed:      true,
 			Description:   "Creation timestamp from the server.",
@@ -127,6 +128,9 @@ func (r *bitbucketResource) ValidateConfig(ctx context.Context, req resource.Val
 	hasAppPassword := !cfg.AppPassword.IsNull() || !cfg.AppPasswordWo.IsNull()
 	hasEmail := !cfg.Email.IsNull()
 	hasToken := !cfg.APIToken.IsNull() || !cfg.APITokenWo.IsNull()
+	if cfg.VerifyConnection.ValueBool() && hasEmail && cfg.WorkspaceName.IsNull() {
+		resp.Diagnostics.AddAttributeError(path.Root("workspace_name"), "Missing workspace", "`verify_connection` with `email` needs `workspace_name`: the test lists the repositories of that workspace.")
+	}
 	switch {
 	case hasUser && hasEmail:
 		resp.Diagnostics.AddError("Invalid Bitbucket credentials", "Set either `username` with an app password or `email` with an API token, not both.")
@@ -220,8 +224,22 @@ func (r *bitbucketResource) Create(ctx context.Context, req resource.CreateReque
 // record, so Create and Update call it after the write. The state is set
 // first: a failed check leaves the record on the server.
 func (r *bitbucketResource) verify(ctx context.Context, plan resourceModel, diags *diag.Diagnostics) {
-	tfutil.VerifyConnection(ctx, diags, r.client, plan.VerifyConnection, "bitbucket.testConnection", "Bitbucket",
-		map[string]string{"bitbucketId": plan.ID.ValueString()})
+	tfutil.VerifyConnection(ctx, diags, r.client, plan.VerifyConnection, "bitbucket.testConnection", "Bitbucket", verifyRequest(plan))
+}
+
+// verifyRequest adds the workspace and the username to the id. Dokploy reads
+// the credentials from the record, but it takes the workspace that it lists
+// from the request only: without both keys it asks for the workspace
+// "undefined" (testBitbucketConnection, v0.32.1).
+func verifyRequest(plan resourceModel) map[string]string {
+	body := map[string]string{"bitbucketId": plan.ID.ValueString()}
+	if v := plan.WorkspaceName.ValueString(); v != "" {
+		body["workspaceName"] = v
+	}
+	if v := plan.Username.ValueString(); v != "" {
+		body["bitbucketUsername"] = v
+	}
+	return body
 }
 
 func (r *bitbucketResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {

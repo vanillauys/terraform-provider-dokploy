@@ -2,6 +2,7 @@ package bitbucketprovider
 
 import (
 	"context"
+	"maps"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -19,6 +20,24 @@ func TestSchemaValidates(t *testing.T) {
 	}
 	if diags := resp.Schema.ValidateImplementation(ctx); diags.HasError() {
 		t.Errorf("ValidateImplementation(): %v", diags)
+	}
+}
+
+// TestVerifyRequest pins the keys that bitbucket.testConnection needs besides
+// the id: without a workspace or a username, every test fails.
+func TestVerifyRequest(t *testing.T) {
+	id := types.StringValue("bb1")
+	for name, tc := range map[string]struct {
+		plan resourceModel
+		want map[string]string
+	}{
+		"app password":  {resourceModel{ID: id, Username: types.StringValue("me")}, map[string]string{"bitbucketId": "bb1", "bitbucketUsername": "me"}},
+		"api token":     {resourceModel{ID: id, Email: types.StringValue("me@example.com"), WorkspaceName: types.StringValue("acme")}, map[string]string{"bitbucketId": "bb1", "workspaceName": "acme"}},
+		"both are sent": {resourceModel{ID: id, Username: types.StringValue("me"), WorkspaceName: types.StringValue("acme")}, map[string]string{"bitbucketId": "bb1", "bitbucketUsername": "me", "workspaceName": "acme"}},
+	} {
+		if got := verifyRequest(tc.plan); !maps.Equal(got, tc.want) {
+			t.Errorf("%s: verifyRequest = %v, want %v", name, got, tc.want)
+		}
 	}
 }
 

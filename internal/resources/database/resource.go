@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -315,6 +316,33 @@ func (r *genericResource) deployAndWait(ctx context.Context, plan *genericModel)
 	return r.waiter.Wait(ctx, timeout, r.fetchStatus(plan.ID.ValueString()))
 }
 
+// commandLine matches the command that Dokploy before v0.31.0 puts in the
+// error text. It holds the passwords, with shell escapes.
+var commandLine = regexp.MustCompile(`docker exec [^\n]*`)
+
+// changePasswords sets each changed password inside the running database.
+// Without a running container it only warns: the update call then stores the
+// password, which is all that a database without data needs.
+func (r *genericResource) changePasswords(ctx context.Context, id string, changes []passwordChange, diags *diag.Diagnostics) {
+	for _, change := range changes {
+		err := r.kind.Client.ChangePassword(ctx, id, change.attr, change.value)
+		if errors.Is(err, client.ErrNoRunningContainer) {
+			diags.AddAttributeWarning(path.Root(change.attr), "Password stored in Dokploy only",
+				fmt.Sprintf("Dokploy found no running container for this %s service, so the provider did not change the password inside the database. "+
+					"A database that never started uses the new password at its first start. A database that already has data keeps its old password: "+
+					"set the new password in the database yourself.", r.kind.HumanName))
+			continue
+		}
+		if err != nil {
+			msg := tfutil.RedactSecrets(commandLine.ReplaceAllString(err.Error(), "(command omitted)"), change.value)
+			diags.AddAttributeError(path.Root(change.attr), fmt.Sprintf("Changing the %s password", r.kind.HumanName),
+				"The database keeps its old password. If the database still starts, apply again in a minute. "+
+					"If the server denies access, the password that Dokploy stores is not the real one: set the stored password in the database yourself, and apply again.\n\n"+msg)
+			return
+		}
+	}
+}
+
 func (r *genericResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	state, diags := getModel(ctx, r.kind, req.State)
 	resp.Diagnostics.Append(diags...)
@@ -384,6 +412,13 @@ func (r *genericResource) Update(ctx context.Context, req resource.UpdateRequest
 			resp.Diagnostics.AddError(fmt.Sprintf("Reading %s before update", r.kind.Name), err.Error())
 			return
 		}
+	}
+
+	// Before the update call: the endpoint logs in with the stored password,
+	// which the update call replaces.
+	r.changePasswords(ctx, id, passwordChanges(r.kind, plan, state), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// A write-only password with nothing new to send yields "": every

@@ -88,20 +88,29 @@ deploys the service itself when it stores the port, so
 `deploy_on_change = false` does not stop that deploy. The same is true for a
 create with an external port.
 
-## A new password does not change an existing database
+## A new database password
 
 **For PostgreSQL, MySQL, MariaDB, and MongoDB, a change of `database_password`
-does not reach a database that already has data.** The provider stores the new
-password in Dokploy and starts a deploy, but these images read the password
-only when they start with an empty data directory. The old password still
-works, and the new one does not. The same applies to the
-`database_root_password` of MySQL and MariaDB.
+sets the new password in the running database.** The provider does this before
+the deploy, so the change also takes effect with `deploy_on_change = false`.
+The old password stops at once: update each client of the database in the same
+apply. The same applies to the `database_root_password` of MySQL and MariaDB.
 
-To change the password of an existing database:
+The database must run. If Dokploy finds no running container, the provider
+stores the password in Dokploy only, and it shows a warning:
 
-1. Change the password in the Dokploy UI. Dokploy then changes it in the
-   database and in its own record.
-2. Set the same value in the Terraform configuration and apply.
+- A database that never started uses the new password at its first start.
+- A database that already has data keeps its old password, because these images
+  read the password only when they start with an empty data directory. Set the
+  new password in the database yourself.
+
+If the apply fails with `Changing the ... password`, the database keeps its old
+password. There are two usual causes:
+
+- The database still starts. Apply again after a minute.
+- The password in Dokploy is not the real password. This is the result of a
+  password change with provider v1.17.0 or earlier. Set the password that
+  Dokploy stores in the database yourself, and apply again.
 
 `dokploy_redis` and `dokploy_libsql` read the password at each start, so a new
 password takes effect on the next deploy. With `deploy_on_change = false`, the

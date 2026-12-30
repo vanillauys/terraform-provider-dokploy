@@ -116,6 +116,7 @@ resource "dokploy_mariadb" "test" {
 				Config: base("  env         = \"TZ=UTC\\nMARIADB_DEBUG=1\"\n  description = \"managed by the acceptance suite\""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_mariadb.test", "status", "done"),
+					checkLogin("mariadb", "acc", "acc-password-1", ""),
 					func(s *terraform.State) error {
 						md, err := getAccMariadb(s)
 						if err != nil {
@@ -144,6 +145,7 @@ resource "dokploy_mariadb" "test" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_mariadb.test", "status", "done"),
 					resource.TestCheckResourceAttr("dokploy_mariadb.test", "database_root_password", "acc-root-password-1"),
+					checkLogin("mariadb", "root", "acc-root-password-1", ""),
 					func(s *terraform.State) error {
 						md, err := getAccMariadb(s)
 						if err != nil {
