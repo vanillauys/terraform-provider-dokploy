@@ -87,16 +87,8 @@ func (r *giteaResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 		attrs[name] = attr
 	}
 	resp.Schema = schema.Schema{
-		Description: "A Gitea connection (Settings > Git): the OAuth2 application that lets Dokploy list and clone " +
-			"repositories. Applications and composes then use the `gitea` source block with this record's `id`.\n\n" +
-			"~> **A person must authorize the application once in a browser.** Terraform stores the OAuth2 application " +
-			"credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy " +
-			"holds no access token, the `dokploy_gitea_provider` data source reports `is_configured = false`, and a " +
-			"deploy from this provider fails.\n\n" +
-			"~> **Dokploy stores and returns `client_secret` in cleartext.** The attribute is sensitive, so Terraform " +
-			"does not print it. The user who created the connection, and each owner or admin of the organization, can " +
-			"read it through the API. The `client_secret_wo` companion keeps it out of the Terraform state.",
-		Attributes: attrs,
+		Description: tfutil.OAuthProviderDescription("Gitea", "gitea", "OAuth2 application", "client_secret"),
+		Attributes:  attrs,
 	}
 }
 

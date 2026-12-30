@@ -91,16 +91,8 @@ func (r *gitlabResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 		attrs[name] = attr
 	}
 	resp.Schema = schema.Schema{
-		Description: "A GitLab connection (Settings > Git): the OAuth application that lets Dokploy list and clone " +
-			"repositories. Applications and composes then use the `gitlab` source block with this record's `id`.\n\n" +
-			"~> **A person must authorize the application once in a browser.** Terraform stores the OAuth application " +
-			"credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy " +
-			"holds no access token, the `dokploy_gitlab_provider` data source reports `is_configured = false`, and a " +
-			"deploy from this provider fails.\n\n" +
-			"~> **Dokploy stores and returns `secret` in cleartext.** The attribute is sensitive, so Terraform does not " +
-			"print it. The user who created the connection, and each owner or admin of the organization, can read it " +
-			"through the API. The `secret_wo` companion keeps it out of the Terraform state.",
-		Attributes: attrs,
+		Description: tfutil.OAuthProviderDescription("GitLab", "gitlab", "OAuth application", "secret"),
+		Attributes:  attrs,
 	}
 }
 

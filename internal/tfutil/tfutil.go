@@ -482,6 +482,21 @@ func GitProviderAttributes(idKey, block, label string) map[string]schema.Attribu
 	}
 }
 
+// OAuthProviderDescription is the resource description of
+// dokploy_gitlab_provider and dokploy_gitea_provider. Both store an OAuth
+// application that a person must authorize in a browser.
+func OAuthProviderDescription(label, block, app, secret string) string {
+	return "A " + label + " connection (Settings > Git): the " + app + " that lets Dokploy list and clone " +
+		"repositories. Applications and composes then use the `" + block + "` source block with this record's `id`.\n\n" +
+		"~> **A person must authorize the application once in a browser.** Terraform stores the " + app + " " +
+		"credentials. Until someone opens Settings > Git in the Dokploy UI and completes the authorization, Dokploy " +
+		"holds no access token, the `dokploy_" + block + "_provider` data source reports `is_configured = false`, and a " +
+		"deploy from this provider fails.\n\n" +
+		"~> **Dokploy stores and returns `" + secret + "` in cleartext.** The attribute is sensitive, so Terraform does not " +
+		"print it. The user who created the connection, and each owner or admin of the organization, can read it " +
+		"through the API. The `" + secret + "_wo` companion keeps it out of the Terraform state."
+}
+
 // ForgeSourceBlock returns the optional source block of a git provider on an
 // application or a compose: `<block>_id`, repository and branch, plus attrs,
 // which can replace them. label is the display name (Gitea).
