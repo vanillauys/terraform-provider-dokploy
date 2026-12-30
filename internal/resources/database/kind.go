@@ -278,6 +278,10 @@ type KindClient struct {
 	SaveExternalPort func(ctx context.Context, id string, port *int64) error
 	Deploy           func(ctx context.Context, id string) error
 	Delete           func(ctx context.Context, id string) error
+	// ChangePassword sets the password attribute named by attr inside the
+	// running database. It is nil for redis, which reads its password at
+	// each start, so a deploy applies it.
+	ChangePassword func(ctx context.Context, id, attr, password string) error
 	// Move sets the environment of the service through <engine>.move.
 	Move func(ctx context.Context, id, targetEnvironmentID string) error
 	// Reassigner sets assigned_to through project.reassign (v0.31.9).
@@ -297,6 +301,23 @@ type KindClient struct {
 	// postgres data source did before this task (see doc comment on
 	// PostgresKind's ListByEnvironment below).
 	ListByEnvironment func(ctx context.Context, environmentID string) ([]Object, error)
+}
+
+// passwordChanger returns the ChangePassword of an engine whose image reads
+// the password only on an empty data directory.
+func passwordChanger(c *client.Client, router string) func(ctx context.Context, id, attr, password string) error {
+	return func(ctx context.Context, id, attr, password string) error {
+		return c.ChangeDatabasePassword(ctx, router, id, password, attr == "database_root_password")
+	}
+}
+
+// passwordChangeNote says what a password change does, for the schema.
+func (k Kind) passwordChangeNote() string {
+	if k.Client.ChangePassword == nil {
+		return "A change starts a redeploy, which applies the new password."
+	}
+	return "A change sets the new password in the running database, and then starts a redeploy. " +
+		"If the database does not run, the provider only stores the password in Dokploy and shows a warning."
 }
 
 // limitUnitNote is the shared tail of the four resource limit descriptions.
@@ -329,11 +350,9 @@ func schemaAttributes(k Kind) map[string]schema.Attribute {
 		// database_password_wo (tfutil.WriteOnlyCompanions) still demands one
 		// of the two. A config from before the companions is unchanged.
 		"database_password": schema.StringAttribute{
-			Optional:  true,
-			Sensitive: true,
-			Description: k.HumanName + " password. Set this attribute or `database_password_wo`. A change starts a redeploy. " +
-				"The official PostgreSQL, MySQL, MariaDB, and MongoDB images use the password only when they start with an empty data directory, so an existing database keeps its old password. " +
-				"Change the password in the Dokploy UI first, then set the same value here.",
+			Optional:    true,
+			Sensitive:   true,
+			Description: k.HumanName + " password. Set this attribute or `database_password_wo`. " + k.passwordChangeNote(),
 		},
 		"docker_image": schema.StringAttribute{
 			Optional:      true,

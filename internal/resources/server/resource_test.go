@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
@@ -19,6 +21,24 @@ func TestSchemaValidates(t *testing.T) {
 	}
 	if diags := resp.Schema.ValidateImplementation(ctx); diags.HasError() {
 		t.Errorf("ValidateImplementation(): %v", diags)
+	}
+}
+
+// TestBuildsConcurrencyRange pins the range that Dokploy accepts, so a wrong
+// value fails in the plan and not in the apply.
+func TestBuildsConcurrencyRange(t *testing.T) {
+	ctx := context.Background()
+	var schemaResp resource.SchemaResponse
+	(&serverResource{}).Schema(ctx, resource.SchemaRequest{}, &schemaResp)
+	attr := schemaResp.Schema.Attributes["builds_concurrency"].(schema.Int64Attribute)
+	for value, wantErr := range map[int64]bool{0: true, 1: false, 100: false, 101: true} {
+		var resp validator.Int64Response
+		for _, v := range attr.Validators {
+			v.ValidateInt64(ctx, validator.Int64Request{ConfigValue: types.Int64Value(value)}, &resp)
+		}
+		if resp.Diagnostics.HasError() != wantErr {
+			t.Errorf("builds_concurrency = %d: error = %v, want %v", value, resp.Diagnostics.HasError(), wantErr)
+		}
 	}
 }
 

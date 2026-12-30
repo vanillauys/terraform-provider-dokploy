@@ -175,6 +175,10 @@ func TestAccBitbucketProvider_rejectsAMixedShape(t *testing.T) {
 				Config:      config("no-password", "  username = \"u\""),
 				ExpectError: regexp.MustCompile(`Missing app password`),
 			},
+			{
+				Config:      config("no-workspace", "  email     = \"e@example.com\"\n  api_token = \"t\"\n  verify_connection = true"),
+				ExpectError: regexp.MustCompile(`Missing workspace`),
+			},
 		},
 	})
 }

@@ -77,7 +77,7 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"name": schema.StringAttribute{Required: true, Description: "Display name. Dokploy does not enforce a unique name."},
 			"description": schema.StringAttribute{
 				DeprecationMessage: tfutil.RemovedInDokployV032,
-				Optional: true,
+				Optional:           true,
 				Description: "Free-text description. Dokploy v0.32.0 removed this field: on v0.32.0 or later the value " +
 					"stays in the Terraform state only.",
 			},
@@ -117,7 +117,7 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Optional: true, Computed: true,
 				Description: "Number of builds that the server runs at once. Dokploy sets `1` on a new server. If you omit " +
 					"the attribute, the provider keeps the server value. Dokploy accepts `1` to `100`.",
-				Validators:    []validator.Int64{int64validator.AtLeast(1)},
+				Validators:    []validator.Int64{int64validator.Between(1, 100)},
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"app_name": schema.StringAttribute{

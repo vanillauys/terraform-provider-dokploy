@@ -112,7 +112,8 @@ func MongoKind(c *client.Client) Kind {
 			Delete: func(ctx context.Context, id string) error {
 				return c.DeleteMongo(ctx, id)
 			},
-			Reassigner: c,
+			ChangePassword: passwordChanger(c, "mongo"),
+			Reassigner:     c,
 			Move: func(ctx context.Context, id, target string) error {
 				return c.MoveService(ctx, "mongo", id, target)
 			},

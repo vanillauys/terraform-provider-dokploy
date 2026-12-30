@@ -1,10 +1,18 @@
 package database
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
 )
 
 // TestCheckCredentialsCreatable pins the carry item C3 fix: an explicit
@@ -83,4 +91,66 @@ func TestCheckCredentialsCreatable(t *testing.T) {
 			t.Errorf("only Computed attrs are this function's concern; diagnostics = %v", resp.Diagnostics)
 		}
 	})
+}
+
+// TestPasswordChanges pins which passwords an update changes inside the
+// database: a new plain value, a new version of a companion, and nothing
+// when both stay the same.
+func TestPasswordChanges(t *testing.T) {
+	str, ver, null := types.StringValue, types.Int64Value, types.StringNull()
+	model := func(pw, pwWo types.String, pwVer types.Int64, root types.String) genericModel {
+		return genericModel{
+			DatabasePassword: pw, DatabasePasswordWo: pwWo, DatabasePasswordWoVersion: pwVer,
+			Credentials:          map[string]types.String{"database_root_password": root},
+			CredentialsWo:        map[string]types.String{"database_root_password": null},
+			CredentialWoVersions: map[string]types.Int64{"database_root_password": types.Int64Null()},
+		}
+	}
+	none := types.Int64Null()
+	for name, tc := range map[string]struct {
+		plan, state genericModel
+		want        []passwordChange
+	}{
+		"nothing changed":        {model(str("a"), null, none, str("r")), model(str("a"), null, none, str("r")), nil},
+		"new plain values":       {model(str("b"), null, none, str("s")), model(str("a"), null, none, str("r")), []passwordChange{{"database_password", "b"}, {"database_root_password", "s"}}},
+		"generated root is kept": {model(str("a"), null, none, types.StringUnknown()), model(str("a"), null, none, str("r")), nil},
+		"same companion version": {model(null, str("b"), ver(1), str("r")), model(null, null, ver(1), str("r")), nil},
+		"new companion version":  {model(null, str("b"), ver(2), str("r")), model(null, null, ver(1), str("r")), []passwordChange{{"database_password", "b"}}},
+		"plain to companion":     {model(null, str("b"), ver(1), str("r")), model(str("a"), null, none, str("r")), []passwordChange{{"database_password", "b"}}},
+	} {
+		if got := passwordChanges(MysqlKind(nil), tc.plan, tc.state); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: passwordChanges = %v, want %v", name, got, tc.want)
+		}
+	}
+	if got := passwordChanges(RedisKind(nil), model(str("b"), null, none, null), model(str("a"), null, none, null)); got != nil {
+		t.Errorf("redis: passwordChanges = %v, want none: a deploy applies its password", got)
+	}
+}
+
+// TestChangePasswords pins the two failures: no container gives a warning, so
+// that the update can store the password, and each other error stops the
+// update without a password in the text.
+func TestChangePasswords(t *testing.T) {
+	run := func(err error) diag.Diagnostics {
+		var diags diag.Diagnostics
+		r := &genericResource{kind: Kind{HumanName: "MySQL", Client: KindClient{
+			ChangePassword: func(context.Context, string, string, string) error { return err },
+		}}}
+		r.changePasswords(context.Background(), "db1", []passwordChange{{"database_password", "new-secret"}}, &diags)
+		return diags
+	}
+	if diags := run(nil); len(diags) != 0 {
+		t.Errorf("success: diagnostics = %v, want none", diags)
+	}
+	if diags := run(fmt.Errorf("%w: detail", client.ErrNoRunningContainer)); diags.HasError() || diags.WarningsCount() != 1 {
+		t.Errorf("no container: diagnostics = %v, want one warning", diags)
+	}
+	diags := run(errors.New("Command failed: docker exec 1f mysql -u root -pold\\#secret -e \"... 'new-secret'\"\nERROR 1045: near 'new-secret'"))
+	if !diags.HasError() {
+		t.Fatal("other error: want an error diagnostic")
+	}
+	detail := diags.Errors()[0].Detail()
+	if strings.Contains(detail, "secret") || !strings.Contains(detail, "ERROR 1045") {
+		t.Errorf("detail = %q, want the server error without a password", detail)
+	}
 }

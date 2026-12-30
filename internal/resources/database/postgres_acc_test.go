@@ -102,6 +102,7 @@ func TestAccPostgres_writeOnlyPassword(t *testing.T) {
 					resource.TestCheckResourceAttr("dokploy_postgres.test", "database_password_wo_version", "1"),
 					noSecretInState,
 					checkPostgresPassword("wo-password-1"),
+					checkLogin("postgres", "acc", "wo-password-1", ""),
 				),
 			},
 			{
@@ -121,6 +122,7 @@ func TestAccPostgres_writeOnlyPassword(t *testing.T) {
 					resource.TestCheckResourceAttr("dokploy_postgres.test", "status", "done"),
 					noSecretInState,
 					checkPostgresPassword("wo-password-2"),
+					checkLogin("postgres", "acc", "wo-password-2", "wo-password-1"),
 				),
 			},
 			{
@@ -132,13 +134,14 @@ func TestAccPostgres_writeOnlyPassword(t *testing.T) {
 					resource.TestCheckResourceAttr("dokploy_postgres.test", "database_password", "plain-password-3"),
 					resource.TestCheckNoResourceAttr("dokploy_postgres.test", "database_password_wo_version"),
 					checkPostgresPassword("plain-password-3"),
+					checkLogin("postgres", "acc", "plain-password-3", "wo-password-2"),
 				),
 			},
 			{
 				// And to the companion again: the state loses the secret.
 				Config:           postgresWriteOnlyConfig(name, "  database_password_wo         = \"wo-password-4\"\n  database_password_wo_version = 4"),
 				ConfigPlanChecks: update,
-				Check:            resource.ComposeAggregateTestCheckFunc(noSecretInState, checkPostgresPassword("wo-password-4")),
+				Check:            resource.ComposeAggregateTestCheckFunc(noSecretInState, checkPostgresPassword("wo-password-4"), checkLogin("postgres", "acc", "wo-password-4", "plain-password-3")),
 			},
 		},
 	})

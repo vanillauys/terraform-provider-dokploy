@@ -284,6 +284,34 @@ func setComputed(k Kind, obj *Object, m *genericModel) {
 	}
 }
 
+// passwordChange is one new password for KindClient.ChangePassword.
+type passwordChange struct {
+	attr  string // "database_password" or a Sensitive CredentialAttr
+	value string
+}
+
+// passwordChanges lists the passwords that this update changes. A changed
+// `_wo_version` counts also when the value is equal: a stored password that
+// is not the real one can be repaired that way.
+func passwordChanges(k Kind, plan, state genericModel) []passwordChange {
+	if k.Client.ChangePassword == nil {
+		return nil
+	}
+	var out []passwordChange
+	add := func(attr string, plain, wo, prior types.String, version, priorVersion types.Int64) {
+		if value, send := tfutil.SecretToUpdate(plain, wo, prior, version, priorVersion); send && (plain.IsNull() || !plain.Equal(prior)) {
+			out = append(out, passwordChange{attr, value})
+		}
+	}
+	add("database_password", plan.DatabasePassword, plan.DatabasePasswordWo, state.DatabasePassword, plan.DatabasePasswordWoVersion, state.DatabasePasswordWoVersion)
+	for _, ca := range k.CredentialAttrs {
+		if ca.Sensitive {
+			add(ca.TFName, plan.Credentials[ca.TFName], plan.CredentialsWo[ca.TFName], state.Credentials[ca.TFName], plan.CredentialWoVersions[ca.TFName], state.CredentialWoVersions[ca.TFName])
+		}
+	}
+	return out
+}
+
 // resolveCredentials builds the Credentials map sent to KindClient.Update:
 // plain plan.Credentials[name].ValueString() for most attrs, but for a
 // Computed credential attribute whose PLANNED value is Null or Unknown,

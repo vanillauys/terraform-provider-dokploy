@@ -101,6 +101,7 @@ func TestAccMysql_writeOnlyRootPassword(t *testing.T) {
 					resource.TestCheckResourceAttr("dokploy_mysql.test", "database_root_password_wo_version", "1"),
 					noRootInState,
 					checkMysqlRootPassword("root-wo-1"),
+					checkLogin("mysql", "root", "root-wo-1", ""),
 				),
 			},
 			{
@@ -112,6 +113,7 @@ func TestAccMysql_writeOnlyRootPassword(t *testing.T) {
 					resource.TestCheckResourceAttr("dokploy_mysql.test", "status", "done"),
 					noRootInState,
 					checkMysqlRootPassword("root-wo-2"),
+					checkLogin("mysql", "root", "root-wo-2", "root-wo-1"),
 				),
 			},
 			{
@@ -132,7 +134,7 @@ func TestAccMysql_writeOnlyRootPassword(t *testing.T) {
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
-				Check: checkMysqlRootPassword("root-wo-2"),
+				Check: resource.ComposeAggregateTestCheckFunc(checkMysqlRootPassword("root-wo-2"), checkLogin("mysql", "root", "root-wo-2", "")),
 			},
 			{
 				// The plain attribute still works after the companions.
@@ -142,6 +144,7 @@ func TestAccMysql_writeOnlyRootPassword(t *testing.T) {
 					resource.TestCheckResourceAttr("dokploy_mysql.test", "status", "done"),
 					resource.TestCheckResourceAttr("dokploy_mysql.test", "database_root_password", "root-plain-4"),
 					checkMysqlRootPassword("root-plain-4"),
+					checkLogin("mysql", "root", "root-plain-4", "root-wo-2"),
 				),
 			},
 			{
@@ -149,7 +152,7 @@ func TestAccMysql_writeOnlyRootPassword(t *testing.T) {
 				// loses the secret.
 				Config:           mysqlWriteOnlyConfig(name, "  database_root_password_wo         = \"root-wo-5\"\n  database_root_password_wo_version = 5"),
 				ConfigPlanChecks: update,
-				Check:            resource.ComposeAggregateTestCheckFunc(noRootInState, checkMysqlRootPassword("root-wo-5")),
+				Check:            resource.ComposeAggregateTestCheckFunc(noRootInState, checkMysqlRootPassword("root-wo-5"), checkLogin("mysql", "root", "root-wo-5", "root-plain-4")),
 			},
 		},
 	})
@@ -279,6 +282,7 @@ resource "dokploy_mysql" "test" {
 				Config: base("  env         = \"TZ=UTC\\nMYSQL_DEBUG=1\"\n  description = \"managed by the acceptance suite\""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_mysql.test", "status", "done"),
+					checkLogin("mysql", "acc", "acc-password-1", ""),
 					func(s *terraform.State) error {
 						my, err := getAccMysql(s)
 						if err != nil {
@@ -315,6 +319,7 @@ resource "dokploy_mysql" "test" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_mysql.test", "status", "done"),
 					resource.TestCheckResourceAttr("dokploy_mysql.test", "database_root_password", "acc-root-password-1"),
+					checkLogin("mysql", "root", "acc-root-password-1", ""),
 					func(s *terraform.State) error {
 						my, err := getAccMysql(s)
 						if err != nil {

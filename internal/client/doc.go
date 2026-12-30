@@ -1492,6 +1492,27 @@
 // generic engine resends the server's value for it when the write-only
 // version did not change (resolveCredentials in internal/resources/database).
 //
+// # Database passwords: .update changes the record only (probed v0.32.1, 2026-12-31)
+//
+// The postgres, mysql, mariadb and mongo images read the password only when
+// they start with an empty data directory. An .update with a new password
+// plus a .deploy therefore leaves the old password in use, while .one reports
+// the new one. <engine>.changePassword {<engine>Id, password} runs the change
+// inside the running container and then stores it; mysql and mariadb also
+// take type "root". It exists since v0.29.13 or earlier. Its answers:
+//
+//   - true: the new password works at once, the old one does not, and a
+//     later .deploy keeps it that way.
+//   - 400 "No running container found for <appName>": the service never
+//     deployed, or it is stopped. Nothing changes.
+//   - 500 "Command execution failed: ...": the database still starts, or the
+//     stored password (mongo) or root password (mysql, mariadb) is not the
+//     real one. Nothing changes. Before v0.31.0 the text can hold the command
+//     line, and with it the passwords.
+//
+// redis reads its password from the service spec at each start, so a .deploy
+// is enough, and its changePassword (CONFIG SET) does not survive a restart.
+//
 // # Phase 2 records: sshKey, server, certificates, ai, registry (probed 2026-09-05)
 //
 // Every finding below comes from the acceptance rig on Dokploy v0.30.5.

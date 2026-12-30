@@ -2,7 +2,11 @@ package client
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/lookup"
 )
@@ -225,6 +229,27 @@ func (c *Client) MoveService(ctx context.Context, router, id, targetEnvironmentI
 		router + "Id":         id,
 		"targetEnvironmentId": targetEnvironmentID,
 	}, nil)
+}
+
+// ErrNoRunningContainer is returned by ChangeDatabasePassword when Dokploy
+// finds no running container of the service.
+var ErrNoRunningContainer = errors.New("no running container")
+
+// ChangeDatabasePassword sets a password inside a running database and on
+// its record through <router>.changePassword, where router is postgres,
+// mysql, mariadb or mongo. root selects the root user, which only mysql and
+// mariadb accept. See doc.go, "Database passwords".
+func (c *Client) ChangeDatabasePassword(ctx context.Context, router, id, password string, root bool) error {
+	body := map[string]string{router + "Id": id, "password": password}
+	if root {
+		body["type"] = "root"
+	}
+	err := c.Post(ctx, "/"+router+".changePassword", body, nil)
+	var apiErr *DokployError
+	if errors.As(err, &apiErr) && apiErr.HTTPStatus == http.StatusBadRequest && strings.HasPrefix(apiErr.Message, "No running container found") {
+		return fmt.Errorf("%w: %w", ErrNoRunningContainer, err)
+	}
+	return err
 }
 
 // FindServiceByName resolves an exact service name to its id. It errors on
