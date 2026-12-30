@@ -64,6 +64,15 @@ func TestWriteOnlyCompanions(t *testing.T) {
 	}
 }
 
+func TestWriteOnlyCompanionsReplace(t *testing.T) {
+	for _, replace := range []bool{false, true} {
+		version := WriteOnlyCompanions("private_key", WriteOnlyOptions{Replace: replace})["private_key_wo_version"].(schema.Int64Attribute)
+		if got := len(version.PlanModifiers) == 1; got != replace {
+			t.Errorf("Replace=%v: %d plan modifiers on the version", replace, len(version.PlanModifiers))
+		}
+	}
+}
+
 func TestWriteOnlyFlags(t *testing.T) {
 	ctx := context.Background()
 	p := &fakePrivate{data: map[string][]byte{}}

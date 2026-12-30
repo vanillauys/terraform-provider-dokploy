@@ -33,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -682,6 +683,9 @@ type WriteOnlyOptions struct {
 	// update carries the full body. The version then only starts an update
 	// when nothing else changed.
 	SentOnEveryUpdate bool
+	// Replace is true when Dokploy cannot change the stored secret: a new
+	// version then replaces the resource.
+	Replace bool
 	// Effect is an optional sentence for the effect of a version change,
 	// for example "A version change starts a redeploy."
 	Effect string
@@ -723,6 +727,14 @@ func WriteOnlyCompanions(name string, o WriteOnlyOptions) map[string]schema.Attr
 		woSuffix = " The server does not return the value, so every update sends it. Change `" + version + "` to start an update when only this value changed."
 		versionText = "Change it to start an update when only `" + wo + "` changed."
 	}
+	versionAttr := schema.Int64Attribute{
+		Optional:    true,
+		Description: "Version of `" + wo + "`. " + versionText + effect + " It needs `" + wo + "`.",
+		Validators:  []validator.Int64{int64validator.AlsoRequires(ref(wo))},
+	}
+	if o.Replace {
+		versionAttr.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
+	}
 	return map[string]schema.Attribute{
 		wo: schema.StringAttribute{
 			Optional:  true,
@@ -732,11 +744,7 @@ func WriteOnlyCompanions(name string, o WriteOnlyOptions) map[string]schema.Attr
 				"It needs Terraform 1.11 or later. " + rule + woSuffix,
 			Validators: []validator.String{pick},
 		},
-		version: schema.Int64Attribute{
-			Optional:    true,
-			Description: "Version of `" + wo + "`. " + versionText + effect + " It needs `" + wo + "`.",
-			Validators:  []validator.Int64{int64validator.AlsoRequires(ref(wo))},
-		},
+		version: versionAttr,
 	}
 }
 

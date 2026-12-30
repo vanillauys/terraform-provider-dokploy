@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -75,16 +74,9 @@ func (r *sshKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("private_key", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,
+		Replace:    true,
 		Effect:     "A version change replaces the resource, because Dokploy cannot change a stored key pair.",
 	}) {
-		if name == "private_key_wo_version" {
-			// Dokploy has no update path for the key material, so a new
-			// write-only value means a new key pair, and a new key pair means
-			// a new record.
-			version := attr.(schema.Int64Attribute)
-			version.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
-			attr = version
-		}
 		attrs[name] = attr
 	}
 	resp.Schema = schema.Schema{

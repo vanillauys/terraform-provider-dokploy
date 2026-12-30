@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -69,13 +68,9 @@ func (r *userResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 	}
 	for name, attr := range tfutil.WriteOnlyCompanions("password", tfutil.WriteOnlyOptions{
 		ExactlyOne: true,
+		Replace:    true,
 		Effect:     "A version change replaces the resource, because Dokploy cannot reset another user's password.",
 	}) {
-		if name == "password_wo_version" {
-			version := attr.(schema.Int64Attribute)
-			version.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
-			attr = version
-		}
 		attrs[name] = attr
 	}
 	resp.Schema = schema.Schema{

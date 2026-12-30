@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -164,13 +163,11 @@ func encryptionAttributes() map[string]schema.Attribute {
 		},
 	}
 	for k, v := range tfutil.WriteOnlyCompanions("encryption_key", tfutil.WriteOnlyOptions{
-		Effect: "A version change replaces the destination.",
+		Replace: true,
+		Effect:  "A version change replaces the destination.",
 	}) {
 		attrs[k] = v
 	}
-	version := attrs["encryption_key_wo_version"].(schema.Int64Attribute)
-	version.PlanModifiers = []planmodifier.Int64{int64planmodifier.RequiresReplace()}
-	attrs["encryption_key_wo_version"] = version
 	return attrs
 }
 
