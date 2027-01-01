@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0] - 2027-01-02
+
 ### Added
 
 - `swarm.health_check.start_interval` on `dokploy_application` and the six
