@@ -23,7 +23,7 @@ var mustAlwaysSend = []struct {
 	value  any
 	fields []string
 }{
-	{UpdateProjectRequest{}, []string{"description", "env"}},
+	{UpdateProjectRequest{}, []string{"description", "icon", "env"}},
 	{CreateProjectRequest{}, []string{"env"}},
 	{UpdateBuildsConcurrencyRequest{}, []string{"buildsConcurrency"}},
 	{DeployComposeRequest{}, []string{"freshVolumes"}},

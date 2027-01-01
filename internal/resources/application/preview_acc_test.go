@@ -56,7 +56,7 @@ resource "dokploy_application" "test" {
 	full := app(false, `
   title    = "Preview app"
   subtitle = "Acceptance"
-  icon     = "lucide:rocket"
+  icon     = "data:image/svg+xml;base64,PHN2Zy8+"
 
   preview_deployments = {
     enabled                          = true
@@ -131,7 +131,7 @@ resource "dokploy_application" "test" {
 					resource.TestCheckResourceAttr("dokploy_application.test", "clean_cache", "true"),
 					fetchApplication(func(a *client.Application) error {
 						for field, got := range map[string]struct{ have, want any }{
-							"icon":                                  {str(a.Icon), "lucide:rocket"},
+							"icon":                                  {str(a.Icon), "data:image/svg+xml;base64,PHN2Zy8+"},
 							"isPreviewDeploymentsActive":            {a.IsPreviewDeploymentsActive, true},
 							"previewEnv":                            {str(a.PreviewEnv), "PREVIEW=1"},
 							"previewBuildArgs":                      {str(a.PreviewBuildArgs), "ARG=1"},

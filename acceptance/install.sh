@@ -11,7 +11,7 @@
 # another release instead of the pin.
 set -eu
 
-DOKPLOY_IMAGE=dokploy/dokploy:v0.32.1@sha256:3e16e49fa2abc8419c4cf1892df2ee730c642b2e02cff6a85cc42b60fbfd5a44
+DOKPLOY_IMAGE=dokploy/dokploy:v0.32.3@sha256:9d4572d11a15634355b882be14da839750ed3a252d218deb7f8de6e77a09d352
 POSTGRES_IMAGE=postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
 TRAEFIK_IMAGE=traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
 if [ -n "${DOKPLOY_VERSION:-}" ]; then

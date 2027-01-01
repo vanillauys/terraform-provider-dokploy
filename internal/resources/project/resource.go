@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vanillauys/terraform-provider-dokploy/internal/client"
@@ -34,7 +37,8 @@ func (r *projectResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A Dokploy project. Dokploy creates a default `production` environment with each project. Service resources reference its id through `production_environment_id`. The `environments` attribute lists every environment in the project.",
+		Description: "A Dokploy project. Dokploy creates a default `production` environment with each project. Service resources reference its id through `production_environment_id`. The `environments` attribute lists every environment in the project. " +
+			"Dokploy v0.32.3 or later does not delete a project that still has services, for example one that you created in the Dokploy UI.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
@@ -50,6 +54,11 @@ func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"description": schema.StringAttribute{
 				Optional:    true,
 				Description: "Free-form description.",
+			},
+			"icon": schema.StringAttribute{
+				Optional:    true,
+				Description: "Link to the project icon for the Dokploy UI. It must start with `https://`. It needs Dokploy v0.32.2 or later.",
+				Validators:  []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^https://`), "must start with https://")},
 			},
 			"env": schema.StringAttribute{
 				Optional: true,
@@ -136,6 +145,7 @@ func (r *projectResource) Create(ctx context.Context, req resource.CreateRequest
 	created, err := r.client.CreateProject(ctx, client.CreateProjectRequest{
 		Name:        plan.Name.ValueString(),
 		Description: plan.Description.ValueStringPointer(),
+		Icon:        plan.Icon.ValueStringPointer(),
 		Env:         plan.Env.ValueString(),
 	})
 	if err != nil {
@@ -210,6 +220,7 @@ func (r *projectResource) Update(ctx context.Context, req resource.UpdateRequest
 		ProjectID:   plan.ID.ValueString(),
 		Name:        plan.Name.ValueString(),
 		Description: plan.Description.ValueStringPointer(),
+		Icon:        plan.Icon.ValueStringPointer(),
 		Env:         plan.Env.ValueString(),
 	})
 	if err != nil {

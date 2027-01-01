@@ -1732,6 +1732,40 @@ package client
 // trial email. Nothing below the request schema changed for a self-hosted
 // server.
 //
+// # v0.32.3 census (probed 2027-01-02)
+//
+// The pin moved from v0.32.1 to v0.32.3 against a fresh v0.32.3 rig. The
+// census agrees with the upstream v0.32.1...v0.32.3 compare of the db schema
+// and the routers.
+//
+// Changes, checked:
+//
+//   - project.create and project.update take icon (v0.32.2, migration 0229),
+//     an https:// link of up to 2048 characters. On update an absent key
+//     keeps the value, and null and "" clear it. project.one and project.all
+//     return it. Any other value is an HTTP 400 "Use a link that starts with
+//     https://".
+//   - application.update and compose.update apply the same check to icon,
+//     and also accept a data:image/ URI. An icon name such as
+//     "lucide:rocket", which v0.32.1 stored, is an HTTP 400. "" reads back
+//     as null.
+//   - healthCheckSwarm takes StartInterval (v0.32.3), on all seven service
+//     types. An older server rejects the key.
+//   - updateConfigSwarm and rollbackConfigSwarm: an absent Parallelism is
+//     stored as 1. Order stays required. The provider keeps parallelism
+//     required, because a default would read back as a drift.
+//   - project.remove with a service in the project is an HTTP 400 "Cannot
+//     delete project: it has active services". v0.32.1 deleted the records
+//     of the services with the project.
+//   - application.one, compose.one, and server.one no longer return
+//     deployments, and application.one no longer returns previewDeployments.
+//     The client reads deployment.allByType and previewDeployment.all.
+//   - compose.delete with deleteVolumes false keeps the files directory of
+//     the service, and deletes only the code directory.
+//
+// Not modeled: environment.connections, environment.usage, and
+// environment.volumeSizes, reads for the dashboard.
+//
 // # v0.32.1 census (probed 2026-12-30)
 //
 // The pin moved from v0.32.0 to v0.32.1 against a fresh v0.32.1 rig. The

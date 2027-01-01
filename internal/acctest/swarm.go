@@ -35,7 +35,7 @@ const SwarmFull = `
     }
     rollback_config = { parallelism = 1, order = "stop-first" }
     restart_policy  = { condition = "on-failure", delay = 1000000000, max_attempts = 3, window = 5000000000 }
-    health_check    = { test = ["CMD", "true"], interval = 10000000000, timeout = 3000000000, start_period = 1000000000, retries = 2 }
+    health_check    = { test = ["CMD", "true"], interval = 10000000000, timeout = 3000000000, start_period = 1000000000, start_interval = 2000000000, retries = 2 }
     labels          = { "a69.tier" = "app" }
     network         = [{ target = "a69-net", aliases = ["svc"], driver_opts = { "opt" = "1" } }]
     endpoint_spec = {
@@ -50,7 +50,7 @@ const SwarmFull = `
 
 // SwarmFullColumns is what the server holds after SwarmFull.
 var SwarmFullColumns = map[string]string{
-	"healthCheckSwarm":     `{"Test":["CMD","true"],"Interval":10000000000,"Timeout":3000000000,"StartPeriod":1000000000,"Retries":2}`,
+	"healthCheckSwarm":     `{"Test":["CMD","true"],"Interval":10000000000,"Timeout":3000000000,"StartPeriod":1000000000,"StartInterval":2000000000,"Retries":2}`,
 	"restartPolicySwarm":   `{"Condition":"on-failure","Delay":1000000000,"MaxAttempts":3,"Window":5000000000}`,
 	"placementSwarm":       `{"Constraints":["node.role == manager"],"MaxReplicas":4,"Preferences":[{"Spread":{"SpreadDescriptor":"node.labels.zone"}}],"Platforms":[{"Architecture":"amd64","OS":"linux"}]}`,
 	"updateConfigSwarm":    `{"Parallelism":1,"Delay":1000000000,"FailureAction":"pause","Monitor":2000000000,"MaxFailureRatio":0.5,"Order":"start-first"}`,

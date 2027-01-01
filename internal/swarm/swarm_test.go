@@ -14,7 +14,7 @@ import (
 // full holds every column with every key that the schema models.
 func full() client.Swarm {
 	return client.Swarm{
-		HealthCheck:     json.RawMessage(`{"Test":["CMD","true"],"Interval":1,"Timeout":2,"StartPeriod":3,"Retries":4}`),
+		HealthCheck:     json.RawMessage(`{"Test":["CMD","true"],"Interval":1,"Timeout":2,"StartPeriod":3,"StartInterval":5,"Retries":4}`),
 		RestartPolicy:   json.RawMessage(`{"Condition":"on-failure","Delay":1,"MaxAttempts":2,"Window":3}`),
 		Placement:       json.RawMessage(`{"Constraints":["a"],"Preferences":[{"Spread":{"SpreadDescriptor":"x"}}],"MaxReplicas":1,"Platforms":[{"Architecture":"amd64","OS":"linux"}]}`),
 		UpdateConfig:    json.RawMessage(`{"Parallelism":1,"Delay":2,"FailureAction":"pause","Monitor":3,"MaxFailureRatio":0.5,"Order":"start-first"}`),

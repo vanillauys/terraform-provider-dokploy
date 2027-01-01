@@ -338,7 +338,7 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 		},
 		"icon": schema.StringAttribute{
 			Optional:    true,
-			Description: "Service icon for the Dokploy UI: an icon name or a data URI, up to 2 MB.",
+			Description: "Service icon for the Dokploy UI: an `https://` link or an image as a `data:image/` URI, up to 2 MB. Dokploy v0.32.2 or later rejects any other value, such as an icon name.",
 		},
 		// preview_deployments and rollback are plain Optional, like the
 		// source blocks, for the reason given on `build`: an Optional+Computed

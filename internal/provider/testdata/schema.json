@@ -952,6 +952,11 @@
                         "optional": true
                       },
                       {
+                        "name": "start_interval",
+                        "type": "tftypes.Number",
+                        "optional": true
+                      },
+                      {
                         "name": "start_period",
                         "type": "tftypes.Number",
                         "optional": true
@@ -3252,6 +3257,11 @@
                         "optional": true
                       },
                       {
+                        "name": "start_interval",
+                        "type": "tftypes.Number",
+                        "optional": true
+                      },
+                      {
                         "name": "start_period",
                         "type": "tftypes.Number",
                         "optional": true
@@ -3819,6 +3829,11 @@
                       },
                       {
                         "name": "retries",
+                        "type": "tftypes.Number",
+                        "optional": true
+                      },
+                      {
+                        "name": "start_interval",
                         "type": "tftypes.Number",
                         "optional": true
                       },
@@ -4484,6 +4499,11 @@
                         "optional": true
                       },
                       {
+                        "name": "start_interval",
+                        "type": "tftypes.Number",
+                        "optional": true
+                      },
+                      {
                         "name": "start_period",
                         "type": "tftypes.Number",
                         "optional": true
@@ -5103,6 +5123,11 @@
                       },
                       {
                         "name": "retries",
+                        "type": "tftypes.Number",
+                        "optional": true
+                      },
+                      {
+                        "name": "start_interval",
                         "type": "tftypes.Number",
                         "optional": true
                       },
@@ -6027,6 +6052,11 @@
                         "optional": true
                       },
                       {
+                        "name": "start_interval",
+                        "type": "tftypes.Number",
+                        "optional": true
+                      },
+                      {
                         "name": "start_period",
                         "type": "tftypes.Number",
                         "optional": true
@@ -6453,6 +6483,11 @@
             "computed": true
           },
           {
+            "name": "icon",
+            "type": "tftypes.String",
+            "optional": true
+          },
+          {
             "name": "id",
             "type": "tftypes.String",
             "computed": true
@@ -6850,6 +6885,11 @@
                       },
                       {
                         "name": "retries",
+                        "type": "tftypes.Number",
+                        "optional": true
+                      },
+                      {
+                        "name": "start_interval",
                         "type": "tftypes.Number",
                         "optional": true
                       },
@@ -11208,6 +11248,11 @@
                 }
               ]
             },
+            "computed": true
+          },
+          {
+            "name": "icon",
+            "type": "tftypes.String",
             "computed": true
           },
           {

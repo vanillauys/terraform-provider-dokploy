@@ -3,12 +3,12 @@
 page_title: "dokploy_project Resource - dokploy"
 subcategory: "Projects and environments"
 description: |-
-  A Dokploy project. Dokploy creates a default production environment with each project. Service resources reference its id through production_environment_id. The environments attribute lists every environment in the project.
+  A Dokploy project. Dokploy creates a default production environment with each project. Service resources reference its id through production_environment_id. The environments attribute lists every environment in the project. Dokploy v0.32.3 or later does not delete a project that still has services, for example one that you created in the Dokploy UI.
 ---
 
 # dokploy_project (Resource)
 
-A Dokploy project. Dokploy creates a default `production` environment with each project. Service resources reference its id through `production_environment_id`. The `environments` attribute lists every environment in the project.
+A Dokploy project. Dokploy creates a default `production` environment with each project. Service resources reference its id through `production_environment_id`. The `environments` attribute lists every environment in the project. Dokploy v0.32.3 or later does not delete a project that still has services, for example one that you created in the Dokploy UI.
 
 ## Example Usage
 
@@ -16,6 +16,7 @@ A Dokploy project. Dokploy creates a default `production` environment with each 
 resource "dokploy_project" "example" {
   name        = "my-project"
   description = "Managed by Terraform"
+  icon        = "https://example.com/logo.svg" # Dokploy v0.32.2 and later.
 
   # Variables that each service in the project can reference as
   # ${{project.KEY}}. Use Terraform sensitive variables for secret values.
@@ -49,6 +50,7 @@ output "production_environment_id" {
 - `assigned_to` (String) ID of the Dokploy user that the item is assigned to. Dokploy assigns a new item to the user of the API key. An item from before Dokploy v0.31.9 has no assignee. Dokploy v0.31.9 added this attribute. Set it to assign the item to another member of the organization. The provider then calls `project.reassign`, so the API key must belong to an owner or an admin. If the new assignee has the member role, Dokploy also gives that member access to the item. If you omit the attribute, the item keeps its server value.
 - `description` (String) Free-form description.
 - `env` (String) Variables that each service in the project can reference, as `KEY=value` lines. A service reads one with `${{project.KEY}}` in its own `env`; in a Terraform string, write `$${{project.KEY}}`. An omitted value and `""` both read back as null. Omit the attribute to clear it.
+- `icon` (String) Link to the project icon for the Dokploy UI. It must start with `https://`. It needs Dokploy v0.32.2 or later.
 - `tag_ids` (Set of String) Ids of the `dokploy_tag` records that the project carries. The provider sends the whole set on each change, so the assignments in Dokploy match the set exactly. Omit the attribute to clear them.
 
 ### Read-Only

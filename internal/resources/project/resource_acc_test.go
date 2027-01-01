@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"testing"
@@ -101,8 +102,13 @@ resource "dokploy_project" "test" {
 		CheckDestroy:             checkProjectDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: config("  description = \"made by acceptance\"\n  env         = \"SHARED=1\""),
+				Config:      config("  icon = \"lucide:rocket\""),
+				ExpectError: regexp.MustCompile(`must start with https://`),
+			},
+			{
+				Config: config("  description = \"made by acceptance\"\n  env         = \"SHARED=1\"\n  icon        = \"https://example.com/a.svg\""),
 				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("dokploy_project.test", "icon", "https://example.com/a.svg"),
 					resource.TestCheckResourceAttrSet("dokploy_project.test", "id"),
 					resource.TestCheckResourceAttr("dokploy_project.test", "name", name),
 					resource.TestCheckResourceAttrSet("dokploy_project.test", "created_at"),
@@ -117,16 +123,25 @@ resource "dokploy_project" "test" {
 						if p.Env != "SHARED=1" {
 							return fmt.Errorf("server env = %q, want SHARED=1", p.Env)
 						}
+						if p.Icon == nil || *p.Icon != "https://example.com/a.svg" {
+							return fmt.Errorf("server icon = %v, want https://example.com/a.svg", p.Icon)
+						}
 						return nil
 					},
 				),
 			},
 			{
-				Config: config("  description = \"updated\"\n  env         = \"SHARED=2\""),
+				Config: config("  description = \"updated\"\n  env         = \"SHARED=2\"\n  icon        = \"https://example.com/b.svg\""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_project.test", "description", "updated"),
 					resource.TestCheckResourceAttr("dokploy_project.test", "env", "SHARED=2"),
+					resource.TestCheckResourceAttr("dokploy_project.test", "icon", "https://example.com/b.svg"),
 				),
+			},
+			{
+				ResourceName:      "dokploy_project.test",
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				// Spec §5.6: optional attributes must be clearable back to
@@ -145,10 +160,14 @@ resource "dokploy_project" "test" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckNoResourceAttr("dokploy_project.test", "description"),
 					resource.TestCheckNoResourceAttr("dokploy_project.test", "env"),
+					resource.TestCheckNoResourceAttr("dokploy_project.test", "icon"),
 					func(s *terraform.State) error {
 						p, err := getAccProject(s)
 						if err != nil {
 							return err
+						}
+						if p.Icon != nil {
+							return fmt.Errorf("server still stores icon %q; it was removed from config", *p.Icon)
 						}
 						if p.Description != nil && *p.Description != "" {
 							return fmt.Errorf("server still stores description %q; it was removed from config", *p.Description)

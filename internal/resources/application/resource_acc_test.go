@@ -1044,6 +1044,25 @@ resource "dokploy_application" "test" {
 // v1.13.0 adds swarm.log_driver. A v1.12.1 state with a swarm block has no
 // log_driver key, and it must load with an empty plan.
 func TestAccApplication_upgradeFromV1_12(t *testing.T) {
+	testSwarmUpgrade(t, "1.12.1", acctest.SwarmChanged, "swarm.log_driver")
+}
+
+// v1.19.0 adds swarm.health_check.start_interval, a key inside an object that
+// a v1.18.0 state already holds.
+func TestAccApplication_upgradeFromV1_18(t *testing.T) {
+	testSwarmUpgrade(t, "1.18.0", `
+  swarm = {
+    update_config = { parallelism = 2, order = "stop-first" }
+    health_check  = { test = ["CMD", "true"], start_period = 1000000000 }
+  }
+`, "swarm.health_check.start_interval")
+}
+
+// testSwarmUpgrade creates an application with the released version from,
+// then plans the same configuration with the local build. The plan must be
+// empty, and the attribute added, which from does not know, must be null.
+func testSwarmUpgrade(t *testing.T, from, swarm, added string) {
+	t.Helper()
 	name := acctest.RandomName("app-up")
 	cfg := fmt.Sprintf(`
 resource "dokploy_project" "test" {
@@ -1060,7 +1079,7 @@ resource "dokploy_application" "test" {
   }
 %s
 }
-`, name+"-proj", name, acctest.SwarmChanged)
+`, name+"-proj", name, swarm)
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
@@ -1068,7 +1087,7 @@ resource "dokploy_application" "test" {
 		Steps: []resource.TestStep{
 			{
 				ExternalProviders: map[string]resource.ExternalProvider{
-					"dokploy": {Source: "vanillauys/dokploy", VersionConstraint: "1.12.1"},
+					"dokploy": {Source: "vanillauys/dokploy", VersionConstraint: from},
 				},
 				Config: cfg,
 				Check:  resource.TestCheckResourceAttr("dokploy_application.test", "swarm.update_config.parallelism", "2"),
@@ -1079,7 +1098,7 @@ resource "dokploy_application" "test" {
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
-				Check: resource.TestCheckNoResourceAttr("dokploy_application.test", "swarm.log_driver"),
+				Check: resource.TestCheckNoResourceAttr("dokploy_application.test", added),
 			},
 		},
 	})

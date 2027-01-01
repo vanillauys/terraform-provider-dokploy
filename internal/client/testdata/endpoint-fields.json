@@ -3815,6 +3815,7 @@
   "fields": [
    "description",
    "env",
+   "icon",
    "name"
   ],
   "required": [
@@ -3869,6 +3870,7 @@
   "fields": [
    "description",
    "env",
+   "icon",
    "name",
    "projectId"
   ],

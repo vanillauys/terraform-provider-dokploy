@@ -20,6 +20,7 @@ type Project struct {
 	ProjectID    string        `json:"projectId"`
 	Name         string        `json:"name"`
 	Description  *string       `json:"description"`
+	Icon         *string       `json:"icon"`
 	Env          string        `json:"env"`
 	CreatedAt    string        `json:"createdAt"`
 	AssignedTo   *string       `json:"assignedTo"`
@@ -44,6 +45,7 @@ func (p *Project) TagIDs() []string {
 type CreateProjectRequest struct {
 	Name        string  `json:"name"`
 	Description *string `json:"description,omitempty"`
+	Icon        *string `json:"icon,omitempty"`
 	Env         string  `json:"env"`
 }
 
@@ -62,10 +64,13 @@ type CreateProjectRequest struct {
 // absent key keeps the stored value, an explicit null is an HTTP 400
 // "expected string, received null", and "" clears it. A plain string with
 // no omitempty sends "" for a null attribute.
+//
+// Icon (Dokploy v0.32.2) is dialect B, like Description.
 type UpdateProjectRequest struct {
 	ProjectID   string  `json:"projectId"`
 	Name        string  `json:"name,omitempty"`
 	Description *string `json:"description"`
+	Icon        *string `json:"icon"`
 	Env         string  `json:"env"`
 }
 

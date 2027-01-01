@@ -38,7 +38,7 @@ The provider works with Terraform 1.5 or later and with OpenTofu. The
 [write-only companions](guides/secrets#write-only-companions) (`<name>_wo`)
 keep passwords, tokens, and keys out of the state. They need Terraform 1.11 or
 later; a configuration without them works on 1.5. The provider targets
-**Dokploy v0.32.1**. The acceptance suite tests the pinned Dokploy release on
+**Dokploy v0.32.3**. The acceptance suite tests the pinned Dokploy release on
 every pull request and every night. The suite does not test older releases. A
 server older than the pinned version can reject a field that a newer Dokploy
 introduced. If your server is older, upgrade it to the pinned version or later

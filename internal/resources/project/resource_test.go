@@ -14,6 +14,7 @@ func TestFlatten(t *testing.T) {
 		ProjectID:   "p1",
 		Name:        "demo",
 		Description: strPtr("a demo"),
+		Icon:        strPtr("https://example.com/a.svg"),
 		CreatedAt:   "2026-07-23T10:00:00.000Z",
 		Environments: []client.Environment{
 			{EnvironmentID: "e0", Name: "staging", ProjectID: "p1"},
@@ -36,6 +37,9 @@ func TestFlatten(t *testing.T) {
 	}
 	if m.Description.ValueString() != "a demo" {
 		t.Errorf("description = %v", m.Description)
+	}
+	if m.Icon.ValueString() != "https://example.com/a.svg" {
+		t.Errorf("icon = %v", m.Icon)
 	}
 	var envs []environmentModel
 	m.Environments.ElementsAs(context.Background(), &envs, false)

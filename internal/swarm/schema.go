@@ -80,7 +80,9 @@ func Attribute() schema.SingleNestedAttribute {
 				"interval":     optionalInt("Time between two checks, in nanoseconds."),
 				"timeout":      optionalInt("Time after which a check fails, in nanoseconds."),
 				"start_period": optionalInt("Time after the start in which a failed check does not count, in nanoseconds."),
-				"retries":      optionalInt("Number of failed checks after which the container is unhealthy."),
+				"start_interval": optionalInt("Time between two checks during `start_period`, in nanoseconds. Docker uses 5 seconds if you omit it. " +
+					"It needs Dokploy v0.32.3 or later."),
+				"retries": optionalInt("Number of failed checks after which the container is unhealthy."),
 			}),
 			"restart_policy": optionalObject("The restart policy of the tasks.", map[string]schema.Attribute{
 				"condition": optionalString("Condition to restart a task: `none`, `on-failure`, or `any`.",
