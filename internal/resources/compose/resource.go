@@ -264,7 +264,7 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		},
 		"icon": schema.StringAttribute{
 			Optional:    true,
-			Description: "Service icon for the Dokploy UI: an icon name or a data URI, up to 2 MB.",
+			Description: "Service icon for the Dokploy UI: an `https://` link or an image as a `data:image/` URI, up to 2 MB. Dokploy v0.32.2 or later rejects any other value, such as an icon name.",
 		},
 		"service_networks": schema.SetNestedAttribute{
 			Optional:    true,
@@ -333,7 +333,7 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 
 	attrs["delete_volumes"] = schema.BoolAttribute{
 		Optional: true, Computed: true, Default: booldefault.StaticBool(true),
-		Description: "Delete the volumes of the service when Terraform destroys this resource. Defaults to `true`. Set it to `false` to keep the volumes; you must then remove them yourself. A change of this attribute alone starts no deploy.",
+		Description: "Delete the volumes of the service when Terraform destroys this resource. Defaults to `true`. Set it to `false` to keep the volumes; you must then remove them yourself. With `false`, Dokploy v0.32.3 or later also keeps the files of the file mounts. A change of this attribute alone starts no deploy.",
 	}
 
 	resp.Schema = schema.Schema{

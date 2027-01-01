@@ -133,7 +133,7 @@ block.
 
 The server-side default `docker_image` for MariaDB and MongoDB does not exist
 on Docker Hub. The defaults are `mariadb:6` and `mongo:15`, and Dokploy
-v0.32.1 still uses them.
+v0.32.3 still uses them.
 
 If you leave `docker_image` unset on [`dokploy_mariadb`](../resources/mariadb)
 or [`dokploy_mongo`](../resources/mongo), each deploy fails with a Docker

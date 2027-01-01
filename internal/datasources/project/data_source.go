@@ -29,6 +29,7 @@ type dataSourceModel struct {
 	ID                      types.String `tfsdk:"id"`
 	Name                    types.String `tfsdk:"name"`
 	Description             types.String `tfsdk:"description"`
+	Icon                    types.String `tfsdk:"icon"`
 	Env                     types.String `tfsdk:"env"`
 	CreatedAt               types.String `tfsdk:"created_at"`
 	AssignedTo              types.String `tfsdk:"assigned_to"`
@@ -50,6 +51,7 @@ func (d *projectDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 			"id":          schema.StringAttribute{Optional: true, Computed: true, Description: "Project id. Set exactly one of `id` or `name`."},
 			"name":        schema.StringAttribute{Optional: true, Computed: true, Description: "Exact project name. The lookup errors when zero or many projects match."},
 			"description": schema.StringAttribute{Computed: true, Description: "Project description."},
+			"icon":        schema.StringAttribute{Computed: true, Description: "Link to the project icon for the Dokploy UI, or null."},
 			"env": schema.StringAttribute{
 				Computed:  true,
 				Sensitive: true,
@@ -145,6 +147,7 @@ func (d *projectDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	config.ID = types.StringValue(p.ProjectID)
 	config.Name = types.StringValue(p.Name)
 	config.Description = tfutil.StringOrNull(p.Description)
+	config.Icon = tfutil.StringOrNull(p.Icon)
 	config.Env = tfutil.StringOrNull(&p.Env)
 	config.CreatedAt = types.StringValue(p.CreatedAt)
 	config.AssignedTo = tfutil.StringOrNull(p.AssignedTo)

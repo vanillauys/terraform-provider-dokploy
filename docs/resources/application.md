@@ -244,7 +244,7 @@ resource "dokploy_application" "ha" {
 - `gitea` (Attributes) Gitea source, through a `dokploy_gitea_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitea))
 - `github` (Attributes) GitHub App source. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. Configure the GitHub provider (`github_id`) in Dokploy under Settings > Git before you use this block. (see [below for nested schema](#nestedatt--github))
 - `gitlab` (Attributes) GitLab source, through a `dokploy_gitlab_provider`. Set exactly one of `github`, `gitlab`, `bitbucket`, `gitea`, `azure_devops`, `git`, or `docker`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitlab))
-- `icon` (String) Service icon for the Dokploy UI: an icon name or a data URI, up to 2 MB.
+- `icon` (String) Service icon for the Dokploy UI: an `https://` link or an image as a `data:image/` URI, up to 2 MB. Dokploy v0.32.2 or later rejects any other value, such as an icon name.
 - `memory_limit` (String) Hard memory limit in bytes, as a whole number in a string: `"536870912"` is 512 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
 - `memory_reservation` (String) Reserved memory in bytes, as a whole number in a string: `"268435456"` is 256 MiB. Dokploy reads the value with `parseInt`, so a Docker-style suffix such as `512m` deploys as 512 bytes and a fraction such as `0.5` sets no limit. Use a whole number.
 - `network_ids` (Set of String) Ids of the Dokploy network records to attach this application to. Each network must use the `overlay` driver: Dokploy ignores a `bridge` network without an error. The attachment applies on the next deploy. Omit it to keep only the default `dokploy-network`. An empty set is not valid. Omit the attribute instead.
@@ -468,6 +468,7 @@ Optional:
 
 - `interval` (Number) Time between two checks, in nanoseconds.
 - `retries` (Number) Number of failed checks after which the container is unhealthy.
+- `start_interval` (Number) Time between two checks during `start_period`, in nanoseconds. Docker uses 5 seconds if you omit it. It needs Dokploy v0.32.3 or later.
 - `start_period` (Number) Time after the start in which a failed check does not count, in nanoseconds.
 - `test` (List of String) The check command, for example `["CMD", "curl", "-f", "http://localhost"]`.
 - `timeout` (Number) Time after which a check fails, in nanoseconds.

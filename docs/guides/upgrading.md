@@ -7,6 +7,37 @@ description: |-
 
 # Upgrade guide
 
+## Upgrade to v1.19
+
+v1.19.0 has nothing breaking. A v1.18 configuration and state load with an
+empty plan. v1.19.0 targets Dokploy v0.32.3.
+
+1. Update the version constraint to `~> 1.19`.
+2. Run `terraform init -upgrade`.
+3. Run `terraform plan`. The plan must be empty.
+
+Two rules of the Dokploy server changed. They apply with each provider
+version:
+
+- Dokploy v0.32.2 or later accepts only an `https://` link or a `data:image/`
+  URI as the `icon` of `dokploy_application` and `dokploy_compose`. If your
+  configuration has an icon name, for example `lucide:rocket`, the next change
+  of that resource fails with HTTP 400. Dokploy never showed an icon for such a
+  name. Replace the value, or remove `icon`.
+- Dokploy v0.32.3 or later does not delete a project that still has services.
+  If a project has a service that Terraform does not manage, delete that
+  service before you destroy the `dokploy_project`.
+
+If you already run Dokploy v0.32.3 and set one of the new values in the
+Dokploy UI, the first plan is not empty: it removes the value. To keep it, set
+the attribute in your configuration before you apply.
+
+v1.19.0 adds these attributes:
+
+- `icon` on `dokploy_project`. It needs Dokploy v0.32.2.
+- `swarm.health_check.start_interval` on `dokploy_application` and the six
+  database resources. It needs Dokploy v0.32.3.
+
 ## Upgrade to v1.18
 
 v1.18.0 has nothing breaking for a configuration that works. A v1.17

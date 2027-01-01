@@ -1,6 +1,7 @@
 resource "dokploy_project" "example" {
   name        = "my-project"
   description = "Managed by Terraform"
+  icon        = "https://example.com/logo.svg" # Dokploy v0.32.2 and later.
 
   # Variables that each service in the project can reference as
   # ${{project.KEY}}. Use Terraform sensitive variables for secret values.

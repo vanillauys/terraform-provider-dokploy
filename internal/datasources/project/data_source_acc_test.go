@@ -24,6 +24,7 @@ func TestAccProjectDataSource(t *testing.T) {
 	config := fmt.Sprintf(`
 resource "dokploy_project" "test" {
   name = %q
+  icon = "https://example.com/a.svg"
 }
 
 data "dokploy_project" "by_id" {
@@ -41,6 +42,8 @@ data "dokploy_project" "by_name" {
 				Config: config,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("data.dokploy_project.by_id", "name", name),
+					resource.TestCheckResourceAttr("data.dokploy_project.by_id", "icon", "https://example.com/a.svg"),
+					resource.TestCheckResourceAttr("data.dokploy_project.by_name", "icon", "https://example.com/a.svg"),
 					resource.TestCheckResourceAttrPair("data.dokploy_project.by_name", "id", "dokploy_project.test", "id"),
 					resource.TestCheckResourceAttrSet("data.dokploy_project.by_name", "environments.0.id"),
 					// The resource test proves that production_environment_id is

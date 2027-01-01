@@ -147,6 +147,7 @@ Optional:
 
 - `interval` (Number) Time between two checks, in nanoseconds.
 - `retries` (Number) Number of failed checks after which the container is unhealthy.
+- `start_interval` (Number) Time between two checks during `start_period`, in nanoseconds. Docker uses 5 seconds if you omit it. It needs Dokploy v0.32.3 or later.
 - `start_period` (Number) Time after the start in which a failed check does not count, in nanoseconds.
 - `test` (List of String) The check command, for example `["CMD", "curl", "-f", "http://localhost"]`.
 - `timeout` (Number) Time after which a check fails, in nanoseconds.

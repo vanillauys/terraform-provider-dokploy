@@ -432,7 +432,7 @@ func TestAccCompose_v030Fields(t *testing.T) {
 
 	withFields := rawConfig(projectName, name, fmt.Sprintf(`
   create_env_file = false
-  icon             = "lucide:cloud"
+  icon             = "https://example.com/cloud.svg"
 
   service_networks = [
     {
@@ -453,7 +453,7 @@ func TestAccCompose_v030Fields(t *testing.T) {
 				Config: withFields,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("dokploy_compose.test", "create_env_file", "false"),
-					resource.TestCheckResourceAttr("dokploy_compose.test", "icon", "lucide:cloud"),
+					resource.TestCheckResourceAttr("dokploy_compose.test", "icon", "https://example.com/cloud.svg"),
 					resource.TestCheckResourceAttr("dokploy_compose.test", "service_networks.#", "1"),
 					func(s *terraform.State) error {
 						c, err := getCompose(s, "dokploy_compose.test")
@@ -463,8 +463,8 @@ func TestAccCompose_v030Fields(t *testing.T) {
 						if c.CreateEnvFile {
 							return errors.New("server createEnvFile = true, want false")
 						}
-						if c.Icon == nil || *c.Icon != "lucide:cloud" {
-							return fmt.Errorf("server icon = %v, want lucide:cloud", c.Icon)
+						if c.Icon == nil || *c.Icon != "https://example.com/cloud.svg" {
+							return fmt.Errorf("server icon = %v, want https://example.com/cloud.svg", c.Icon)
 						}
 						if len(c.ServiceNetworks) != 1 {
 							return fmt.Errorf("server serviceNetworks = %v, want one entry", c.ServiceNetworks)

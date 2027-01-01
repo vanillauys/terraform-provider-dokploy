@@ -13,6 +13,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `swarm.health_check.start_interval` on `dokploy_application` and the six
+  database resources: the time between two checks during `start_period`. It
+  needs Dokploy v0.32.3 or later.
+- `icon` on `dokploy_project` and its data source: an `https://` link to the
+  icon that the Dokploy UI shows. It needs Dokploy v0.32.2 or later.
+
+### Changed
+
+- The stated compatibility pin moves from Dokploy v0.32.1 to v0.32.3. The
+  census of a fresh v0.32.3 rig is in `internal/client/doc.go`
+  "v0.32.3 census".
+- The `icon` description of `dokploy_application` and `dokploy_compose` no
+  longer names an icon name as a valid value. Dokploy v0.32.2 or later rejects
+  it with HTTP 400.
+
 ## [1.18.0] - 2026-12-31
 
 ### Added

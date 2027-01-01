@@ -158,7 +158,7 @@ output "compose_deploy_webhook" {
 - `compose_path` (String) Path to the compose file inside the repository. Defaults to `./docker-compose.yml`. An empty string is not valid. The `raw` source ignores it.
 - `compose_type` (String) How Dokploy runs the service: as a `docker-compose` project or as a Docker Swarm `stack`. Defaults to `docker-compose`.
 - `create_env_file` (Boolean) Write the environment variables to a `.env` file for the compose project. Defaults to `true`. With `false`, the values of `env` do not reach a `docker-compose` project. A `stack` gets them in both cases.
-- `delete_volumes` (Boolean) Delete the volumes of the service when Terraform destroys this resource. Defaults to `true`. Set it to `false` to keep the volumes; you must then remove them yourself. A change of this attribute alone starts no deploy.
+- `delete_volumes` (Boolean) Delete the volumes of the service when Terraform destroys this resource. Defaults to `true`. Set it to `false` to keep the volumes; you must then remove them yourself. With `false`, Dokploy v0.32.3 or later also keeps the files of the file mounts. A change of this attribute alone starts no deploy.
 - `deploy_on_change` (Boolean) Deploy after a create, and after a change to an attribute that starts a deploy. Defaults to `true`.
 - `deployment_timeout` (String) The maximum wait for a deploy to reach a terminal status, as a Go duration string. Defaults to `"15m"`. On timeout, the apply fails, but the deploy continues on the server.
 - `description` (String) Free-form description.
@@ -169,7 +169,7 @@ output "compose_deploy_webhook" {
 - `gitea` (Attributes) Source the compose file from a Gitea repository, through a `dokploy_gitea_provider`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitea))
 - `github` (Attributes) Source the compose file from a GitHub App repository. (see [below for nested schema](#nestedatt--github))
 - `gitlab` (Attributes) Source the compose file from a GitLab project, through a `dokploy_gitlab_provider`. The provider must be authorized in the Dokploy UI before a deploy can clone from it. (see [below for nested schema](#nestedatt--gitlab))
-- `icon` (String) Service icon for the Dokploy UI: an icon name or a data URI, up to 2 MB.
+- `icon` (String) Service icon for the Dokploy UI: an `https://` link or an image as a `data:image/` URI, up to 2 MB. Dokploy v0.32.2 or later rejects any other value, such as an icon name.
 - `pull_images` (Boolean) Pull the latest version of each image on each deploy (`docker compose up --pull always`), so a moving tag such as `latest` gets the new image. Dokploy applies it to a `docker-compose` service only, not to a `stack`. Defaults to `false`. Dokploy v0.31.0 added this attribute.
 - `randomize` (Boolean) Add `suffix` to the resource names of the compose file. It has no effect without `suffix`. Defaults to `false`.
 - `raw` (Attributes) Supply the compose file inline, without a repository. (see [below for nested schema](#nestedatt--raw))
