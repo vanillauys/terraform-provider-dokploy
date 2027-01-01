@@ -173,6 +173,43 @@ func ServiceMode(appName string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// InterruptService stops the only task of a swarm service, and starts it
+// again after the given time, in the background. Dokploy does not see it: the
+// status of the service stays "done".
+func InterruptService(t *testing.T, appName string, downtime time.Duration) {
+	t.Helper()
+	inRig := rigExists(rigContainer())
+	scale := func(replicas string) error {
+		out, err := rigDocker(rigContainer(), inRig, "service", "scale", "--detach", appName+"="+replicas).CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("scaling %s to %s: %w: %s", appName, replicas, err, out)
+		}
+		return nil
+	}
+	if err := scale("0"); err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(200 * time.Millisecond) {
+		out, err := rigDocker(rigContainer(), inRig, "ps", "-q", "--filter", "label=com.docker.swarm.service.name="+appName).Output()
+		if err != nil {
+			t.Fatalf("listing the containers of %s: %v", appName, err)
+		}
+		if len(out) == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the container of %s did not stop", appName)
+		}
+	}
+	restarted := make(chan error, 1)
+	time.AfterFunc(downtime, func() { restarted <- scale("1") })
+	t.Cleanup(func() {
+		if err := <-restarted; err != nil {
+			t.Error(err)
+		}
+	})
+}
+
 // StoredRegistryPassword reads the password of a registry from the Dokploy
 // database of the rig. Since v0.31.6 no API read path returns it.
 func StoredRegistryPassword(registryID string) (string, error) {

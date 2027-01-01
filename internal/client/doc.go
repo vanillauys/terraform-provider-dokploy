@@ -1510,6 +1510,12 @@
 //     real one. Nothing changes. Before v0.31.0 the text can hold the command
 //     line, and with it the passwords.
 //
+// A .deploy can be "done" before Swarm replaces the container. Probed on
+// v0.32.3 (2027-01-02): about 5 seconds after the .deploy call, all four
+// engines gave the 400 or the 500 above for 1 to 2 seconds. The first start of
+// mariadb took 15 seconds. During a first start, mysql and mariadb also
+// answer "Access denied" for about one second, from their temporary server.
+//
 // redis reads its password from the service spec at each start, so a .deploy
 // is enough, and its changePassword (CONFIG SET) does not survive a restart.
 //

@@ -92,8 +92,10 @@ the deploy, so the change also takes effect with `deploy_on_change = false`.
 The old password stops at once: update each client of the database in the same
 apply. The same applies to the `database_root_password` of MySQL and MariaDB.
 
-The database must run. If Dokploy finds no running container, the provider
-stores the password in Dokploy only, and it shows a warning:
+The database must run. If it still starts, for example some seconds after a
+deploy, the provider tries again for a maximum of one minute. If Dokploy finds
+no running container, the provider stores the password in Dokploy only, and it
+shows a warning:
 
 - A database that never started uses the new password at its first start.
 - A database that already has data keeps its old password, because these images
@@ -103,7 +105,7 @@ stores the password in Dokploy only, and it shows a warning:
 If the apply fails with `Changing the ... password`, the database keeps its old
 password. There are two usual causes:
 
-- The database still starts. Apply again after a minute.
+- The database needs more than one minute to start. Apply again when it runs.
 - The password in Dokploy is not the real password. This is the result of a
   password change with provider v1.17.0 or earlier. Set the password that
   Dokploy stores in the database yourself, and apply again.

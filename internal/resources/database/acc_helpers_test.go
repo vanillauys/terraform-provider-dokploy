@@ -152,12 +152,14 @@ func checkLogin(engine, user, want, old string) resource.TestCheckFunc {
 }
 
 // TestAccDatabase_passwordChange proves that a new database_password reaches
-// a database that already has data, also without a deploy. The write-only
-// tests cover postgres and the root password of mysql.
+// a database that already has data, also without a deploy. The last step
+// changes it while no container runs, as in the swap some seconds after a
+// deploy. The write-only tests cover the root password of mysql.
 func TestAccDatabase_passwordChange(t *testing.T) {
-	for engine, image := range map[string]string{"mysql": "mysql:8", "mariadb": "mariadb:11", "mongo": "mongo:7"} {
+	for engine, image := range map[string]string{"postgres": "postgres:16-alpine", "mysql": "mysql:8", "mariadb": "mariadb:11", "mongo": "mongo:7"} {
 		t.Run(engine, func(t *testing.T) {
 			name := acctest.RandomName("pw-" + engine)
+			var appName string
 			config := func(password, extra string) string {
 				if engine != "mongo" {
 					extra += "\n  database_name = \"acc\""
@@ -188,9 +190,16 @@ resource "dokploy_%[2]s" "test" {
 					{
 						Config:           config("acc#pass&word*(2)", ""),
 						ConfigPlanChecks: noDiff,
-						Check:            checkLogin(engine, "acc", "acc#pass&word*(2)", "acc-password-1"),
+						Check: resource.ComposeTestCheckFunc(
+							checkLogin(engine, "acc", "acc#pass&word*(2)", "acc-password-1"),
+							func(s *terraform.State) error {
+								appName = s.RootModule().Resources["dokploy_"+engine+".test"].Primary.Attributes["app_name"]
+								return nil
+							},
+						),
 					},
 					{
+						PreConfig:        func() { acctest.InterruptService(t, appName, 12*time.Second) },
 						Config:           config("acc-password-3", "  deploy_on_change = false"),
 						ConfigPlanChecks: noDiff,
 						Check:            checkLogin(engine, "acc", "acc-password-3", "acc#pass&word*(2)"),
