@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -320,13 +321,50 @@ func (r *genericResource) deployAndWait(ctx context.Context, plan *genericModel)
 // error text. It holds the passwords, with shell escapes.
 var commandLine = regexp.MustCompile(`docker exec [^\n]*`)
 
+const (
+	passwordRetryInterval = 2 * time.Second
+	passwordRetryTimeout  = time.Minute
+)
+
+// changePassword sets one password inside the running database. It tries
+// again for a short time while the database starts: a deploy can be "done"
+// some seconds before Swarm replaces the container (see checkLogin in the
+// acceptance tests). A failed call changes nothing, so a new try is safe.
+func (r *genericResource) changePassword(ctx context.Context, id string, change passwordChange) error {
+	deadline := time.Now().Add(passwordRetryTimeout)
+	for {
+		err := r.kind.Client.ChangePassword(ctx, id, change.attr, change.value)
+		switch {
+		case errors.Is(err, client.ErrNoRunningContainer):
+			obj, getErr := r.kind.Client.Get(ctx, id)
+			if getErr != nil {
+				return getErr
+			}
+			// "idle" is a service that never deployed, or that is stopped.
+			if s := deploy.Status(obj.ApplicationStatus); s != deploy.StatusDone && s != deploy.StatusRunning {
+				return err
+			}
+		case !errors.Is(err, client.ErrDatabaseNotReady):
+			return err
+		}
+		if time.Now().After(deadline) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(passwordRetryInterval):
+		}
+	}
+}
+
 // changePasswords sets each changed password inside the running database.
 // Without a running container it only warns: the update call then stores the
 // password, which is all that a database without data needs. It returns the
 // names of the passwords that Dokploy changed.
 func (r *genericResource) changePasswords(ctx context.Context, id string, changes []passwordChange, diags *diag.Diagnostics) (changed []string) {
 	for _, change := range changes {
-		err := r.kind.Client.ChangePassword(ctx, id, change.attr, change.value)
+		err := r.changePassword(ctx, id, change)
 		if errors.Is(err, client.ErrNoRunningContainer) {
 			diags.AddAttributeWarning(path.Root(change.attr), "Password stored in Dokploy only",
 				fmt.Sprintf("Dokploy found no running container for this %s service, so the provider did not change the password inside the database. "+

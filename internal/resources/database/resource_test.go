@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -136,6 +138,7 @@ func TestChangePasswords(t *testing.T) {
 		var diags diag.Diagnostics
 		r := &genericResource{kind: Kind{HumanName: "MySQL", Client: KindClient{
 			ChangePassword: func(context.Context, string, string, string) error { return err },
+			Get:            func(context.Context, string) (*Object, error) { return &Object{ApplicationStatus: "idle"}, nil },
 		}}}
 		changed := r.changePasswords(context.Background(), "db1", []passwordChange{{"database_password", "new-secret"}}, &diags)
 		if (len(changed) == 1) != (err == nil) {
@@ -156,5 +159,50 @@ func TestChangePasswords(t *testing.T) {
 	detail := diags.Errors()[0].Detail()
 	if strings.Contains(detail, "secret") || !strings.Contains(detail, "ERROR 1045") {
 		t.Errorf("detail = %q, want the server error without a password", detail)
+	}
+}
+
+// TestChangePasswordRetry pins when a failed change tries again: while the
+// database starts, and for a maximum of passwordRetryTimeout. The fake clock
+// of synctest makes the waits instant.
+func TestChangePasswordRetry(t *testing.T) {
+	noContainer := fmt.Errorf("%w: detail", client.ErrNoRunningContainer)
+	notReady := fmt.Errorf("%w: detail", client.ErrDatabaseNotReady)
+	denied := errors.New("ERROR 1045")
+	for _, tc := range []struct {
+		name, status string
+		replies      []error // the last one repeats
+		want         error
+		wait         time.Duration
+	}{
+		{"swap after a deploy", "done", []error{noContainer, notReady, nil}, nil, 2 * passwordRetryInterval},
+		{"deploy in progress", "running", []error{noContainer, nil}, nil, passwordRetryInterval},
+		{"stopped", "idle", []error{noContainer}, client.ErrNoRunningContainer, 0},
+		{"failed deploy", "error", []error{noContainer}, client.ErrNoRunningContainer, 0},
+		{"access denied", "done", []error{denied}, denied, 0},
+		{"access denied after the start", "done", []error{notReady, denied}, denied, passwordRetryInterval},
+		{"never ready", "done", []error{notReady}, client.ErrDatabaseNotReady, passwordRetryTimeout + passwordRetryInterval},
+		{"no replicas", "done", []error{noContainer}, client.ErrNoRunningContainer, passwordRetryTimeout + passwordRetryInterval},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				calls := 0
+				r := &genericResource{kind: Kind{Client: KindClient{
+					ChangePassword: func(context.Context, string, string, string) error {
+						calls++
+						return tc.replies[min(calls, len(tc.replies))-1]
+					},
+					Get: func(context.Context, string) (*Object, error) { return &Object{ApplicationStatus: tc.status}, nil },
+				}}}
+				start := time.Now()
+				err := r.changePassword(t.Context(), "db1", passwordChange{"database_password", "new"})
+				if !errors.Is(err, tc.want) {
+					t.Errorf("error = %v, want %v", err, tc.want)
+				}
+				if got := time.Since(start); got != tc.wait {
+					t.Errorf("waited %s, want %s", got, tc.wait)
+				}
+			})
+		})
 	}
 }

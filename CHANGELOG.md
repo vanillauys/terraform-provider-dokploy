@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A password change of `dokploy_postgres`, `dokploy_mysql`, `dokploy_mariadb`,
+  or `dokploy_mongo` no longer fails, and no longer stores the password in
+  Dokploy only, while the database starts. This occurred for some seconds after
+  a deploy. The provider now tries again for a maximum of one minute.
+
 ## [1.19.0] - 2027-01-02
 
 ### Added

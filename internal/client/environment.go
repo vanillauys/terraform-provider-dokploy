@@ -235,6 +235,21 @@ func (c *Client) MoveService(ctx context.Context, router, id, targetEnvironmentI
 // finds no running container of the service.
 var ErrNoRunningContainer = errors.New("no running container")
 
+// ErrDatabaseNotReady is returned by ChangeDatabasePassword when the
+// database does not accept connections, because it starts or stops.
+var ErrDatabaseNotReady = errors.New("the database does not accept connections")
+
+// notReadyTexts are the parts of a changePassword error that mean
+// ErrDatabaseNotReady. None of them occurs when the server denies access.
+var notReadyTexts = []string{
+	"ERROR 2002",                    // mysql, mariadb: no server on the socket
+	"ECONNREFUSED",                  // mongosh
+	"accepting connections on that", // psql: no server on the socket
+	"the database system is ",       // postgres: starting up, shutting down
+	"No such container",             // docker exec, after the swap
+	"is not running",                // docker exec, during the swap
+}
+
 // ChangeDatabasePassword sets a password inside a running database and on
 // its record through <router>.changePassword, where router is postgres,
 // mysql, mariadb or mongo. root selects the root user, which only mysql and
@@ -246,8 +261,16 @@ func (c *Client) ChangeDatabasePassword(ctx context.Context, router, id, passwor
 	}
 	err := c.Post(ctx, "/"+router+".changePassword", body, nil)
 	var apiErr *DokployError
-	if errors.As(err, &apiErr) && apiErr.HTTPStatus == http.StatusBadRequest && strings.HasPrefix(apiErr.Message, "No running container found") {
+	if !errors.As(err, &apiErr) {
+		return err
+	}
+	if apiErr.HTTPStatus == http.StatusBadRequest && strings.HasPrefix(apiErr.Message, "No running container found") {
 		return fmt.Errorf("%w: %w", ErrNoRunningContainer, err)
+	}
+	for _, text := range notReadyTexts {
+		if strings.Contains(apiErr.Message, text) {
+			return fmt.Errorf("%w: %w", ErrDatabaseNotReady, err)
+		}
 	}
 	return err
 }

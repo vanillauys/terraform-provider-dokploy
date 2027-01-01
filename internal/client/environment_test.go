@@ -240,11 +240,17 @@ func TestChangeDatabasePassword(t *testing.T) {
 		root         bool
 		status       int
 		reply, body  string
-		notRunning   bool
+		want         error
 	}{
 		{name: "user", router: "postgres", status: 200, reply: `true`, body: `{"password":"new","postgresId":"db1"}`},
 		{name: "root", router: "mysql", root: true, status: 200, reply: `true`, body: `{"mysqlId":"db1","password":"new","type":"root"}`},
-		{name: "not running", router: "mongo", status: 400, reply: `{"message":"No running container found for app-1","code":"BAD_REQUEST"}`, body: `{"mongoId":"db1","password":"new"}`, notRunning: true},
+		{name: "not running", router: "mongo", status: 400, reply: `{"message":"No running container found for app-1","code":"BAD_REQUEST"}`, body: `{"mongoId":"db1","password":"new"}`, want: ErrNoRunningContainer},
+		{name: "mysql starts", router: "mysql", status: 500, reply: `{"message":"Command execution failed: ERROR 2002 (HY000): Can't connect to local MySQL server through socket '/var/run/mysqld/mysqld.sock' (2)"}`, body: `{"mysqlId":"db1","password":"new"}`, want: ErrDatabaseNotReady},
+		{name: "mongo starts", router: "mongo", status: 500, reply: `{"message":"Command execution failed: MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017"}`, body: `{"mongoId":"db1","password":"new"}`, want: ErrDatabaseNotReady},
+		{name: "postgres has no socket", router: "postgres", status: 500, reply: `{"message":"Command execution failed: psql: error: connection to server on socket \"/run/postgresql/.s.PGSQL.5432\" failed: No such file or directory\n\tIs the server running locally and accepting connections on that socket?"}`, body: `{"password":"new","postgresId":"db1"}`, want: ErrDatabaseNotReady},
+		{name: "postgres starts", router: "postgres", status: 500, reply: `{"message":"Command execution failed: psql: error: connection to server on socket \"/run/postgresql/.s.PGSQL.5432\" failed: FATAL:  the database system is starting up"}`, body: `{"password":"new","postgresId":"db1"}`, want: ErrDatabaseNotReady},
+		{name: "container stopped", router: "mariadb", status: 500, reply: `{"message":"Command execution failed: Error response from daemon: container 6de2 is not running"}`, body: `{"mariadbId":"db1","password":"new"}`, want: ErrDatabaseNotReady},
+		{name: "container removed", router: "mariadb", status: 500, reply: `{"message":"Command execution failed: Error response from daemon: No such container: 6de2"}`, body: `{"mariadbId":"db1","password":"new"}`, want: ErrDatabaseNotReady},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var body string
@@ -259,14 +265,33 @@ func TestChangeDatabasePassword(t *testing.T) {
 			}))
 			defer srv.Close()
 			err := testClient(t, srv).ChangeDatabasePassword(context.Background(), tc.router, "db1", "new", tc.root)
-			if got := errors.Is(err, ErrNoRunningContainer); got != tc.notRunning {
-				t.Errorf("ErrNoRunningContainer = %v (err %v), want %v", got, err, tc.notRunning)
-			}
-			if !tc.notRunning && err != nil {
-				t.Errorf("ChangeDatabasePassword: %v", err)
+			if !errors.Is(err, tc.want) {
+				t.Errorf("error = %v, want %v", err, tc.want)
 			}
 			if body != tc.body {
 				t.Errorf("body = %s, want %s", body, tc.body)
+			}
+		})
+	}
+}
+
+// TestChangeDatabasePasswordDenied pins that a wrong stored password is not
+// ErrDatabaseNotReady: a new try cannot repair it.
+func TestChangeDatabasePasswordDenied(t *testing.T) {
+	for router, message := range map[string]string{
+		"mysql":    `ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: YES)`,
+		"mongo":    `MongoServerError: Authentication failed.`,
+		"postgres": `psql: error: connection to server on socket "/run/postgresql/.s.PGSQL.5432" failed: FATAL:  password authentication failed for user "acc"`,
+	} {
+		t.Run(router, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusInternalServerError)
+				_ = json.NewEncoder(w).Encode(map[string]string{"message": "Command execution failed: " + message})
+			}))
+			defer srv.Close()
+			err := testClient(t, srv).ChangeDatabasePassword(context.Background(), router, "db1", "new", false)
+			if err == nil || errors.Is(err, ErrDatabaseNotReady) || errors.Is(err, ErrNoRunningContainer) {
+				t.Errorf("error = %v, want an error that is not one of the two sentinels", err)
 			}
 		})
 	}
