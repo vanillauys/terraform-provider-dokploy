@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.1] - 2027-01-02
+
 ### Fixed
 
 - A password change of `dokploy_postgres`, `dokploy_mysql`, `dokploy_mariadb`,
